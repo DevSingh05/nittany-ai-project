@@ -72,7 +72,7 @@ export function Accuracy() {
           </p>
           {scopes.length > 0 && sameAsOldest.every(Boolean) && <p className="note">{a.sameAsOldest}</p>}
           {scopes.map((s) => (
-            <div className="table-scroll" key={s.key}>
+            <div className="table-scroll" key={s.key} tabIndex={0} role="region" aria-label={a.scopeCaption(s.description, s.n_test.toLocaleString("en-US"), pct(s.prevalence))}>
               <table>
                 <caption>
                   {a.scopeCaption(s.description, s.n_test.toLocaleString('en-US'), pct(s.prevalence))}

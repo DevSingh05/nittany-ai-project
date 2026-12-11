@@ -3,6 +3,7 @@ import { content as c } from '../content'
 import { useData$ } from '../Layout'
 import { formatDateTime } from '../lib'
 import { Timeline } from '../Timeline'
+import { Ethics, Feasibility, FeedbackPlan } from '../AboutPanels'
 import { Reveal, Scene } from '../ui'
 
 export function About() {
@@ -23,6 +24,9 @@ export function About() {
           <a href="#how">{c.nav.how}</a>
           <a href="#dates">{c.nav.timeline}</a>
           <a href="#sources">{a.nowHeading}</a>
+          <a href="#feasibility">{c.feasibility.heading}</a>
+          <a href="#ethics">{c.ethics.heading}</a>
+          <a href="#feedback">{c.feedback.heading}</a>
           <Link to="/terms">{c.footerNav.terms}</Link>
           <Link to="/privacy">{c.footerNav.privacy}</Link>
         </nav>
@@ -150,6 +154,9 @@ export function About() {
           </Reveal>
         </div>
       </section>
+      <Feasibility />
+      <Ethics />
+      <FeedbackPlan />
     </>
   )
 }

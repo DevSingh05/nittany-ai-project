@@ -286,3 +286,62 @@ export async function getEvaluation(): Promise<Evaluation> {
     as_of: str(b.as_of),
   }
 }
+
+export interface FairBand {
+  band: string
+  range: [number, number] | null
+  n_lines: number
+  n_unknown: number
+  unknown_share: number | null
+  unknown_share_ci: [number, number] | null
+  n_top_tier: number
+  top_tier_share_of_unknown: number | null
+  top_tier_share_ci: [number, number] | null
+  recorded_lead_share_of_known: number | null
+  reported: boolean
+}
+export interface FairAxis {
+  axis: string
+  bands: FairBand[]
+}
+export interface Fairness {
+  dataset_title: string
+  source_url: string
+  as_of: string
+  method: string
+  flag_rule: string
+  demographic: { tested: boolean; reason: string }
+  reading: string
+  misuse: string[]
+  axes: FairAxis[]
+  flagged: string[]
+  note: string
+}
+
+/** Area fairness check, computed by the service from the real Norfolk inventory. */
+export async function getFairness(): Promise<Fairness> {
+  const res = await request('/fairness')
+  const b = await res.json()
+  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  const dg = (b.demographic_fairness ?? {}) as Record<string, unknown>
+  return {
+    dataset_title: str(b.dataset_title),
+    source_url: str(b.source_url),
+    as_of: str(b.as_of),
+    method: str(b.method),
+    flag_rule: str(b.flag_rule),
+    demographic: { tested: dg.tested === true, reason: str(dg.reason) },
+    reading: str(b.reading),
+    misuse: strs(b.misuse_plan),
+    axes: Array.isArray(b.axes) ? b.axes : [],
+    flagged: strs(b.flagged),
+    note: str(b.note),
+  }
+}
+
+/** The CSV template header, read from the service so the column list is never retyped. */
+export async function getTemplateColumns(): Promise<string[]> {
+  const res = await request('/template.csv')
+  const first = (await res.text()).split(/\r?\n/)[0] ?? ''
+  return first.split(',').map((c) => c.trim()).filter(Boolean)
+}
