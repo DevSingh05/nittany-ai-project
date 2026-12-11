@@ -1,6 +1,6 @@
 # CoverageKeeper: model card and limits
 
-Last updated Dec 11 2026, against branch `coveragekeeper/prototype` at commit `6a444b0`. Numbers come from [facts.md](facts.md).
+Last updated Dec 11 2026, against `main` at commit `87671d8`. Numbers come from [facts.md](facts.md).
 
 This page says what the AI in CoverageKeeper does, what it doesn't do, what we have and haven't tested, and where it is likely to fail. It's written for judges, partners and anyone deciding whether to trust a result.
 
@@ -32,7 +32,7 @@ All LLM calls go through `backend/app/llm.py`. No LLM is fine-tuned or trained b
 
 ## 3. What extraction was tested on
 
-- **7 synthetic PNG documents** in `frontend/public/demo-docs/`: two paystubs for Maria, a DHS notice and doctor's note for James, a DHS notice, enrollment letter and paystub for Priya.
+- **9 synthetic PNG documents** in `frontend/public/demo-docs/`: two paystubs for Maria, a DHS notice and doctor's note for James, a DHS notice, enrollment letter and paystub for Priya, and a financial aid offer and SNAP denial notice for Jordan. The extraction eval scores the original 7 (Jordan's 2 aren't in it yet).
 - They were **rendered by our own script** (`backend/scripts/make_demo_docs.py`) from the same records the eval uses as ground truth. They are clean, flat, typed, English, single-page images. No camera, no glare, no handwriting.
 - The harness (`backend/evals/run_extraction.py`) checks 16 fields across those 7 documents. **As of this commit it has not been run with an API key**, so we have no extraction accuracy number at all, even on these easy documents. It also only runs against Claude; there is no Gemini path in the eval.
 - No real DHS letter, real paystub or real user photo has ever been sent through the system.
@@ -101,7 +101,7 @@ Assumed session: 3 document photos (about 3,500 input and 600 output tokens each
 | Gemini 3.8 Flash, paid tier, from Jan 1 2027 ($1.50 / $7.50) | **≈ $0.06** per packet | Google has announced this price change. |
 | Gemini free tier | $0 | **Demo with synthetic documents only.** Google may use inputs to improve its products and human reviewers may read them. |
 | Hosting | $0 to about $50 / month | Small web app and API; no document database to secure. Free tiers for the prototype. |
-| Rule maintenance | about 2–4 staff hours per DHS update, plus about 1 hour of legal aid review | Change one rule and its test, rerun the 51 scenarios, bump the rules version. |
+| Rule maintenance | about 2–4 staff hours per DHS update, plus about 1 hour of legal aid review | Change one rule and its test, rerun the 68 scenarios, bump the rules version. |
 
 At 10,000 packets the model cost is about $900 on Sonnet 5.5 or about $600 on paid Gemini (2027 prices). Staff time for rule updates costs more than the model calls.
 
@@ -144,9 +144,9 @@ As of Dec 11 2026.
 
 ## 10. Not yet measured
 
-- **Extraction accuracy** on any documents, including our 7 synthetic ones. On real letters and photos: not measured and not possible until we have redacted real documents.
+- **Extraction accuracy** on any documents, including our 9 synthetic ones. On real letters and photos: not measured and not possible until we have redacted real documents.
 - **Extraction accuracy by language, document type and photo quality** (§5).
-- **Whether our reading of the policy is right.** Needs review of the 51 scenarios (or a new 50-case set) by a legal aid partner.
+- **Whether our reading of the policy is right.** Needs review of the 68 scenarios (or a new 50-case set) by a legal aid partner.
 - **Interviewer quality:** whether it asks the right questions, whether it parses answers correctly, how often the eligibility-claim filter fires.
 - **Live-model reliability:** how often a call fails, is refused, falls back to another model, or times out.
 - **Actual token use and cost per session** (§8 is an estimate).
