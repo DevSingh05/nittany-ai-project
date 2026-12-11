@@ -246,6 +246,31 @@ const en = {
   insightsDocLink: "Read the full method and limits",
   insightsCompactBody: "If you're a student, check the SNAP student rules. Many people who qualify never apply.",
   insightsLoading: "Loading Pennsylvania data…",
+
+  // Act on it: script, calendar, read aloud
+  actTitle: "What to do next",
+  listen: "Listen",
+  listenStop: "Stop",
+  listenSummary: "Listen to my results",
+  listenScript: "Listen to this script",
+  summarySpoken: "{program}: {status}. {help}",
+  summaryDeadlineSpoken: "Deadline: {date}.",
+  calendarAdd: "Add {program} deadline to my calendar",
+  calendarHelp: "Downloads a calendar file with a reminder 7 days before.",
+  calendarEventTitle: "{program} deadline (CoverageKeeper)",
+  calendarEventBody:
+    "Last day to respond for {program}: {date}. Check your DHS letter for the exact date. This reminder comes from CoverageKeeper, a student project, not from PA DHS.",
+  calendarAlarm: "{program} deadline in 7 days",
+  calendarDone: "Calendar file downloaded.",
+  scriptTitle: "What to tell DHS",
+  scriptIntro: "Short lines you can say or select when DHS asks. Each one comes from a rule you meet.",
+  scriptNoAi: "Written from fixed templates, not by AI",
+  scriptRule: "Rule {id}",
+  scriptCopy: "Copy",
+  scriptCopyFor: "Copy the {program} script",
+  scriptCopied: "Copied.",
+  scriptCopyFailed: "Could not copy. Select the text and copy it yourself.",
+  scriptSourceDhs: "Source: PA DHS Medicaid changes FAQ",
 };
 
 export type MessageKey = keyof typeof en;
@@ -487,6 +512,30 @@ const es: Record<MessageKey, string> = {
   insightsCompactBody:
     "Si usted es estudiante, revise las reglas de SNAP para estudiantes. Muchas personas que califican nunca lo solicitan.",
   insightsLoading: "Cargando datos de Pensilvania…",
+
+  actTitle: "Qué hacer ahora",
+  listen: "Escuchar",
+  listenStop: "Detener",
+  listenSummary: "Escuchar mis resultados",
+  listenScript: "Escuchar este guion",
+  summarySpoken: "{program}: {status}. {help}",
+  summaryDeadlineSpoken: "Fecha límite: {date}.",
+  calendarAdd: "Agregar la fecha límite de {program} a mi calendario",
+  calendarHelp: "Descarga un archivo de calendario con un recordatorio 7 días antes.",
+  calendarEventTitle: "Fecha límite de {program} (CoverageKeeper)",
+  calendarEventBody:
+    "Último día para responder sobre {program}: {date}. Revise su carta del DHS para ver la fecha exacta. Este recordatorio viene de CoverageKeeper, un proyecto estudiantil, no del DHS de Pensilvania.",
+  calendarAlarm: "Fecha límite de {program} en 7 días",
+  calendarDone: "Se descargó el archivo de calendario.",
+  scriptTitle: "Qué decirle al DHS",
+  scriptIntro: "Frases cortas que puede decir o marcar cuando el DHS le pregunte. Cada una viene de una regla que usted cumple.",
+  scriptNoAi: "Escrito con plantillas fijas, no por IA",
+  scriptRule: "Regla {id}",
+  scriptCopy: "Copiar",
+  scriptCopyFor: "Copiar el guion de {program}",
+  scriptCopied: "Copiado.",
+  scriptCopyFailed: "No se pudo copiar. Seleccione el texto y cópielo usted mismo.",
+  scriptSourceDhs: "Fuente: preguntas frecuentes del DHS de Pensilvania sobre los cambios de Medicaid",
 };
 
 export const INSIGHTS_DOC_URL =

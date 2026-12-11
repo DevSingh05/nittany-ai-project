@@ -8,6 +8,7 @@ import type {
   InterviewResponse,
   PacketRequest,
   Persona,
+  ScriptResponse,
 } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -87,6 +88,19 @@ export function interview(req: InterviewRequest) {
 
 export function evaluate(req: EvaluateRequest) {
   return call<EvaluateResponse>("/api/evaluate", post(req), json, () => mockEvaluate(req));
+}
+
+/** "What to tell DHS" script. No mock: on any failure this resolves to null and the card stays hidden. */
+export async function getScript(req: PacketRequest): Promise<ScriptResponse | null> {
+  if (MOCKS_FORCED) return null;
+  try {
+    const res = await fetch(`${API_URL}/api/script`, post(req));
+    if (!res.ok) return null;
+    const data = (await res.json()) as ScriptResponse;
+    return Array.isArray(data?.scripts) ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 export function buildPacket(req: PacketRequest) {

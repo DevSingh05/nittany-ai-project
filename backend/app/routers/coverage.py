@@ -19,6 +19,7 @@ from ..schemas import (
     PacketRequest,
     Persona,
 )
+from ..script import ScriptResponse, build_script
 
 router = APIRouter(prefix="/api", tags=["coverage"])
 
@@ -45,6 +46,12 @@ def interview(req: InterviewRequest) -> InterviewResponse:
 def packet(req: PacketRequest) -> Response:
     """PDF proof packet (app/packet.py)."""
     return build_packet(req)
+
+
+@router.post("/script", response_model=ScriptResponse)
+def script(req: PacketRequest) -> ScriptResponse:
+    """"What to tell DHS" script (app/script.py). Templates only. No LLM."""
+    return build_script(req)
 
 
 @router.get("/personas", response_model=list[Persona])
