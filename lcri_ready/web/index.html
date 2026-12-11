@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LCRI-Ready: lead service line inventory helper</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <div id="banner" class="banner" role="status" hidden>
+    <strong>Synthetic demo data. Not a real water system.</strong>
+    <span id="stub-badge" class="badge" hidden>DEMO STUB</span>
+    <span id="stub-note" hidden>Part of this screen uses placeholder results because the real engine or model is not connected yet.</span>
+  </div>
+
+  <header class="site-header">
+    <h1>LCRI-Ready</h1>
+    <p class="lede">A planning aid for small water systems preparing for the federal Lead and Copper Rule Improvements. Load your service line inventory, see which unknown lines to inspect first, and see what is due and when.</p>
+    <p class="note">Prototype. Your file is processed in memory for each request and is not saved or logged by this tool.</p>
+  </header>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <main id="main">
+    <section aria-labelledby="h-load">
+      <h2 id="h-load">1. Load your inventory</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Upload a CSV file</h3>
+          <form id="upload-form">
+            <p><label for="f-name">Water system name</label><br><input id="f-name" type="text" autocomplete="off" value="My water system"></p>
+            <p><label for="f-pws">PWS ID</label><br><input id="f-pws" type="text" autocomplete="off" value="PA0000000"></p>
+            <p><label for="f-county">County (optional)</label><br><input id="f-county" type="text" autocomplete="off"></p>
+            <p><label for="f-pop">Population served</label><br><input id="f-pop" type="number" min="0" value="0"></p>
+            <p><label for="f-file">Inventory file (.csv, up to 2 MB)</label><br><input id="f-file" type="file" accept=".csv,text/csv"></p>
+            <p><button type="submit">Check and load file</button>
+               <a id="template-link" href="/api/lcri/template.csv" download>Download CSV template</a></p>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Or try the sample</h3>
+          <p>A made-up system with a known answer, for trying out the tool.</p>
+          <p><button type="button" id="btn-sample">Load synthetic sample</button></p>
+        </div>
+      </div>
+      <div id="problems" hidden>
+        <h3 id="problems-h" tabindex="-1">Rows we could not read</h3>
+        <p>These rows were skipped. All other rows were loaded.</p>
+        <table>
+          <caption class="sr-only">Rows with problems</caption>
+          <thead><tr><th scope="col">Row</th><th scope="col">Line</th><th scope="col">Problem</th></tr></thead>
+          <tbody id="problems-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-summary" id="sec-summary" hidden>
+      <h2 id="h-summary">2. Inventory summary</h2>
+      <p id="summary-system"></p>
+      <table>
+        <caption class="sr-only">Service lines by material</caption>
+        <thead><tr><th scope="col">Category</th><th scope="col">Lines</th><th scope="col">Share</th></tr></thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+      <p id="summary-unknown" class="callout"></p>
+    </section>
+
+    <section aria-labelledby="h-risk" id="sec-risk" hidden>
+      <h2 id="h-risk">3. Which unknown lines to inspect first</h2>
+      <p>This is a ranking to help you plan inspections. It is not a finding about any line. Every line still needs to be checked in person. The range shows how unsure the estimate is.</p>
+      <p><button type="button" id="btn-risk-all" aria-expanded="false">Show all lines</button>
+         <button type="button" id="btn-risk-csv">Download ranking (CSV)</button></p>
+      <table id="risk-table">
+        <caption class="sr-only">Unknown lines ranked for inspection</caption>
+        <thead><tr>
+          <th scope="col">Rank</th><th scope="col">Line</th><th scope="col">Address</th>
+          <th scope="col">Inspection priority</th><th scope="col">Estimated chance of lead (range)</th>
+          <th scope="col">Main reasons</th>
+        </tr></thead>
+        <tbody id="risk-body"></tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="h-comp" id="sec-comp" hidden>
+      <h2 id="h-comp">4. Compliance checklist</h2>
+      <p><label for="as-of">Check as of date</label>
+         <input id="as-of" type="date"> <button type="button" id="btn-comp">Update checklist</button>
+         <button type="button" id="btn-comp-csv">Download checklist (CSV)</button></p>
+      <table id="comp-table">
+        <caption class="sr-only">Compliance requirements, status and due dates</caption>
+        <thead><tr>
+          <th scope="col">Requirement</th><th scope="col">Status</th><th scope="col">Due date</th>
+          <th scope="col">What to do</th><th scope="col">Source</th>
+        </tr></thead>
+        <tbody id="comp-body"></tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="h-cav">
+      <h2 id="h-cav">Things to keep in mind</h2>
+      <ul>
+        <li>This tool is a prototype on synthetic data. It has not been tested on a real water system.</li>
+        <li>Compliance results come from fixed rules written in code. The risk ranking comes from a statistical model and only decides the order of inspections.</li>
+        <li>A low priority is not a clean bill of health. Only a physical inspection or records you trust can confirm a line's material.</li>
+        <li>Rows marked "not confirmed" use rule text we could not check against the official source. Confirm with PA DEP and the current rule.</li>
+        <li>This is not legal advice or a regulatory determination.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer"><p>LCRI-Ready prototype. Issue #39.</p></footer>
+  <script src="app.js"></script>
+</body>
+</html>
