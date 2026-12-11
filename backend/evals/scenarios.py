@@ -41,7 +41,20 @@ BASE: dict[str, Any] = {
     "receiving_unemployment": False,
     "homeless": False,
     "former_foster_youth_under_26": False,
+    "receiving_tanf": False,
+    "in_approved_ce_program": False,
+    "child_under_6": False,
+    "child_6_to_11_without_care": False,
+    "single_parent_child_under_12": False,
+    "meal_plan_meals_per_week": 0,
 }
+
+# A 20-year-old half-time college student with a 10 hr/month non-work-study job and no meal plan.
+STU: dict[str, Any] = {
+    "age": 20, "enrolled_in_school": True, "school_enrollment_level": "half_time",
+    "higher_education_student": True, "monthly_work_hours": 10, "monthly_earned_income": 120,
+}  # fmt: skip
+KID: dict[str, Any] = {"parent_of_child_under_14": True, "parent_of_child_under_18": True}
 
 MA, SNAP = Program.medicaid, Program.snap
 
@@ -178,4 +191,62 @@ CASES: list[Case] = [
          "Student rule is only for ages 18-49; half-time school exempts from ABAWD.",
          {"age": 55, "enrolled_in_school": True, "school_enrollment_level": "half_time",
           "higher_education_student": True}),
+    # ---------- SNAP college students: every PA DHS exemption (issue #33) ----------
+    # Sources: 7 CFR 273.5(b); PA DHS "SNAP for college students" and "college employability
+    # programs" pages (checked Dec 11 2026).
+    Case("snap-stu-work-study-8h", SNAP, E,
+         "Jordan: work-study counts regardless of hours (PA; 273.5(b)(6)); 8 hrs/week.",
+         {**STU, "work_study": True, "monthly_work_hours": 34.4,
+          "monthly_earned_income": 430}),
+    Case("snap-stu-work-19h", SNAP, R, "19 hrs/week (76/month) is under the 20-hour exemption.",
+         {**STU, "monthly_work_hours": 76, "monthly_earned_income": 760}),
+    Case("snap-stu-child-under-6", SNAP, E, "Caring for a child under 6 (273.5(b)(8)).",
+         {**STU, **KID, "child_under_6": True}),
+    Case("snap-stu-child-6-11-no-care", SNAP, E,
+         "Child 6-11 and adequate child care unavailable (273.5(b)(9)).",
+         {**STU, **KID, "child_6_to_11_without_care": True}),
+    Case("snap-stu-child-6-11-has-care", SNAP, R,
+         "Child 6-11 with child care, not single full-time: no student exemption (ABAWD child "
+         "exemption alone doesn't pass the student rule).",
+         {**STU, **KID}),
+    Case("snap-stu-single-parent-ft", SNAP, E,
+         "Single parent, full-time, child under 12 (273.5(b)(10)).",
+         {**STU, **KID, "school_enrollment_level": "full_time",
+          "single_parent_child_under_12": True}),
+    Case("snap-stu-single-parent-half", SNAP, R,
+         "Single-parent exemption needs full-time enrollment; this student is half-time.",
+         {**STU, **KID, "single_parent_child_under_12": True}),
+    Case("snap-stu-child-ages-unknown", SNAP, N,
+         "Has a child under 14 but the age band (under 6 / 6-11) is unknown.",
+         {**STU, **KID},
+         unset=("child_under_6", "child_6_to_11_without_care", "single_parent_child_under_12")),
+    Case("snap-stu-act101", SNAP, E,
+         "Enrolled through a DHS-approved program such as Act 101 (273.5(b)(11); PA list).",
+         {**STU, "in_approved_ce_program": True}),
+    Case("snap-stu-tanf", SNAP, E, "Receiving TANF (273.5(b)(3)).",
+         {**STU, "receiving_tanf": True}),
+    Case("snap-stu-tanf-unknown", SNAP, R,
+         "TANF/approved program unknown and nothing else met: still no exemption (documented "
+         "choice; the interview asks).",
+         STU, unset=("receiving_tanf", "in_approved_ce_program")),
+    Case("snap-stu-age-50", SNAP, E,
+         "Student aged 50 is outside 18-49 (273.5(b)(1)); half-time school covers ABAWD.",
+         {**STU, "age": 50}),
+    Case("snap-stu-unfit", SNAP, E, "Physically or mentally unfit (273.5(b)(2)).",
+         {**STU, "has_disability": True}),
+    Case("snap-stu-meal-plan-10", SNAP, E,
+         "PA: a meal plan of 10 or fewer meals a week doesn't block SNAP.",
+         {**STU, "work_study": True, "meal_plan_meals_per_week": 10}),
+    Case("snap-stu-meal-plan-14", SNAP, R,
+         "PA: more than 10 meals a week on a meal plan means not eligible, even with "
+         "work-study.",
+         {**STU, "work_study": True, "meal_plan_meals_per_week": 14}),
+    Case("snap-stu-meal-plan-unknown", SNAP, E,
+         "Meal plan unknown is not held against the student (soft gate).",
+         {**STU, "work_study": True}, unset=("meal_plan_meals_per_week",)),
+    Case("ma-jordan-school", MA, C,
+         "Jordan: half-time school meets Medicaid; SNAP is exempt (not compliant), so "
+         "MA-EX-SNAP does not apply.",
+         {**STU, "work_study": True, "monthly_work_hours": 34.4,
+          "monthly_earned_income": 430}, programs=(SNAP, MA)),
 ]

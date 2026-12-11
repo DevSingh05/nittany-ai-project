@@ -15,7 +15,7 @@ from ..schemas import EvaluateResponse, Facts, Lang, Program, ProgramResult, Rul
 from . import medicaid, snap
 from .base import Context, Kind, Rule, Tri
 
-RULES_VERSION = "2026-12-10"
+RULES_VERSION = "2026-12-11"
 
 DISCLAIMER = (
     "This is information, not a legal decision; confirm with your County Assistance Office "
@@ -38,14 +38,29 @@ NOTICE_RESPONSE_DAYS: dict[Program, int] = {
 _ORDER = (Program.snap, Program.medicaid)
 
 
+def fair_hearing_deadline(action_date: date) -> date:
+    """Last day to ask for a SNAP fair hearing: 90 days from the CAO's action.
+
+    55 Pa. Code 275.3(b)(4); 7 CFR 273.15(g).
+    """
+    return action_date + timedelta(days=snap.SNAP_FAIR_HEARING_DAYS)
+
+
 def deadline(facts: Facts, program: Program) -> date | None:
-    """Earliest of (notice_date + response window) and renewal_date."""
+    """Earliest of (notice_date + response window), renewal_date and, for a SNAP denial, the
+    fair-hearing deadline."""
     candidates = []
     if facts.notice_date is not None:
         candidates.append(facts.notice_date + timedelta(days=NOTICE_RESPONSE_DAYS[program]))
     if facts.renewal_date is not None:
         candidates.append(facts.renewal_date)
+    if program == Program.snap and facts.snap_denied and facts.snap_denial_date is not None:
+        candidates.append(fair_hearing_deadline(facts.snap_denial_date))
     return min(candidates) if candidates else None
+
+
+_DECIDING = (Kind.exemption, Kind.compliance, Kind.gate)
+_STUDENT_ONLY = (Kind.student_exemption, Kind.soft_gate)
 
 
 def _status(results: list[tuple[Rule, Tri]]) -> tuple[Status, bool]:
@@ -58,13 +73,13 @@ def _status(results: list[tuple[Rule, Tri]]) -> tuple[Status, bool]:
         status = Status.exempt
     elif any(m is True for m in of(Kind.compliance)):
         status = Status.compliant
-    elif any(met is None for _, met in results):
+    elif any(met is None for rule, met in results if rule.kind in _DECIDING):
         status = Status.needs_info
     else:
         status = Status.at_risk
 
     gates = of(Kind.gate)
-    if any(g is False for g in gates):
+    if any(g is False for g in gates + of(Kind.soft_gate)):
         return Status.at_risk, False
     if any(g is None for g in gates) and status in (Status.exempt, Status.compliant):
         return Status.needs_info, True
@@ -78,6 +93,8 @@ def evaluate_program(facts: Facts, program: Program, ctx: Context) -> ProgramRes
     missing: list[str] = []
     if status == Status.needs_info:
         for rule, met in results:
+            if rule.kind not in _DECIDING:
+                continue
             if met is None and (rule.kind == Kind.gate or not gate_only):
                 missing += [f for f in rule.missing(facts) if f not in missing]
 
@@ -91,6 +108,7 @@ def evaluate_program(facts: Facts, program: Program, ctx: Context) -> ProgramRes
             evidence_needed=list(rule.evidence_needed),
         )
         for rule, met in results
+        if rule.kind not in _STUDENT_ONLY or snap.is_student(facts) is not False
     ]
     return ProgramResult(
         program=program,

@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from . import guard, llm
 from .config import get_settings
 from .rules.engine import evaluate
+from .rules.snap import student_exemption_met, student_rule_applies
 from .schemas import (
     ChatMessage,
     Facts,
@@ -45,6 +46,12 @@ QUESTION_ORDER: list[tuple[str, str]] = [
     ("school_enrollment_level", "level"),  # only if enrolled
     ("higher_education_student", "bool"),  # SNAP student rule
     ("work_study", "work_study"),  # SNAP student rule
+    ("in_approved_ce_program", "bool"),  # SNAP student exemptions (7 CFR 273.5(b)), students only
+    ("child_under_6", "bool"),
+    ("child_6_to_11_without_care", "bool"),
+    ("single_parent_child_under_12", "bool"),
+    ("receiving_tanf", "bool"),
+    ("meal_plan_meals_per_week", "number"),
     ("monthly_work_hours", "number"),
     ("monthly_earned_income", "number"),
     ("monthly_volunteer_hours", "number"),
@@ -99,6 +106,36 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
         "get through financial aid.",
         Lang.es: "¿Su trabajo es de Work-Study (estudio y trabajo)? Es un trabajo federal o "
         "estatal que se obtiene por la ayuda financiera.",
+    },
+    "in_approved_ce_program": {
+        Lang.en: "Are you in a program like Act 101, TRIO, GEAR UP, ELECT, FosterEd or a Chafee "
+        "grant at your school?",
+        Lang.es: "¿Participa en un programa como Act 101, TRIO, GEAR UP, ELECT, FosterEd o una "
+        "beca Chafee en su escuela?",
+    },
+    "child_under_6": {
+        Lang.en: "Is one of the children you care for younger than 6?",
+        Lang.es: "¿Alguno de los niños que cuida tiene menos de 6 años?",
+    },
+    "child_6_to_11_without_care": {
+        Lang.en: "Do you care for a child age 6 to 11 and can't find child care while you "
+        "study or work?",
+        Lang.es: "¿Cuida a un niño de 6 a 11 años y no encuentra quién lo cuide mientras "
+        "estudia o trabaja?",
+    },
+    "single_parent_child_under_12": {
+        Lang.en: "Are you a single parent caring for a child under 12?",
+        Lang.es: "¿Es usted madre o padre soltero y cuida a un niño menor de 12 años?",
+    },
+    "receiving_tanf": {
+        Lang.en: "Do you get TANF cash assistance?",
+        Lang.es: "¿Recibe ayuda en efectivo de TANF?",
+    },
+    "meal_plan_meals_per_week": {
+        Lang.en: "Do you have a college meal plan? If yes, about how many meals a week does it "
+        "give you?",
+        Lang.es: "¿Tiene un plan de comidas de la universidad? Si lo tiene, ¿más o menos "
+        "cuántas comidas a la semana le da?",
     },
     "medically_frail": {
         Lang.en: "Do you have a health problem that makes it hard to do daily things, like work, "
@@ -183,6 +220,13 @@ def _relevant(field: str, facts: Facts) -> bool:
         return snap and facts.enrolled_in_school is True
     if field == "work_study":
         return snap and facts.higher_education_student is True
+    student = snap and facts.higher_education_student is True
+    if field in ("child_under_6", "child_6_to_11_without_care", "single_parent_child_under_12"):
+        return student and facts.parent_of_child_under_14 is True
+    if field in ("in_approved_ce_program", "receiving_tanf"):
+        return student and facts.work_study is not True
+    if field == "meal_plan_meals_per_week":
+        return student
     if field == "school_enrollment_level":
         return facts.enrolled_in_school is True
     if field in ("monthly_volunteer_hours",):
@@ -194,6 +238,15 @@ def _relevant(field: str, facts: Facts) -> bool:
 
 
 def _likely_settled(facts: Facts) -> bool:
+    # A SNAP college student still needs a student exemption (7 CFR 273.5), even when an
+    # ABAWD exemption like a young child settles the work rule.
+    if (
+        Program.snap in facts.programs
+        and student_rule_applies(facts) is not False
+        and facts.higher_education_student is True
+        and not student_exemption_met(facts)
+    ):
+        return False
     if any(getattr(facts, f) is True for f in LIKELY_EXEMPTIONS):
         return True
     return (facts.monthly_work_hours or 0) >= 80
@@ -365,6 +418,24 @@ _INTERVIEW_FACTS: dict[str, dict[str, Any]] = {
         "description": "Enrolled at least half-time in a college or university",
     },
     "work_study": {"type": "boolean", "description": "Has a federal or state work-study job"},
+    "in_approved_ce_program": {
+        "type": "boolean",
+        "description": "In Act 101, TRIO, GEAR UP, ELECT, FosterEd or a Chafee grant program",
+    },
+    "child_under_6": {"type": "boolean", "description": "Cares for a child under 6 at home"},
+    "child_6_to_11_without_care": {
+        "type": "boolean",
+        "description": "Cares for a child 6-11 and has no adequate child care",
+    },
+    "single_parent_child_under_12": {
+        "type": "boolean",
+        "description": "Single parent caring for a child under 12",
+    },
+    "receiving_tanf": {"type": "boolean", "description": "Gets TANF cash assistance"},
+    "meal_plan_meals_per_week": {
+        "type": "number",
+        "description": "Meals a week on a college meal plan; 0 if no meal plan",
+    },
     "pregnant_or_postpartum": {"type": "boolean"},
     "pregnant": {"type": "boolean", "description": "Pregnant right now"},
     "medically_frail": {"type": "boolean"},
@@ -415,7 +486,10 @@ home (and, for SNAP, any child under 18).
 limits daily life; a disability; drug or alcohol treatment; for veterans, a total (100%) VA \
 disability rating.
 3. School: enrolled now, and if so full-time, half-time or less; for SNAP, whether it is college \
-or university at least half-time, and whether their job is a federal or state Work-Study job.
+or university at least half-time, and whether their job is a federal or state Work-Study job. \
+For SNAP college students also ask: a program like Act 101, TRIO or a Chafee grant; a child \
+under 6, or 6 to 11 without child care, or single parent of a child under 12; TANF; and how many \
+meals a week a college meal plan gives (0 if none).
 4. Hours: monthly work hours and pay, volunteer or job-training hours.
 {priority_note}Suggested next topics, most useful first: {open_fields}
 

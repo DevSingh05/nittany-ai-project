@@ -348,9 +348,9 @@ def test_personas(live):
     res = client.get("/api/personas")
     assert res.status_code == 200
     body = res.json()
-    assert [p["id"] for p in body] == ["maria", "james", "priya"]
+    assert [p["id"] for p in body] == ["maria", "james", "priya", "jordan"]
     counts = {p["id"]: len(p["documents"]) for p in body}
-    assert counts == {"maria": 2, "james": 2, "priya": 3}
+    assert counts == {"maria": 2, "james": 2, "priya": 3, "jordan": 2}
     for p in body:
         assert p["facts"]["renewal_date"].startswith("2027")
         assert len(p["sample_files"]) == len(p["documents"])
