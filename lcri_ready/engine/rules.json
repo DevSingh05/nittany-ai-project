@@ -1,0 +1,167 @@
+{
+  "date_checked": "2026-12-11",
+  "sources": {
+    "ecfr": "https://www.ecfr.gov/current/title-40/part-141",
+    "epa_service_line_fact_sheet": "https://www.epa.gov/system/files/documents/2024-10/final_lcri_fact-sheet_service-line-inventory.pdf",
+    "epa_validation_fact_sheet": "https://www.epa.gov/system/files/documents/2024-10/final_lcri_fact-sheet_validation.pdf",
+    "pa_bulletin": "https://www.pacodeandbulletin.gov/secure/pabulletin/data/vol56/56-39/56_39_prm.pdf"
+  },
+  "dates": {
+    "compliance_date": {
+      "date": "2027-11-01",
+      "citation": "40 CFR 141.80(a)(3)",
+      "note": "LCRI compliance date."
+    },
+    "first_program_year_end": {
+      "date": "2028-12-31",
+      "citation": "EPA service line fact sheet",
+      "note": "Program year 1 runs Nov 1 2027 to Dec 31 2028. Every later program year is a calendar year, so program year N ends Dec 31 of (first_program_year_end year + N - 1)."
+    },
+    "program_year_3_end": {
+      "date": "2030-12-31",
+      "citation": "EPA service line fact sheet",
+      "note": "End of program year 3. Must equal the program year definition above. The loader checks this."
+    },
+    "replacement_deadline": {
+      "date": "2037-12-31",
+      "citation": "40 CFR 141.84(d)(1), (d)(4)",
+      "note": "End of program year 10. Derived, see docs/regulatory-facts.md. Must equal the program year definition. The loader checks this."
+    },
+    "validation_deadline": {
+      "date": "2034-12-31",
+      "citation": "40 CFR 141.84(b)(5)(iv)(A) and EPA validation fact sheet",
+      "note": "Deadline for the non-lead validation."
+    },
+    "first_annual_update": {
+      "date": "2029-01-30",
+      "citation": "EPA service line fact sheet",
+      "note": "First annual inventory update. Every Jan 30 thereafter."
+    },
+    "school_sampling_deadline": {
+      "date": "2032-11-01",
+      "citation": "40 CFR 141.92(d)(1)",
+      "note": "First five years following the compliance date."
+    }
+  },
+  "program_years": {
+    "replacement_program_years": 10,
+    "program_year_3": 3,
+    "note": "Program year counts used to derive and check the named dates above."
+  },
+  "constants": {
+    "lead_ban_year": {
+      "value": 1988,
+      "citation": "EPA validation fact sheet",
+      "note": "Federal ban enforceable June 19, 1988. Non-lead lines installed after this year are excluded from the validation pool."
+    },
+    "annual_replacement_fraction": {
+      "value": 0.10,
+      "citation": "40 CFR 141.84(d)(5)",
+      "note": "10 percent cumulative average annual replacement rate."
+    },
+    "school_annual_fraction": {
+      "value": 0.20,
+      "citation": "40 CFR 141.92(d)(1)",
+      "note": "At least 20 percent of facilities per year."
+    }
+  },
+  "validation_sample": {
+    "citation": "40 CFR 141.84(b)(5), Table 1",
+    "source_url": "https://www.epa.gov/system/files/documents/2024-10/final_lcri_fact-sheet_validation.pdf",
+    "small_pool_limit": 1500,
+    "small_pool_fraction": 0.20,
+    "table": [
+      {"max_pool": 2000, "count": 322},
+      {"max_pool": 3000, "count": 341},
+      {"max_pool": 4000, "count": 351},
+      {"max_pool": 6000, "count": 361},
+      {"max_pool": 10000, "count": 371},
+      {"max_pool": 50000, "count": 381}
+    ],
+    "max_count": 384,
+    "note": "Pool below small_pool_limit: small_pool_fraction of the pool, rounded up. Pool above the last table row: max_count. Upper bounds are inclusive."
+  },
+  "rules": [
+    {
+      "rule_id": "LCRI-INV-BASELINE",
+      "title": "Submit baseline service line inventory to the State",
+      "citation": "40 CFR 141.84(a)(2); 141.80(a)(3)",
+      "source": "epa_service_line_fact_sheet",
+      "verified": true,
+      "due": "compliance_date",
+      "note": "Baseline inventory is due by the compliance date, November 1, 2027."
+    },
+    {
+      "rule_id": "LCRI-PLAN",
+      "title": "Create a service line replacement plan",
+      "citation": "40 CFR 141.84(c)",
+      "source": "epa_service_line_fact_sheet",
+      "verified": true,
+      "due": "compliance_date",
+      "note": "Required for any system with at least one lead, GRR or lead-status-unknown line."
+    },
+    {
+      "rule_id": "LCRI-INV-UPDATE",
+      "title": "Submit annual inventory update",
+      "citation": "40 CFR 141.84(b)(1); 141.90(e)(4)",
+      "source": "epa_service_line_fact_sheet",
+      "verified": true,
+      "due": "first_annual_update",
+      "note": "First update by Jan 30, 2029, then every Jan 30. Not required for systems with only non-lead lines."
+    },
+    {
+      "rule_id": "LCRI-INV-UNKNOWN",
+      "title": "Identify the material of every lead-status-unknown line",
+      "citation": "40 CFR 141.84(b)(1)(i)",
+      "source": "epa_service_line_fact_sheet",
+      "verified": true,
+      "due": "replacement_deadline",
+      "note": "Due by the mandatory replacement deadline that applies to the system."
+    },
+    {
+      "rule_id": "LCRI-REPLACE",
+      "title": "Fully replace lead and GRR service lines under system control",
+      "citation": "40 CFR 141.84(d)(1), (d)(4)",
+      "source": "epa_service_line_fact_sheet",
+      "verified": true,
+      "due": "replacement_deadline",
+      "note": "10 program years after Nov 1, 2027, unless a State sets a shorter deadline or a deferred deadline applies."
+    },
+    {
+      "rule_id": "LCRI-REPLACE-RATE",
+      "title": "Meet 10 percent cumulative average annual replacement rate",
+      "citation": "40 CFR 141.84(d)(5)(i), (d)(5)(iv), (d)(6)",
+      "source": "epa_service_line_fact_sheet",
+      "verified": true,
+      "due": "program_year_3_end",
+      "note": "First assessed at the end of program year 3 (Dec 31, 2030), then annually."
+    },
+    {
+      "rule_id": "LCRI-INV-VALIDATION",
+      "title": "Validate a sample of non-lead service lines by two-point visual inspection",
+      "citation": "40 CFR 141.84(b)(5)",
+      "source": "epa_validation_fact_sheet",
+      "verified": true,
+      "due": "validation_deadline",
+      "note": "Table 1 sample sizes. Results to the State by Jan 30, 2035."
+    },
+    {
+      "rule_id": "LCRI-SCHOOLS",
+      "title": "Tap-sample elementary schools and child care facilities",
+      "citation": "40 CFR 141.92(d)(1)",
+      "source_url": "https://www.ecfr.gov/current/title-40/part-141/section-141.92",
+      "verified": true,
+      "due": "school_sampling_deadline",
+      "note": "At least 20 percent of facilities per year within five years of the compliance date, or a State-approved schedule."
+    },
+    {
+      "rule_id": "PA-CH109-LCRI",
+      "title": "Pennsylvania state-level LCRI requirements (25 Pa. Code Ch. 109)",
+      "citation": "25 Pa. Code Ch. 109 (proposed rulemaking, 56 Pa.B. 39)",
+      "source": "pa_bulletin",
+      "verified": false,
+      "due": null,
+      "note": "Proposal reportedly stricter than the federal rule in places. Adoption status and final text not confirmed."
+    }
+  ]
+}

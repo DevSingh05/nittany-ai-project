@@ -1,50 +1,137 @@
-"""Data-driven LCRI rule table.
+"""Loader for the LCRI rule table. All regulatory data lives in `rules.json`, not in code.
+
+The file is validated with pydantic on load. A malformed file raises `RulesFileError` at import time, so the
+app refuses to start instead of running on wrong rules. Set `LCRI_RULES_PATH` to load a different file.
 
 Each rule is plain data. The decision logic lives in `engine/__init__.py`, keyed by `rule_id`.
 `verified=True` means the rule text was READ in a primary source (eCFR or an EPA fact sheet)
 during the session recorded in `date_checked`. A rule with `verified=False` can never produce
-MET / DUE / OVERDUE; the engine returns `unverified_rule` for it.
+MET / DUE / OVERDUE. The engine returns `unverified_rule` for it.
 """
 
 from __future__ import annotations
 
+import json
+import os
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
-ECFR = "https://www.ecfr.gov/current/title-40/part-141"
-EPA_SLI = "https://www.epa.gov/system/files/documents/2024-10/final_lcri_fact-sheet_service-line-inventory.pdf"
-EPA_VALIDATION = "https://www.epa.gov/system/files/documents/2024-10/final_lcri_fact-sheet_validation.pdf"
-PA_BULLETIN = "https://www.pacodeandbulletin.gov/secure/pabulletin/data/vol56/56-39/56_39_prm.pdf"
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-CHECKED = date(2026, 12, 11)
+DEFAULT_PATH = Path(__file__).resolve().parent / "rules.json"
 
-# Compliance date, 40 CFR 141.80(a)(3).
-COMPLIANCE_DATE = date(2027, 11, 1)
-# Program year 1 runs Nov 1 2027 to Dec 31 2028; every later program year is a calendar year
-# (EPA service line fact sheet). So program year N ends Dec 31 of (2027 + N).
-PROGRAM_YEAR_3_END = date(2030, 12, 31)
-REPLACEMENT_DEADLINE = date(2037, 12, 31)  # end of program year 10 (derived, see regulatory-facts.md)
-VALIDATION_DEADLINE = date(2034, 12, 31)  # 141.84(b)(5)(iv)(A) and EPA validation fact sheet
-FIRST_ANNUAL_UPDATE = date(2029, 1, 30)  # EPA service line fact sheet; every Jan 30 thereafter
-SCHOOL_SAMPLING_DEADLINE = date(2032, 11, 1)  # "first five years following the compliance date", 141.92(d)(1)
-LEAD_BAN_YEAR = 1988  # federal ban enforceable June 19, 1988 (EPA validation fact sheet)
 
-# Table 1, minimum validations by validation pool size: (upper bound inclusive, count).
-# Pool below 1,500: 20 percent of the pool. Pool over 50,000: 384.
-VALIDATION_TABLE: tuple[tuple[int, int], ...] = (
-    (2_000, 322),
-    (3_000, 341),
-    (4_000, 351),
-    (6_000, 361),
-    (10_000, 371),
-    (50_000, 381),
-)
-VALIDATION_MAX = 384
-VALIDATION_SMALL_POOL_LIMIT = 1_500
-VALIDATION_SMALL_POOL_FRACTION = 0.20
-REPLACEMENT_YEARS = 10
-ANNUAL_REPLACEMENT_FRACTION = 0.10
-SCHOOL_ANNUAL_FRACTION = 0.20
+class RulesFileError(RuntimeError):
+    """rules.json is missing, not JSON, or does not match the schema."""
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class _NamedDate(_Strict):
+    date: date
+    citation: str = Field(min_length=1)
+    note: str
+
+
+class _ProgramYears(_Strict):
+    replacement_program_years: int = Field(ge=1)
+    program_year_3: int = Field(ge=1)
+    note: str
+
+
+class _Number(_Strict):
+    value: float
+    citation: str = Field(min_length=1)
+    note: str
+
+
+class _Constants(_Strict):
+    lead_ban_year: _Number
+    annual_replacement_fraction: _Number
+    school_annual_fraction: _Number
+
+
+class _TableRow(_Strict):
+    max_pool: int = Field(gt=0)
+    count: int = Field(gt=0)
+
+
+class _ValidationSample(_Strict):
+    citation: str = Field(min_length=1)
+    source_url: str
+    small_pool_limit: int = Field(gt=0)
+    small_pool_fraction: float = Field(gt=0, le=1)
+    table: list[_TableRow] = Field(min_length=1)
+    max_count: int = Field(gt=0)
+    note: str
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "_ValidationSample":
+        bounds = [r.max_pool for r in self.table]
+        counts = [r.count for r in self.table]
+        if bounds != sorted(set(bounds)):
+            raise ValueError("validation_sample.table max_pool values must be strictly increasing")
+        if counts != sorted(counts) or self.max_count < counts[-1]:
+            raise ValueError("validation_sample counts must not decrease and max_count must be the largest")
+        return self
+
+
+class _RuleRow(_Strict):
+    rule_id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    citation: str = Field(min_length=1)
+    source: str | None = None  # key into `sources`
+    source_url: str | None = None  # or a literal URL
+    verified: bool
+    due: str | None  # key into `dates`
+    note: str = ""
+
+
+class _RulesFile(_Strict):
+    date_checked: date
+    sources: dict[str, str]
+    dates: dict[str, _NamedDate]
+    program_years: _ProgramYears
+    constants: _Constants
+    validation_sample: _ValidationSample
+    rules: list[_RuleRow] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "_RulesFile":
+        for key in ("compliance_date", "first_program_year_end", "program_year_3_end", "replacement_deadline",
+                    "validation_deadline", "first_annual_update", "school_sampling_deadline"):
+            if key not in self.dates:
+                raise ValueError(f"dates.{key} is required")
+        for url in self.sources.values():
+            if not url.startswith("https://"):
+                raise ValueError(f"source url must be https: {url}")
+        first_end = self.dates["first_program_year_end"].date
+
+        def end_of(n: int) -> date:
+            return date(first_end.year + n - 1, 12, 31)
+
+        if self.dates["program_year_3_end"].date != end_of(self.program_years.program_year_3):
+            raise ValueError("dates.program_year_3_end does not match the program year definition")
+        if self.dates["replacement_deadline"].date != end_of(self.program_years.replacement_program_years):
+            raise ValueError("dates.replacement_deadline does not match the program year definition")
+        ids = [r.rule_id for r in self.rules]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate rule_id")
+        for r in self.rules:
+            if bool(r.source) == bool(r.source_url):
+                raise ValueError(f"{r.rule_id}: give exactly one of source or source_url")
+            if r.source and r.source not in self.sources:
+                raise ValueError(f"{r.rule_id}: unknown source {r.source!r}")
+            if r.source_url and not r.source_url.startswith("https://"):
+                raise ValueError(f"{r.rule_id}: source_url must be https")
+            if r.due is not None and r.due not in self.dates:
+                raise ValueError(f"{r.rule_id}: unknown due date {r.due!r}")
+            if r.verified and not (r.citation.strip() and (r.source or r.source_url)):
+                raise ValueError(f"{r.rule_id}: a verified rule needs a citation and a source url")
+        return self
 
 
 @dataclass(frozen=True)
@@ -55,91 +142,70 @@ class Rule:
     source_url: str
     verified: bool
     due_date: date | None = None
-    date_checked: date = CHECKED
+    date_checked: date = date(2026, 12, 11)
     note: str = ""
 
 
-RULES: tuple[Rule, ...] = (
-    Rule(
-        rule_id="LCRI-INV-BASELINE",
-        title="Submit baseline service line inventory to the State",
-        citation="40 CFR 141.84(a)(2); 141.80(a)(3)",
-        source_url=EPA_SLI,
-        verified=True,
-        due_date=COMPLIANCE_DATE,
-        note="Baseline inventory is due by the compliance date, November 1, 2027.",
-    ),
-    Rule(
-        rule_id="LCRI-PLAN",
-        title="Create a service line replacement plan",
-        citation="40 CFR 141.84(c)",
-        source_url=EPA_SLI,
-        verified=True,
-        due_date=COMPLIANCE_DATE,
-        note="Required for any system with at least one lead, GRR or lead-status-unknown line.",
-    ),
-    Rule(
-        rule_id="LCRI-INV-UPDATE",
-        title="Submit annual inventory update",
-        citation="40 CFR 141.84(b)(1); 141.90(e)(4)",
-        source_url=EPA_SLI,
-        verified=True,
-        due_date=FIRST_ANNUAL_UPDATE,
-        note="First update by Jan 30, 2029, then every Jan 30. Not required for systems with only non-lead lines.",
-    ),
-    Rule(
-        rule_id="LCRI-INV-UNKNOWN",
-        title="Identify the material of every lead-status-unknown line",
-        citation="40 CFR 141.84(b)(1)(i)",
-        source_url=EPA_SLI,
-        verified=True,
-        due_date=REPLACEMENT_DEADLINE,
-        note="Due by the mandatory replacement deadline that applies to the system.",
-    ),
-    Rule(
-        rule_id="LCRI-REPLACE",
-        title="Fully replace lead and GRR service lines under system control",
-        citation="40 CFR 141.84(d)(1), (d)(4)",
-        source_url=EPA_SLI,
-        verified=True,
-        due_date=REPLACEMENT_DEADLINE,
-        note="10 program years after Nov 1, 2027, unless a State sets a shorter deadline or a deferred deadline applies.",
-    ),
-    Rule(
-        rule_id="LCRI-REPLACE-RATE",
-        title="Meet 10 percent cumulative average annual replacement rate",
-        citation="40 CFR 141.84(d)(5)(i), (d)(5)(iv), (d)(6)",
-        source_url=EPA_SLI,
-        verified=True,
-        due_date=PROGRAM_YEAR_3_END,
-        note="First assessed at the end of program year 3 (Dec 31, 2030), then annually.",
-    ),
-    Rule(
-        rule_id="LCRI-INV-VALIDATION",
-        title="Validate a sample of non-lead service lines by two-point visual inspection",
-        citation="40 CFR 141.84(b)(5)",
-        source_url=EPA_VALIDATION,
-        verified=True,
-        due_date=VALIDATION_DEADLINE,
-        note="Table 1 sample sizes. Results to the State by Jan 30, 2035.",
-    ),
-    Rule(
-        rule_id="LCRI-SCHOOLS",
-        title="Tap-sample elementary schools and child care facilities",
-        citation="40 CFR 141.92(d)(1)",
-        source_url=ECFR + "/section-141.92",
-        verified=True,
-        due_date=SCHOOL_SAMPLING_DEADLINE,
-        note="At least 20 percent of facilities per year within five years of the compliance date, or a State-approved schedule.",
-    ),
-    Rule(
-        rule_id="PA-CH109-LCRI",
-        title="Pennsylvania state-level LCRI requirements (25 Pa. Code Ch. 109)",
-        citation="25 Pa. Code Ch. 109 (proposed rulemaking, 56 Pa.B. 39)",
-        source_url=PA_BULLETIN,
-        verified=False,
-        note="Proposal reportedly stricter than the federal rule in places. Adoption status and final text not confirmed.",
-    ),
-)
+@dataclass(frozen=True)
+class RuleSet:
+    rules: tuple[Rule, ...]
+    date_checked: date
+    dates: dict[str, date]
+    validation_table: tuple[tuple[int, int], ...]
+    validation_max: int
+    validation_small_pool_limit: int
+    validation_small_pool_fraction: float
+    lead_ban_year: int
+    annual_replacement_fraction: float
+    school_annual_fraction: float
+    replacement_years: int
 
+
+def load_rules(path: str | Path | None = None) -> RuleSet:
+    """Read and validate a rules file. Raises RulesFileError with a readable message if it is bad."""
+    p = Path(path or os.environ.get("LCRI_RULES_PATH") or DEFAULT_PATH)
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        f = _RulesFile.model_validate(raw)
+    except (OSError, json.JSONDecodeError) as e:
+        raise RulesFileError(f"Cannot read rules file {p}: {e}") from e
+    except ValidationError as e:
+        msgs = "; ".join(f"{'.'.join(str(x) for x in err['loc'])}: {err['msg']}" for err in e.errors()[:6])
+        raise RulesFileError(f"Rules file {p} is malformed: {msgs}") from e
+    dates = {k: v.date for k, v in f.dates.items()}
+    rules = tuple(
+        Rule(rule_id=r.rule_id, title=r.title, citation=r.citation,
+             source_url=r.source_url or f.sources[r.source or ""], verified=r.verified,
+             due_date=dates[r.due] if r.due else None, date_checked=f.date_checked, note=r.note)
+        for r in f.rules)
+    vs = f.validation_sample
+    return RuleSet(
+        rules=rules, date_checked=f.date_checked, dates=dates,
+        validation_table=tuple((r.max_pool, r.count) for r in vs.table), validation_max=vs.max_count,
+        validation_small_pool_limit=vs.small_pool_limit, validation_small_pool_fraction=vs.small_pool_fraction,
+        lead_ban_year=int(f.constants.lead_ban_year.value),
+        annual_replacement_fraction=f.constants.annual_replacement_fraction.value,
+        school_annual_fraction=f.constants.school_annual_fraction.value,
+        replacement_years=f.program_years.replacement_program_years)
+
+
+_LOADED = load_rules()
+
+# Names the engine and tests read. All values come from rules.json.
+CHECKED = _LOADED.date_checked
+COMPLIANCE_DATE = _LOADED.dates["compliance_date"]
+PROGRAM_YEAR_3_END = _LOADED.dates["program_year_3_end"]
+REPLACEMENT_DEADLINE = _LOADED.dates["replacement_deadline"]
+VALIDATION_DEADLINE = _LOADED.dates["validation_deadline"]
+FIRST_ANNUAL_UPDATE = _LOADED.dates["first_annual_update"]
+SCHOOL_SAMPLING_DEADLINE = _LOADED.dates["school_sampling_deadline"]
+LEAD_BAN_YEAR = _LOADED.lead_ban_year
+VALIDATION_TABLE = _LOADED.validation_table
+VALIDATION_MAX = _LOADED.validation_max
+VALIDATION_SMALL_POOL_LIMIT = _LOADED.validation_small_pool_limit
+VALIDATION_SMALL_POOL_FRACTION = _LOADED.validation_small_pool_fraction
+REPLACEMENT_YEARS = _LOADED.replacement_years
+ANNUAL_REPLACEMENT_FRACTION = _LOADED.annual_replacement_fraction
+SCHOOL_ANNUAL_FRACTION = _LOADED.school_annual_fraction
+RULES: tuple[Rule, ...] = _LOADED.rules
 RULES_BY_ID: dict[str, Rule] = {r.rule_id: r for r in RULES}
