@@ -2,7 +2,7 @@
 
 **Official requirements** ([Phase 2 page](https://nittanyai.psu.edu/programs/challenge/challenge-phases/phase-2-prototype-design-and-presentation)): **no more than 5 minutes**; posted as a **YouTube link** reviewers can open (use *Unlisted*, not *Private*); must "explain the intent, goals, and potential impact" and "demonstrate the basic, working functionality of the prototype"; must "clearly and accurately represent the prototype functionality." Production value isn't scored.
 
-**Target length: about 4:42, narration done by about 4:37.** That leaves about 18 seconds under the 5:00 cap if the demo runs slow. Narration is about 130 words a minute.
+**Target length: about 4:44, narration done by about 4:39.** That leaves about 16 seconds under the 5:00 cap if the demo runs slow. Narration is about 130 words a minute.
 
 **Accuracy rule for this video:** only show what the prototype actually does on recording day. Every number on screen comes from [facts.md](../facts.md). If something below isn't built yet (SMS, navigator view, and possibly the guard and per-field confidence from issue #26), say "planned for the MVP" on camera or use the fallback line given. If the demo runs in DEMO_MODE, say so on the "How the AI works" slide (wording below). What's real and what isn't is listed in the [model card](../model-card.md#9-whats-real-vs-demo).
 
@@ -10,37 +10,41 @@
 
 ## Shot list
 
-### 1. Hook (0:00 – 0:20)
+### 1. Hook (0:00 – 0:19)
 
 **On screen:** Black background, white text, one line at a time.
-> Pennsylvania expects about 310,000 people to lose Medicaid.
+> Pennsylvania expects about 310,000 people to lose Medicaid under H.R. 1's changes.
 > Some of them are still eligible.
 
-Source line at the bottom of the frame: *State estimate, reported by WPSU, Aug 10 2026.*
+Source line at the bottom of the frame: *State estimate for H.R. 1's Medicaid changes as a whole, reported by WPSU, Aug 10 2026.*
 
 **Narration:**
-> "Pennsylvania expects about three hundred ten thousand people to lose Medicaid under the new federal rules, and some of them are still eligible. Starting January first, adults on Medicaid expansion have to prove they work, study, volunteer or qualify for an exemption."
+> "Pennsylvania expects about three hundred ten thousand people to lose Medicaid under the new federal law, some of them still eligible. Starting January first, adults on Medicaid expansion have to show they work, study, volunteer or qualify for an exemption."
 
-### 2. The person behind it (0:20 – 0:48)
+(Say "show," not "prove with documents." In 2027 DHS checks its own data first and then lets people self-attest; only paid work must always be verified. Documents for everything start in 2028. See facts.md F14–F16.)
+
+### 2. The person behind it (0:19 – 0:49)
 
 **On screen:** Still illustration of a kitchen table with a DHS envelope and a phone. Then the persona card for James. Small label: *Fictional example.*
 
 **Narration:**
-> "Most people won't lose coverage because they fail the rule, but because they can't prove they pass. Think of James, fifty-one, in Lock Haven. He has no job because he cares for his mother, who has dementia. That makes him exempt. But if DHS can't confirm it from its records, he gets a letter and thirty days to send proof."
+> "Most people won't lose coverage because they fail the rule, but over paperwork. Think of James, fifty-one, in Lock Haven. He cares for his mother, who has dementia, so he's exempt. If DHS can't confirm that from its records, he gets a letter and thirty days to answer. In 2027 he can just say so, if he knows to. In 2028 he'll need documents."
 
-### 3. Title card (0:48 – 0:56)
+### 3. Title card (0:49 – 0:56)
 
-**On screen:** CoverageKeeper logo + "Know where you stand. Build your proof."
+**On screen:** CoverageKeeper logo + "Know where you stand. Answer on time. Keep your proof."
 
 **Narration:**
-> "We built CoverageKeeper so people like James find out where they stand, and walk in with the proof."
+> "We built CoverageKeeper so people like James know where they stand and what to say."
 
 ### 4. Demo: Maria, upload → what the AI read (0:56 – 1:29)
 
 **On screen:** Browser, app home page. Click the **Maria** persona. Her two sample paystubs load. Each document card shows the type, a one-line summary, the extracted fields (pay period, hours, gross pay), the monthly math ("period amount x 26 / 12") and a confidence bar.
 
 **Narration:**
-> "Here's Maria, from Altoona. She cleans houses through an app, about sixty-two hours a month. She photographs her paystubs. The AI shows exactly what it read: pay period, hours, gross pay, and how sure it is. Turning two weeks of pay into a monthly figure is done in plain code, with the formula shown."
+> "Here's Maria, from Altoona. She cleans houses through an app, about sixty-two hours a month. Paid work must always be verified, so she photographs her paystubs. The AI shows exactly what it read: pay period, hours, gross pay, and how sure it is. The monthly math is plain code, with the formula shown."
+
+(Maria is a valid 2027 case: PA DHS says "Paid work must always be verified," for example with a pay stub, even while other activities can be self-attested. facts.md F15.)
 
 **(b) Per-field confidence and confirming a field. Use this if issue #26 is merged and working by recording time:** zoom on one field with its own confidence, then click to confirm it (or correct it).
 
@@ -80,7 +84,7 @@ Source line at the bottom of the frame: *State estimate, reported by WPSU, Aug 1
 **Narration** (about 75 words):
 > "Jordan's a Penn State Altoona sophomore with a work-study job, eight hours a week. Jordan's SNAP denial says college students aren't eligible. But work-study is a student exemption, no matter the hours. CoverageKeeper reads the work-study award off the aid offer, and the rules engine marks the exemption met, with the regulation linked. So this denial may be wrong. The packet explains how to reapply or ask for a fair hearing, and the last day to ask: March first."
 
-(The packet's own wording is "the denial may be wrong." Don't say "the denial is wrong" or "Jordan will win.")
+(The packet's own wording is "the denial may be wrong." Don't say "the denial is wrong" or "Jordan will win." Jordan is a current case, not a 2028 one: SNAP student rules, denials and fair hearings apply today and aren't affected by the Medicaid self-attestation phase-in.)
 
 **Fallback if Jordan doesn't load:** use Priya instead, cut the first sentence of segment 8, and drop "like Jordan's" in segment 9.
 
@@ -103,7 +107,7 @@ Small type at the bottom: *Our analysis of Census ACS 2023 PUMS. A proxy: no wor
 **On screen:** Click **Download packet**. The PDF opens: summary, rule by rule with sources, documents to submit, key dates, how to submit (COMPASS, phone, County Assistance Office), PHLP helpline. Then switch the app to **Español**, download again and scroll past the Spanish headings.
 
 **Narration:**
-> "Everyone leaves with a packet like Jordan's: the verdict, the rule behind it, the documents that prove it, the deadline, and where to send it, in English or Spanish. CoverageKeeper never submits anything for you."
+> "Everyone leaves with a packet like Jordan's: the verdict, the rule behind it, the documents that back it up, the deadline, and where to send it, in English or Spanish. CoverageKeeper never submits anything for you."
 
 (Don't say the Spanish has been reviewed. It hasn't.)
 
@@ -119,10 +123,10 @@ Chat ───► AI asks questions ──┘
 
 Label on the rules box: **No AI here. Every rule cites its source.**
 
-Under the diagram: *Rules engine: 68/68 policy scenarios, written by our team. Next: independent review by legal aid. Extraction accuracy on real documents: not yet measured.* If the extraction eval has been run by recording time, add the real line from eval-results.md (e.g. *Extraction: N/16 fields on 7 synthetic documents*).
+Under the diagram: *Rules engine: 68/68 regression tests against our reading of the rules (self-graded: our team wrote the rules and the tests). Next: independent review by legal aid. Extraction accuracy on real documents: not yet measured.* If the extraction eval has been run by recording time, add the real line from eval-results.md (e.g. *Extraction: N/16 fields on 7 synthetic documents*).
 
 **Narration:**
-> "The AI reads documents and asks questions; it never decides eligibility. Plain code does, and every rule links to its source. It passes all sixty-eight policy scenarios we wrote. We wrote them, so next we want legal aid to check our reading. And we haven't measured how well the AI reads real letters yet."
+> "The AI reads documents and asks questions; it never decides eligibility. Plain code does, and every rule links to its source. It passes all sixty-eight regression tests we wrote against our reading of the rules; next, legal aid should check that reading. And we haven't measured how well the AI reads real letters yet."
 
 If recording in DEMO_MODE, add on screen: *"Recorded with saved AI responses for reliability; the same pipeline runs live with an API key."* Only use this if it's true.
 
@@ -139,14 +143,14 @@ If recording in DEMO_MODE, add on screen: *"Recorded with saved AI responses for
 
 (The "terms that bar training" line is true for the Anthropic API. If the demo runs on the free Gemini tier, cut that clause.)
 
-### 12. Close (4:16 – 4:37)
+### 12. Close (4:16 – 4:39)
 
-**On screen:** Timeline: Jan 1 2027 rules start → Mar 16 MVP → Apr 15 pitch → **Jul 1 2027 enforcement**. Then the closing line as text. Then team names.
+**On screen:** Timeline: Jan 1 2027 rules start → Mar 16 MVP → Apr 15 pitch → **Jul 1 2027 coverage can be lost** → **2028 documents required**. Then the closing line as text. Then team names.
 
 **Narration:**
-> "Pennsylvania starts enforcing on July first. Before then we'll test on real letters, have legal aid check our rules, and add renewal reminders and a view for navigators. CoverageKeeper turns a confusing government letter into a cited, bilingual proof packet in the person's hands."
+> "Coverage can be lost starting July first. Before then we'll test on real letters, have legal aid check our rules, and add renewal reminders. CoverageKeeper helps people know if they're exempt, answer DHS on time, prove paid work, fight a wrong SNAP denial, and be ready for 2028."
 
-**End card (4:37 – 4:42):** Team names, repo URL, contact email.
+**End card (4:39 – 4:44):** Team names, repo URL, contact email.
 
 ---
 
@@ -154,23 +158,23 @@ If recording in DEMO_MODE, add on screen: *"Recorded with saved AI responses for
 
 | # | Segment | Start | Length | Words spoken |
 |---|---|---|---|---|
-| 1 | Hook | 0:00 | 20 s | 43 |
-| 2 | Person behind it (James) | 0:20 | 28 s | 61 |
-| 3 | Title | 0:48 | 8 s | 19 |
-| 4 | Maria: what the AI read | 0:56 | 33 s | 75 |
+| 1 | Hook | 0:00 | 19 s | 41 |
+| 2 | Person behind it (James) | 0:19 | 30 s | 65 |
+| 3 | Title | 0:49 | 7 s | 16 |
+| 4 | Maria: what the AI read | 0:56 | 33 s | 74 |
 | 5 | Maria: verdict and rule trail | 1:29 | 33 s | 73 |
 | 6 | Guard | 2:02 | 20 s | 43 |
 | 7 | Jordan: work-study exemption, "denial may be wrong", fair-hearing date Mar 1 2027 | 2:22 | 37 s | 80 |
 | 8 | PA map: ≈50,900 students (±6,000), outreach planning only | 2:59 | 16 s | 36 |
-| 9 | Packet, EN + ES | 3:15 | 16 s | 36 |
-| 10 | How the AI works (68/68) | 3:31 | 25 s | 55 |
+| 9 | Packet, EN + ES | 3:15 | 16 s | 37 |
+| 10 | How the AI works (68/68 regression tests) | 3:31 | 25 s | 55 |
 | 11 | Privacy | 3:56 | 20 s | 43 |
-| 12 | Close | 4:16 | 21 s | 45 |
-| | End card | 4:37 | 5 s | 0 |
+| 12 | Close | 4:16 | 23 s | 49 |
+| | End card | 4:39 | 5 s | 0 |
 
-About 609 spoken words, which at 130 words a minute is about 4:41.
+About 612 spoken words, which at 130 words a minute is about 4:42.
 
-Narration ends about 4:37; total about 4:42. Segment lengths are set from the word counts, so keep the clicking brisk. If the dry run goes past 4:45, first cut the tamper shot in segment 6 and use its shorter fallback, then shorten segment 2. Don't cut segments 7 or 8; they're the student story.
+Narration ends about 4:39; total about 4:44. Segment lengths are set from the word counts, so keep the clicking brisk. If the dry run goes past 4:45, first cut the tamper shot in segment 6 and use its shorter fallback, then shorten segment 2. Don't cut segments 7 or 8; they're the student story.
 
 ---
 
@@ -185,9 +189,9 @@ Narration ends about 4:37; total about 4:42. Segment lengths are set from the wo
 - [ ] Window at 1920×1080. Close Slack, email and anything with personal data.
 - [ ] Use only the synthetic persona documents in `frontend/public/demo-docs/`. Never show a real person's document.
 - [ ] Record narration separately in a quiet room if the live voice-over is shaky; a phone in a closet works.
-- [ ] Check every number on screen against [facts.md](../facts.md): 310,000 (F1); 80 hours (F8); $580 (F9); 30 days (F11); Jan 1 and Jul 1 2027 (D5, D7); **68/68** scenarios and 37 of 37 rules (E1); Jordan's $2,500 work-study, 90 days and **Mar 1 2027** (E10, F12); **≈50,900 (±6,000)** students in households not receiving SNAP (E8); model **AUC 0.76** vs 0.50 (E9).
+- [ ] Check every number on screen against [facts.md](../facts.md): 310,000, scoped to H.R. 1's Medicaid changes as a whole (F1); self-attestation in 2027, paid work always verified, documents in 2028 (F14–F16); 80 hours (F8); $580 (F9); 30 days (F11); Jan 1 and Jul 1 2027 (D5, D7); **68/68** regression tests against our reading of the rules, and 37 of 37 rules (E1); Jordan's $2,500 work-study, 90 days and **Mar 1 2027** (E10, F12); **≈50,900 (±6,000)** students in households not receiving SNAP (E8); model **AUC 0.76** vs 0.50 (E9).
 - [ ] Start the backend before recording and confirm the **Jordan** card appears and the packet shows the fair-hearing section. Jordan's document cards read "Financial aid offer" and "SNAP notice".
 - [ ] Don't show partner logos or say anyone has partnered with us unless it's true on recording day.
 - [ ] Add captions (YouTube auto-captions, then fix them). This counts toward accessibility in the rubric.
 - [ ] Upload to YouTube as **Unlisted**, open the link in a logged-out window to confirm it plays, then paste it into the Challenge Portal.
-- [ ] Final length under 5:00 (target about 4:42).
+- [ ] Final length under 5:00 (target about 4:44).
