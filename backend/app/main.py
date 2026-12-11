@@ -16,11 +16,8 @@ app.add_middleware(
 
 app.include_router(core.router)
 app.include_router(coverage.router)
-<<<<<<< HEAD
 app.include_router(ring2.router)
-=======
 app.include_router(policy.router)
->>>>>>> origin/coveragekeeper/53-network
 app.include_router(insights.router)
 
 
