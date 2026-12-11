@@ -1,8 +1,12 @@
-# Nittany AI Project
+# CoverageKeeper
 
 Our entry for the 2026-27 [Nittany AI Challenge](https://nittanyai.psu.edu/programs/challenge).
 
-> **Idea:** TBD. See [docs/ideas.md](docs/ideas.md) for the shortlist and the decision issue.
+**CoverageKeeper helps Pennsylvanians keep their Medicaid and SNAP under the new work requirements.** Upload your DHS letter, paystubs or school enrollment letter. CoverageKeeper tells you whether you're exempt, already compliant, or at risk, explains why with a source for every rule, and builds a PDF proof packet before your deadline.
+
+- Claude reads documents and runs a plain-language interview (English/Spanish).
+- A **deterministic rules engine** (`backend/app/rules/`) makes every eligibility call. The LLM never decides.
+- Build plan: [docs/coveragekeeper.md](docs/coveragekeeper.md) · Submission materials: [docs/submission/](docs/submission/)
 
 ## Stack
 
@@ -22,7 +26,7 @@ make setup                  # installs backend + frontend deps
 make dev                    # API on :8000, web on :3000
 ```
 
-No API key? Set `DEMO_MODE=true` in `.env` and the API returns canned responses.
+No API key? Set `DEMO_MODE=true` in `.env`. Every endpoint then works offline, with three demo personas (Maria, James, Priya) and sample documents in `frontend/public/demo-docs/`. Run the web app on port 3000; that's the backend's allowed CORS origin.
 
 `make test` and `make lint` must pass before a PR merges.
 
@@ -33,6 +37,8 @@ We coordinate through GitHub Issues: humans and AI agents alike. Read **[AGENTS.
 ## Docs
 
 - [docs/challenge.md](docs/challenge.md): rules, timeline, prizes
+- [docs/coveragekeeper.md](docs/coveragekeeper.md): product and build plan
+- [docs/submission/](docs/submission/): prototype documentation, video script, one-pager
 - [docs/ideas.md](docs/ideas.md): idea research and shortlist
 - [docs/submission-checklist.md](docs/submission-checklist.md): what the prototype submission needs
 - [docs/architecture.md](docs/architecture.md): how the pieces fit
