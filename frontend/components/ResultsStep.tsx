@@ -56,6 +56,13 @@ export function ResultsStep({
         <p className="mt-2 text-lg text-muted">{t(lang, "resultsIntro")}</p>
       </div>
 
+      {lang !== "en" && t(lang, "englishOnlyNote") && (
+        <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-950">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t(lang, "englishOnlyNote")}
+        </p>
+      )}
+
       {loading && (
         <div role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-white p-6 text-lg text-ink">
           <Spinner className="size-6 text-brand" />
@@ -164,7 +171,12 @@ export function ResultsStep({
           <aside className="flex gap-3 rounded-2xl bg-stone-200/60 p-4 text-sm leading-relaxed text-ink">
             <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
             <div className="flex flex-col gap-1">
-              <p>{lang === "en" && result.disclaimer ? result.disclaimer : t(lang, "disclaimerFallback")}</p>
+              {lang !== "en" && <p>{t(lang, "disclaimerFallback")}</p>}
+              {result.disclaimer ? (
+                <p lang="en">{result.disclaimer}</p>
+              ) : (
+                lang === "en" && <p>{t(lang, "disclaimerFallback")}</p>
+              )}
               {result.rules_version && <p className="text-muted">{t(lang, "rulesVersion", { v: result.rules_version })}</p>}
             </div>
           </aside>
@@ -200,6 +212,12 @@ function Deadline({ iso, lang }: { iso: string; lang: Lang }) {
   );
 }
 
+// Show what decided the result first: rules that are met, then open questions, then rules that don't apply.
+const HIT_ORDER = (h: RuleHit) => (h.met === true ? 0 : h.met === null ? 1 : 2);
+function sortHits(hits: RuleHit[]): RuleHit[] {
+  return [...hits].sort((a, b) => HIT_ORDER(a) - HIT_ORDER(b));
+}
+
 function ProgramCard({ result, lang }: { result: ProgramResult; lang: Lang }) {
   const style = STATUS_STYLE[result.status] ?? STATUS_STYLE.needs_info;
   const label = statusLabels[lang][result.status] ?? statusLabels[lang].needs_info;
@@ -228,7 +246,7 @@ function ProgramCard({ result, lang }: { result: ProgramResult; lang: Lang }) {
       <div className="flex flex-col gap-2 p-5">
         <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">{t(lang, "whyTitle")}</h3>
         <ul className="flex flex-col gap-2">
-          {result.hits.map((h) => (
+          {sortHits(result.hits).map((h) => (
             <li key={h.rule_id}>
               <RuleRow hit={h} lang={lang} />
             </li>
@@ -251,18 +269,20 @@ function RuleRow({ hit, lang }: { hit: RuleHit; lang: Lang }) {
     <details className="group rounded-xl border border-line"
     >
       <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-stone-50">
-        <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-bold ${met.cls}`}>
-          <MetIcon aria-hidden className="size-4" />
-          {met.text}
+        <span className="flex flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
+          <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-bold ${met.cls}`}>
+            <MetIcon aria-hidden className="size-4" />
+            {met.text}
+          </span>
+          <span className="font-medium text-ink">{hit.title}</span>
         </span>
-        <span className="flex-1 font-medium text-ink">{hit.title}</span>
         <ChevronDown aria-hidden className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
       </summary>
       <div className="flex flex-col gap-3 border-t border-line px-3 py-3 text-ink">
         <p className="leading-relaxed">{hit.explanation}</p>
-        {hit.evidence_needed.length > 0 && (
+        {hit.met !== false && hit.evidence_needed.length > 0 && (
           <div>
-            <p className="text-sm font-semibold">{t(lang, "proofNeeded")}</p>
+            <p className="text-sm font-semibold">{t(lang, hit.met ? "proofNeeded" : "proofWouldHelp")}</p>
             <ul className="list-disc pl-5 text-sm">
               {hit.evidence_needed.map((e) => (
                 <li key={e}>{e}</li>
