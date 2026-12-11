@@ -56,6 +56,11 @@ export function CoverageApp({
   const [chatPending, setChatPending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [chatDone, setChatDone] = useState(false);
+  // Quick replies and the progress hint from the latest question.
+  const [chatMeta, setChatMeta] = useState<{ choices: string[]; progress: { asked: number; total: number } | null }>({
+    choices: [],
+    progress: null,
+  });
   // Facts the rules engine couldn't decide on; the interview asks about these first.
   const [askFirst, setAskFirst] = useState<string[]>([]);
 
@@ -189,8 +194,14 @@ export function CoverageApp({
       const s = session.current;
       // Start from who the person is (age, county, programs). Documents and the interview fill in the rest,
       // so the demo shows the same path a real user takes.
+      // A person with no documents has typed their letter dates in, so those come along too.
+      const letterDates = p.documents.length === 0 ? { notice_date: p.facts.notice_date, renewal_date: p.facts.renewal_date } : {};
       setBaseFacts(
-        mergeFacts(DEFAULT_FACTS, { age: p.facts.age, county: p.facts.county, programs: p.facts.programs }, true),
+        mergeFacts(
+          DEFAULT_FACTS,
+          { age: p.facts.age, county: p.facts.county, programs: p.facts.programs, ...letterDates },
+          true,
+        ),
       );
       setPacketName(p.name);
       const items: DocItem[] = p.documents.map((doc, i) => {
@@ -246,6 +257,7 @@ export function CoverageApp({
       if (guard) setGuards((g) => ({ ...g, [history.length]: guard }));
       setInterviewFacts(res.facts);
       setChatDone(res.done);
+      setChatMeta({ choices: res.done ? [] : (res.choices ?? []), progress: res.done ? null : (res.progress ?? null) });
     } catch (e) {
       if (s !== session.current) return;
       setChatError(errorText(e));
@@ -274,6 +286,7 @@ export function CoverageApp({
     // The rules engine's missing_facts (union across programs) are asked first.
     session.current++;
     setChatDone(false);
+    setChatMeta({ choices: [], progress: null });
     setMessages([]);
     setGuards({});
     setAskFirst(missingFacts);
@@ -352,6 +365,7 @@ export function CoverageApp({
     setChatPending(false);
     setChatError(null);
     setChatDone(false);
+    setChatMeta({ choices: [], progress: null });
     setAskFirst([]);
     setEvalResult(null);
     setEvalLoading(false);
@@ -536,6 +550,8 @@ export function CoverageApp({
             pending={chatPending}
             error={chatError}
             done={chatDone}
+            choices={chatMeta.choices}
+            progress={chatMeta.progress}
             onSend={sendChat}
             onRetry={retryChat}
             onFinish={goToResults}

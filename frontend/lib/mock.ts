@@ -4,24 +4,21 @@
 // the small evaluator below only exists so the demo makes sense without a backend.
 
 import type {
-  ChatMessage,
   DocType,
   EvaluateRequest,
   EvaluateResponse,
   ExtractedDocument,
-  FactKey,
   Facts,
   InsightsResponse,
   InterviewRequest,
   InterviewResponse,
-  Lang,
   PacketRequest,
   Persona,
   ProgramResult,
   RuleHit,
   Status,
 } from "./types";
-import { mergeFacts } from "./facts";
+import { scriptedTurn } from "./mock-interview";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -437,6 +434,43 @@ export const MOCK_PERSONAS: Persona[] = [
   },
 ];
 
+// The four short-path personas mirror backend/app/demo/personas.py. They have no documents: the interview does the work.
+const SHORT_PERSONAS: Persona[] = [
+  {
+    id: "keisha",
+    name: "Keisha Brooks",
+    tagline: "27, Erie. New parent of a 4-month-old. Not working right now. Fictional.",
+    facts: { age: 27, county: "Erie", programs: ["medicaid"], notice_date: "2027-01-12", renewal_date: "2027-03-31" },
+    documents: [],
+    sample_files: [],
+  },
+  {
+    id: "marcus",
+    name: "Marcus Hale",
+    tagline: "41, Williamsport. In an outpatient treatment program for alcohol use. Fictional.",
+    facts: { age: 41, county: "Lycoming", programs: ["medicaid"], notice_date: "2027-01-20", renewal_date: "2027-05-31" },
+    documents: [],
+    sample_files: [],
+  },
+  {
+    id: "luis",
+    name: "Luis Ortega",
+    tagline: "38, Adams County. Seasonal orchard worker. Hours change a lot from month to month. Fictional.",
+    facts: { age: 38, county: "Adams", programs: ["medicaid"], notice_date: "2027-01-15", renewal_date: "2027-04-15" },
+    documents: [],
+    sample_files: [],
+  },
+  {
+    id: "sam",
+    name: "Sam Rivera",
+    tagline: "36, Pittsburgh. Part-time warehouse hours. Unsure about a back injury. Fictional.",
+    facts: { age: 36, county: "Allegheny", programs: ["medicaid"], notice_date: "2027-01-18", renewal_date: "2027-06-15" },
+    documents: [],
+    sample_files: [],
+  },
+];
+MOCK_PERSONAS.push(...SHORT_PERSONAS);
+
 export async function mockPersonas(): Promise<Persona[]> {
   await wait(300);
   return MOCK_PERSONAS;
@@ -509,109 +543,11 @@ export async function mockExtract(file: File): Promise<ExtractedDocument> {
 }
 
 // ---------- Interview ----------
-
-type QuestionKey = Extract<
-  FactKey,
-  | "monthly_work_hours"
-  | "caregiver_of_disabled_person"
-  | "medically_frail"
-  | "parent_of_child_under_14"
-  | "enrolled_in_school"
->;
-
-const QUESTIONS: Record<Lang, Record<QuestionKey, string>> = {
-  en: {
-    monthly_work_hours: "Do you work right now? If yes, about how many hours a month?",
-    caregiver_of_disabled_person: "Do you take care of someone who has a disability or a serious illness?",
-    medically_frail: "Do you have a health problem that makes it hard to work?",
-    parent_of_child_under_14: "Do you live with and care for a child who is 13 or younger?",
-    enrolled_in_school: "Are you in school or a job training program right now?",
-  },
-  es: {
-    monthly_work_hours: "¿Trabaja ahora? Si es así, ¿cuántas horas al mes, más o menos?",
-    caregiver_of_disabled_person: "¿Cuida a alguien que tiene una discapacidad o una enfermedad grave?",
-    medically_frail: "¿Tiene un problema de salud que le hace difícil trabajar?",
-    parent_of_child_under_14: "¿Vive con un niño de 13 años o menos y lo cuida?",
-    enrolled_in_school: "¿Está estudiando o en un programa de capacitación ahora?",
-  },
-};
-
-const QUESTION_ORDER: QuestionKey[] = [
-  "monthly_work_hours",
-  "caregiver_of_disabled_person",
-  "medically_frail",
-  "parent_of_child_under_14",
-  "enrolled_in_school",
-];
-
-const COPY = {
-  en: {
-    hello: "Hi! I'll ask a few short questions. You can skip any of them.",
-    thanks: "Thanks, got it.",
-    caregiver: "Thank you for telling me. Caring for someone with a disability may count as an exemption.",
-    already: "Good news: your documents already show what we need.",
-    done: "That's everything I need. Tap \"See my results\" when you're ready.",
-  },
-  es: {
-    hello: "¡Hola! Le haré unas preguntas cortas. Puede saltar cualquiera.",
-    thanks: "Gracias, entendido.",
-    caregiver: "Gracias por decírmelo. Cuidar a alguien con discapacidad puede contar como una exención.",
-    already: "Buenas noticias: sus documentos ya muestran lo que necesitamos.",
-    done: "Es todo lo que necesito. Toque \"Ver mis resultados\" cuando esté listo/a.",
-  },
-};
-
-const YES = /\b(yes|yeah|yep|sure|i do|si|sí|claro)\b/i;
-const NO = /\b(no|nope|not|don'?t|nunca)\b/i;
-
-function readAnswer(key: QuestionKey, text: string, facts: Facts): Facts {
-  const t = text.toLowerCase();
-  const out: Facts = {};
-  const careWords = /(take care|taking care|care for|caring for|caregiver|cuido|cuidar|cuidando)/.test(t);
-  const illnessWords = /(dementia|alzheimer|disab|demencia|discapacidad|wheelchair|silla de ruedas|stroke)/.test(t);
-  if (careWords && illnessWords) out.caregiver_of_disabled_person = true;
-
-  if (key === "monthly_work_hours") {
-    const num = t.match(/(\d+(?:\.\d+)?)/);
-    if (num) {
-      let hours = Number(num[1]);
-      if (/(week|semana)/.test(t)) hours = Math.round(hours * 4.3);
-      out.monthly_work_hours = hours;
-    } else if (/(don'?t work|not working|no work|no trabajo|unemployed|desemplead)/.test(t) || /^\s*no\b/.test(t)) {
-      out.monthly_work_hours = 0;
-      if (facts.monthly_earned_income == null) out.monthly_earned_income = 0;
-    }
-  } else if (out[key] === undefined) {
-    if (/not sure|no s[eé]/.test(t)) return out;
-    if (YES.test(t) && !/^\s*no\b/.test(t)) out[key] = true;
-    else if (NO.test(t)) out[key] = false;
-  }
-  if (key === "enrolled_in_school" && out.enrolled_in_school && /(half|medio)/.test(t)) {
-    out.school_enrollment_level = "half_time";
-  }
-  return out;
-}
-
-function hasExemptionOrCompliance(f: Facts): boolean {
-  return Boolean(
-    f.caregiver_of_disabled_person ||
-      f.medically_frail ||
-      f.has_disability ||
-      f.parent_of_child_under_14 ||
-      f.pregnant_or_postpartum ||
-      (f.monthly_work_hours ?? 0) >= 80 ||
-      (f.monthly_earned_income ?? 0) >= INCOME_TEST ||
-      (f.enrolled_in_school && f.school_enrollment_level && f.school_enrollment_level !== "less_than_half_time"),
-  );
-}
-
-function questionFor(content: string, lang: Lang): QuestionKey | undefined {
-  return QUESTION_ORDER.find((k) => content.includes(QUESTIONS[lang][k]) || content.includes(QUESTIONS.en[k]));
-}
+// The questions, their order and the wording match the demo backend: see lib/mock-interview.ts.
 
 export async function mockInterview(req: InterviewRequest): Promise<InterviewResponse> {
-  await wait(900);
-  const res = interviewTurn(req);
+  await wait(500);
+  const res = scriptedTurn(req);
   // Mirror the backend's number guard (#26): count numbers in the reply; with ?tamper=1 pretend one was wrong.
   const numbers = res.reply.match(/\d[\d,.]*/g) ?? [];
   const guard = req.tamper
@@ -632,35 +568,6 @@ export async function mockInterview(req: InterviewRequest): Promise<InterviewRes
         tampered: false,
       };
   return { ...res, guard };
-}
-
-function interviewTurn(req: InterviewRequest): InterviewResponse {
-  const { messages, lang } = req;
-  const copy = COPY[lang];
-  let facts: Facts = { ...req.facts };
-  const assistantMsgs = messages.filter((m: ChatMessage) => m.role === "assistant");
-  const asked = new Set(assistantMsgs.map((m) => questionFor(m.content, lang)).filter(Boolean) as QuestionKey[]);
-
-  // Read the latest answer against the latest question.
-  const last = messages[messages.length - 1];
-  const lastQ = [...assistantMsgs].reverse().map((m) => questionFor(m.content, lang)).find(Boolean);
-  let ack = "";
-  if (last?.role === "user" && lastQ) {
-    const before = facts.caregiver_of_disabled_person;
-    facts = mergeFacts(facts, readAnswer(lastQ, last.content, facts));
-    ack = !before && facts.caregiver_of_disabled_person ? copy.caregiver : copy.thanks;
-  }
-
-  const firstTurn = messages.length === 0;
-  const next = QUESTION_ORDER.find((k) => facts[k] == null && !asked.has(k));
-  const done = (hasExemptionOrCompliance(facts) && !firstTurn) || !next || asked.size >= 4;
-
-  if (firstTurn && hasExemptionOrCompliance(facts)) {
-    return { reply: `${copy.already} ${copy.done}`, facts, done: true };
-  }
-  if (done) return { reply: [ack, copy.done].filter(Boolean).join(" "), facts, done: true };
-  const opener = firstTurn ? copy.hello : ack;
-  return { reply: [opener, QUESTIONS[lang][next!]].filter(Boolean).join(" "), facts, done: false };
 }
 
 // ---------- Rules (demo-only stand-in for backend/app/rules) ----------
