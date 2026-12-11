@@ -1,0 +1,33 @@
+# Deploys to Vercel on every push to main. Needs one repo secret: VERCEL_TOKEN.
+# Org and project IDs are not secret.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: team_IXp76piNciEC4516DM4nbmzO
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - dir: frontend
+            project: prj_5Lj0k1iRKnHHqS7bLZjLgcwFhPdu # coveragekeeper
+          - dir: backend
+            project: prj_R3LqDxEy0VQNYq2GkgfJAoEEEmAi # coveragekeeper-api
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy ${{ matrix.dir }}
+        working-directory: ${{ matrix.dir }}
+        env:
+          VERCEL_PROJECT_ID: ${{ matrix.project }}
+        run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
