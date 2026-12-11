@@ -9,9 +9,9 @@ const ROW = 62
 const PAD = 14
 const MAX_STREETS = 60
 
-type Kind = 'tier1' | 'tier2' | 'tier3' | 'lead' | 'nonLead' | 'unranked'
+export type Kind = 'tier1' | 'tier2' | 'tier3' | 'lead' | 'nonLead' | 'unranked'
 
-function kindOf(line: ServiceLine, score?: RiskScore): Kind {
+export function kindOf(line: ServiceLine, score?: RiskScore): Kind {
   if (score) {
     return score.tier === 'tier_1_inspect_first' ? 'tier1' : score.tier === 'tier_2_inspect_soon' ? 'tier2' : 'tier3'
   }
