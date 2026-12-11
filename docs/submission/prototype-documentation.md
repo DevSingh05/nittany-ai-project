@@ -2,8 +2,6 @@
 
 Nittany AI Challenge 2026-27, Prototype Phase. Submitted Dec 11 2026.
 
-> **Format note for the team.** The [Phase 2 page](https://nittanyai.psu.edu/programs/challenge/challenge-phases/phase-2-prototype-design-and-presentation) asks for five pieces of supporting information: **Team information, Problem/Opportunity Statement, MVP Use Case, Data availability, Technology.** Sections 1–5 below use those exact names, in that order, so the portal fields can be filled by copy and paste. Sections 6 onward are extra material aimed at the [judging rubric](https://nittanyai.psu.edu/assets/uploads/documents/NAIC_New_Judge_Sheet_Prototype.v2.pdf) (Innovation and Technical Merit, Impact and Relevance, User Experience and Accessibility, Ethical Considerations, Feasibility and Implementation; 10 points each). No template or page limit is given. Delete this note before submitting.
-
 ---
 
 ## 1. Team information
