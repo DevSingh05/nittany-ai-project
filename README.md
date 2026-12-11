@@ -18,7 +18,7 @@ From the running app in `DEMO_MODE=true`, with fictional people and synthetic do
 
 Starting Jan 1 2027, Pennsylvania Medicaid expansion adults aged 19 to 64 must show 80 hours a month of work or school, or $580 a month in income, or qualify for an exemption. If DHS can't confirm it from its own records, they get a letter and 30 days to respond. In 2027 most answers can be self-attested, but paid work must always be verified (a pay stub, for example). In 2028 self-attestation ends and documents are required for everything ([PA DHS FAQ](https://www.pa.gov/agencies/dhs/resources/medicaid/faq-medicaid-changes)). Enforcement starts July 1 2027.
 
-The state expects **about 310,000 Pennsylvanians to lose Medicaid** under H.R. 1's Medicaid changes as a whole, including some who are still eligible ([WPSU, Aug 10 2026](https://radio.wpsu.org/2026-08-10/with-monumental-medicaid-changes-looming-pennsylvania-braces-for-healthcare-coverage-losses)). That figure is not an estimate for the work requirement alone. Sources for every number are in docs/product/facts.md.
+The state expects **about 310,000 Pennsylvanians to lose Medicaid** under H.R. 1's Medicaid changes as a whole, including some who are still eligible ([WPSU, Aug 10 2026](https://radio.wpsu.org/2026-08-10/with-monumental-medicaid-changes-looming-pennsylvania-braces-for-healthcare-coverage-losses)). That figure is not an estimate for the work requirement alone.
 
 CoverageKeeper is for three kinds of readers:
 
@@ -126,8 +126,7 @@ These are fictional people with synthetic documents (sample files are in `fronte
 
 Students are a current case, not a 2028 one, because SNAP's student rules, denials and fair hearings apply today. The rules engine checks each PA college-student SNAP exemption as its own cited rule, including work-study at any hours, 20 hours a week of paid work, a child under 6, a DHS-approved program and the PA meal-plan rule. Jordan's persona exercises this path.
 
-Separately, we ran an outreach-targeting analysis on public Census data (ACS 2023 1-year PUMS). About 66,500 Pennsylvania college students look SNAP-eligible under the student rules, and about 76% of them live in households that did not receive SNAP. This is a proxy, not a count of eligible students, and ACS under-reports SNAP. A small logistic regression on the same data reaches a holdout AUC of 0.76 against a 0.50 baseline. It is for choosing where to do outreach, never for judging individuals. Details and caveats are in docs/evaluation/student-snap-gap.md.
-
+Separately, we ran an outreach-targeting analysis on public Census data (ACS 2023 1-year PUMS). About 66,500 Pennsylvania college students look SNAP-eligible under the student rules, and about 76% of them live in households that did not receive SNAP. This is a proxy, not a count of eligible students, and ACS under-reports SNAP. A small logistic regression on the same data reaches a holdout AUC of 0.76 against a 0.50 baseline. It is for choosing where to do outreach, never for judging individuals.
 ## Evaluation
 
 Results from the regression run, regenerated Dec 11 2026.
