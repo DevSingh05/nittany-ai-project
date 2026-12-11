@@ -13,7 +13,7 @@ from app.rules.engine import evaluate
 from app.schemas import ExtractedDocument, Facts, InterviewRequest, PacketRequest
 
 client = TestClient(app)
-MARIA, JAMES, PRIYA = PERSONAS
+MARIA, JAMES, PRIYA, JORDAN = PERSONAS
 
 
 @pytest.fixture

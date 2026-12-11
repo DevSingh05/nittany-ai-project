@@ -17,7 +17,8 @@ from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
 from . import guard
-from .rules.engine import decision_note
+from .rules import snap as snap_rules
+from .rules.engine import decision_note, fair_hearing_deadline
 from .schemas import (
     DocType,
     ExtractedDocument,
@@ -140,6 +141,61 @@ S: dict[str, dict[Lang, str]] = {
         "or call the DHS HelpLine.",
         Lang.es: "No sabemos su fecha límite. Busque la fecha de respuesta en su aviso del DHS o "
         "llame a la línea de ayuda del DHS.",
+    },
+    "appeal": {
+        Lang.en: "What to do: reapply or request a fair hearing",
+        Lang.es: "Qué hacer: volver a solicitar o pedir una audiencia imparcial",
+    },
+    "appeal_why_denied": {
+        Lang.en: "Your SNAP notice says your SNAP was denied. The rules check found that you "
+        "meet a college student exemption ({rules}). If you were denied for being a student, "
+        "the denial may be wrong.",
+        Lang.es: "Su aviso de SNAP dice que le negaron SNAP. La revisión de reglas encontró que "
+        "usted cumple una exención para estudiantes universitarios ({rules}). Si le negaron "
+        "SNAP por ser estudiante, la decisión puede estar equivocada.",
+    },
+    "appeal_why_risk": {
+        Lang.en: "The rules check found that you meet a college student exemption ({rules}). "
+        "If DHS denies or stops your SNAP because you are a student, you can ask again or "
+        "appeal.",
+        Lang.es: "La revisión de reglas encontró que usted cumple una exención para estudiantes "
+        "universitarios ({rules}). Si el DHS le niega o le quita SNAP por ser estudiante, puede "
+        "volver a solicitar o apelar.",
+    },
+    "appeal_hearing_by": {
+        Lang.en: "Ask for a fair hearing by {d}. That is 90 days from the date of the action on "
+        "your notice ({n}). Use the appeal form that came with your notice, or call or write "
+        "your County Assistance Office and say \"I want a fair hearing.\"",
+        Lang.es: "Pida una audiencia imparcial antes del {d}. Son 90 días desde la fecha de la "
+        "decisión en su aviso ({n}). Use el formulario de apelación que vino con su aviso, o "
+        "llame o escriba a su Oficina de Asistencia del Condado y diga \"Quiero una audiencia "
+        "imparcial.\"",
+    },
+    "appeal_hearing_generic": {
+        Lang.en: "You have 90 days from the date of the action on a SNAP notice to ask for a "
+        "fair hearing. Use the appeal form that comes with the notice, or call or write your "
+        "County Assistance Office.",
+        Lang.es: "Tiene 90 días desde la fecha de la decisión en un aviso de SNAP para pedir una "
+        "audiencia imparcial. Use el formulario de apelación que viene con el aviso, o llame o "
+        "escriba a su Oficina de Asistencia del Condado.",
+    },
+    "appeal_reapply": {
+        Lang.en: "Or apply again on COMPASS ({url}). Send the proof of your exemption with the "
+        "new application (see the checklist).",
+        Lang.es: "O vuelva a solicitar en COMPASS ({url}). Envíe la prueba de su exención con la "
+        "nueva solicitud (vea la lista).",
+    },
+    "appeal_proof": {
+        Lang.en: "Either way, bring proof: {proof}.",
+        Lang.es: "En los dos casos, lleve pruebas: {proof}.",
+    },
+    "appeal_sources": {
+        Lang.en: "Sources: 55 Pa. Code 275.3(b)(4) and 7 CFR 273.15(g) (90 days to ask for a SNAP "
+        "fair hearing); 7 CFR 273.5(b) and PA DHS, SNAP for college students (student "
+        "exemptions).",
+        Lang.es: "Fuentes: 55 Pa. Code 275.3(b)(4) y 7 CFR 273.15(g) (90 días para pedir una "
+        "audiencia de SNAP); 7 CFR 273.5(b) y PA DHS, SNAP para estudiantes universitarios "
+        "(exenciones para estudiantes).",
     },
     "next": {Lang.en: "5. What to do next", Lang.es: "5. Qué hacer ahora"},
     "next_compass": {
@@ -268,11 +324,17 @@ DOC_LABEL = {
         Lang.es: "Carta de inscripción escolar",
     },
     DocType.medical_note: {Lang.en: "Clinician's note", Lang.es: "Nota médica"},
+    DocType.financial_aid_offer: {
+        Lang.en: "Financial aid offer",
+        Lang.es: "Oferta de ayuda financiera",
+    },
+    DocType.snap_notice: {Lang.en: "SNAP notice", Lang.es: "Aviso de SNAP"},
     DocType.other: {Lang.en: "Other document", Lang.es: "Otro documento"},
 }
 
 # Which uploaded doc type satisfies an evidence line (matched on keywords in the engine's text).
 _EVIDENCE_KEYWORDS: list[tuple[tuple[str, ...], DocType]] = [
+    (("financial aid", "work-study", "aid offer"), DocType.financial_aid_offer),
     (("pay stub", "paystub", "pay statement", "earnings", "income", "wage"), DocType.paystub),
     (("enroll", "school", "registrar", "student", "transcript"), DocType.school_enrollment),
     (
@@ -321,6 +383,25 @@ def build_checklist(
                 seen.add(key)
                 items.append((ev.strip(), _evidence_doc_type(ev) in have))
     return items
+
+
+def appeal_advice(facts: Facts, results: list[ProgramResult]) -> list[RuleHit] | None:
+    """Student exemptions met, when SNAP was denied or is at risk but the student rule is met.
+
+    Reads only the rules engine's results (plus the denial flag from the SNAP notice). Returns
+    None when the reapply / fair-hearing section should not be shown.
+    """
+    snap = next((r for r in results if r.program == Program.snap), None)
+    if snap is None:
+        return None
+    if not (facts.snap_denied is True or snap.status == Status.at_risk):
+        return None
+    by_id = {h.rule_id: h for h in snap.hits}
+    elig, meal = by_id.get("SNAP-STUDENT-ELIG"), by_id.get("SNAP-STUDENT-MEALPLAN")
+    if elig is None or elig.met is not True or (meal is not None and meal.met is False):
+        return None
+    met = [h for h in snap.hits if h.rule_id.startswith("SNAP-STU-") and h.met is True]
+    return met or None
 
 
 def needs_clinician_letter(facts: Facts, results: list[ProgramResult]) -> str | None:
@@ -593,6 +674,35 @@ def render_packet(req: PacketRequest, today: date | None = None) -> bytes:
         pdf.para(S["send_by"][lang].format(d=_fmt_date(first, lang)), style="B")
     if not any_date:
         pdf.para(S["no_dates"][lang])
+
+    # ---- reapply or fair hearing (SNAP student exemption met, but denied / at risk) ----
+    exemptions = appeal_advice(facts, req.results)
+    if exemptions:
+        pdf.h2(S["appeal"][lang])
+        rules = ", ".join(f"{h.title} ({h.rule_id})" for h in exemptions)
+        why = "appeal_why_denied" if facts.snap_denied else "appeal_why_risk"
+        pdf.para(S[why][lang].format(rules=rules))
+        pdf.ln(1)
+        if facts.snap_denied and facts.snap_denial_date:
+            by = fair_hearing_deadline(facts.snap_denial_date)
+            pdf.bullet(
+                S["appeal_hearing_by"][lang].format(
+                    d=_fmt_date(by, lang), n=_fmt_date(facts.snap_denial_date, lang)
+                ),
+                mark="1.",
+            )
+        else:
+            pdf.bullet(S["appeal_hearing_generic"][lang], mark="1.")
+        pdf.bullet(S["appeal_reapply"][lang].format(url=COMPASS_URL), mark="2.")
+        proof = "; ".join(dict.fromkeys(e for h in exemptions for e in h.evidence_needed))
+        if proof:
+            pdf.bullet(S["appeal_proof"][lang].format(proof=proof), mark="3.")
+        pdf.ln(1)
+        pdf.set_text_color(30, 58, 138)
+        pdf.para(S["appeal_sources"][lang], size=9, h=4.5)
+        pdf.para(f"{snap_rules.PA_CODE_275_3}", size=8, h=4)
+        pdf.para(f"{snap_rules.CFR_273_15}  ·  {snap_rules.PA_STUDENTS}", size=8, h=4)
+        pdf.set_text_color(0, 0, 0)
 
     # ---- 5. next steps ----
     pdf.h2(S["next"][lang])

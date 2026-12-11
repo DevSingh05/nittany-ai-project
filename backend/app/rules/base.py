@@ -21,6 +21,11 @@ class Kind(StrEnum):
     exemption = "exemption"  # met -> the work rule does not apply (status exempt)
     compliance = "compliance"  # met -> the person meets the work rule (status compliant)
     gate = "gate"  # not met -> eligibility problem even if exempt or compliant
+    # One way past the SNAP college student rule (7 CFR 273.5(b)). Shown for students only;
+    # the SNAP-STUDENT-ELIG gate combines them, so on their own they don't change the status.
+    student_exemption = "student_exemption"
+    # Like a gate, but only a known "no" counts: unknown never holds the status at needs_info.
+    soft_gate = "soft_gate"
 
 
 @dataclass(frozen=True)
@@ -50,12 +55,16 @@ class Rule:
     # Fields to ask about when the predicate returns None even though every field it
     # reads is known (e.g. pregnant_or_postpartum=True, but SNAP only counts pregnancy).
     ask: tuple[str, ...] = field(default=())
+    # Optional override for which Facts to ask about when the predicate returns None.
+    missing_fn: Callable[[Facts], list[str]] | None = None
 
     def explain(self, facts: Facts, met: Tri) -> str:
         text = self.yes if met is True else self.no if met is False else self.unknown
         return text(facts) if callable(text) else text
 
     def missing(self, facts: Facts) -> list[str]:
+        if self.missing_fn is not None:
+            return self.missing_fn(facts)
         unknown = [f for f in self.facts if getattr(facts, f) is None]
         return unknown or list(self.ask)
 
