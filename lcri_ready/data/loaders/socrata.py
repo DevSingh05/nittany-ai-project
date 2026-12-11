@@ -1,4 +1,26 @@
-"""Map rows of a Socrata service line dataset to our Inventory. Pure functions, no network."""
+"""Map rows of a Socrata service line dataset to our Inventory. Pure functions, no network.
+
+Dataset registered in data/datasets.json: City of Norfolk, Virginia LCRI inventory (id norfolk-va-lcri-inventory).
+  Portal: https://data.norfolk.gov/d/62wx-9fci. API: https://data.norfolk.gov/resource/62wx-9fci.json.
+  Schema read from https://data.norfolk.gov/api/views/62wx-9fci. 71,279 rows when verified on 2026-12-11.
+  Publisher: City of Norfolk Department of Utilities. Attribute the City of Norfolk.
+  License: the dataset metadata states none (licenseId is null). Confirm terms with the City before redistributing.
+  This is a Virginia system. No Pennsylvania per-line bulk file was found. Philadelphia publishes a map lookup only.
+
+Column mapping (our field from source column):
+  line_id from inventoryid (required, duplicates rejected). address from address.
+  utility_side from utilmaterial and customer_side from custmaterial. Lead, Galvanized Requiring Replacement,
+  Non-Lead and Unknown are mapped. Any other value rejects the row.
+  install_year from the year of utilinstalldate, else custinstalldate.
+  verified is true only when utilverified and custverified are both true.
+  source records the dataset id plus utilsource and custsource, so each side's basis stays visible.
+  year_built and is_school_or_childcare have no source column. They stay empty and false, never guessed.
+
+Many Norfolk classifications come from a predictive model or an installation date after the lead ban.
+The load response reports the count of each determination source in `determined_by`.
+To pre-fill the local cache run: python -m lcri_ready.data.loaders.download norfolk-va-lcri-inventory
+Cached downloads live under data/cache/ and are never committed.
+"""
 from __future__ import annotations
 
 from collections import Counter
