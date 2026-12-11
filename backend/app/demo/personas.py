@@ -544,11 +544,161 @@ JORDAN = Persona(
     ],
 )
 
-PERSONAS: list[Persona] = [MARIA, JAMES, PRIYA, JORDAN]
+PERSONAS: list[Persona] = [MARIA, JAMES, PRIYA, JORDAN]  # have documents and golden test data
+
+# ---------- Four short-path personas (no documents): the interview does the work ----------
+# Each one exercises a different path through the question flow. All are fictional. The facts are
+# what is true for the person, and the interview test answers from them. A None means the person
+# does not know, and the interview must leave it unknown.
+
+# Keisha: new parent. Cares for a baby, so the child exemption ends the Medicaid questions.
+KEISHA = Persona(
+    id="keisha",
+    name="Keisha Brooks",
+    tagline="27, Erie. New parent of a 4-month-old. Not working right now. Fictional.",
+    facts=Facts(
+        age=27,
+        programs=[Program.medicaid],
+        county="Erie",
+        monthly_work_hours=0,
+        monthly_earned_income=0,
+        monthly_volunteer_hours=0,
+        monthly_job_training_hours=0,
+        enrolled_in_school=False,
+        parent_of_child_under_14=True,
+        parent_of_child_under_18=True,
+        caregiver_of_disabled_person=False,
+        pregnant_or_postpartum=True,
+        medically_frail=False,
+        has_disability=False,
+        in_sud_treatment=False,
+        recent_hospital_or_inpatient=False,
+        veteran=False,
+        tribal_member=False,
+        recently_incarcerated=False,
+        receiving_unemployment=False,
+        homeless=False,
+        former_foster_youth_under_26=False,
+        notice_date=date(2027, 1, 12),
+        renewal_date=date(2027, 3, 31),
+    ),
+    documents=[],
+)
+
+# Marcus: in a treatment program, which is an exemption. No pay stubs, no notice.
+MARCUS = Persona(
+    id="marcus",
+    name="Marcus Hale",
+    tagline="41, Williamsport. In an outpatient treatment program for alcohol use. Fictional.",
+    facts=Facts(
+        age=41,
+        programs=[Program.medicaid],
+        county="Lycoming",
+        monthly_work_hours=0,
+        monthly_earned_income=0,
+        monthly_volunteer_hours=0,
+        monthly_job_training_hours=0,
+        enrolled_in_school=False,
+        parent_of_child_under_14=False,
+        parent_of_child_under_18=False,
+        caregiver_of_disabled_person=False,
+        pregnant_or_postpartum=False,
+        medically_frail=False,
+        has_disability=False,
+        in_sud_treatment=True,
+        recent_hospital_or_inpatient=False,
+        veteran=False,
+        tribal_member=False,
+        recently_incarcerated=False,
+        receiving_unemployment=False,
+        homeless=False,
+        former_foster_youth_under_26=False,
+        notice_date=date(2027, 1, 20),
+        renewal_date=date(2027, 5, 31),
+    ),
+    documents=[],
+)
+
+# Luis: seasonal orchard work. Hours are under 80 in the slow months, so the income answer decides.
+LUIS = Persona(
+    id="luis",
+    name="Luis Ortega",
+    tagline=(
+        "38, Adams County. Seasonal orchard worker. Hours change a lot from month to month. "
+        "Fictional."
+    ),
+    facts=Facts(
+        age=38,
+        programs=[Program.medicaid],
+        county="Adams",
+        monthly_work_hours=46,  # a slow-month average
+        monthly_earned_income=612,
+        monthly_volunteer_hours=0,
+        monthly_job_training_hours=0,
+        enrolled_in_school=False,
+        parent_of_child_under_14=False,
+        parent_of_child_under_18=False,
+        caregiver_of_disabled_person=False,
+        pregnant_or_postpartum=False,
+        medically_frail=False,
+        has_disability=False,
+        in_sud_treatment=False,
+        recent_hospital_or_inpatient=False,
+        veteran=False,
+        tribal_member=False,
+        recently_incarcerated=False,
+        receiving_unemployment=False,
+        homeless=False,
+        former_foster_youth_under_26=False,
+        notice_date=date(2027, 1, 15),
+        renewal_date=date(2027, 4, 15),
+    ),
+    documents=[],
+)
+
+# Sam: not sure whether a doctor ever called a back injury a disability. That fact stays unknown,
+# so the honest result is "we need more information", never a guess.
+SAM = Persona(
+    id="sam",
+    name="Sam Rivera",
+    tagline="36, Pittsburgh. Part-time warehouse hours. Unsure about a back injury. Fictional.",
+    facts=Facts(
+        age=36,
+        programs=[Program.medicaid],
+        county="Allegheny",
+        monthly_work_hours=52,
+        monthly_earned_income=410,
+        monthly_volunteer_hours=0,
+        monthly_job_training_hours=0,
+        enrolled_in_school=False,
+        parent_of_child_under_14=False,
+        parent_of_child_under_18=False,
+        caregiver_of_disabled_person=False,
+        pregnant_or_postpartum=False,
+        medically_frail=False,
+        has_disability=None,  # does not know
+        in_sud_treatment=False,
+        recent_hospital_or_inpatient=False,
+        veteran=False,
+        tribal_member=False,
+        recently_incarcerated=False,
+        receiving_unemployment=False,
+        homeless=False,
+        former_foster_youth_under_26=False,
+        notice_date=date(2027, 1, 18),
+        renewal_date=date(2027, 6, 15),
+    ),
+    documents=[],
+)
+
+SHORT_PATH_PERSONAS: list[Persona] = [KEISHA, MARCUS, LUIS, SAM]
+
+
+ALL_PERSONAS: list[Persona] = [*PERSONAS, *SHORT_PATH_PERSONAS]
 
 
 def list_personas() -> list[Persona]:
-    return [p.model_copy(deep=True) for p in PERSONAS]
+    return [p.model_copy(deep=True) for p in ALL_PERSONAS]
 
 
 # ---------- canned extraction for DEMO_MODE ----------

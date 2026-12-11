@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  Baby,
   BookOpen,
   Briefcase,
   Camera,
@@ -10,8 +11,11 @@ import {
   FileText,
   GraduationCap,
   HeartHandshake,
+  HelpCircle,
+  Leaf,
   MessageCircle,
   ShieldCheck,
+  Stethoscope,
   type LucideIcon,
 } from "lucide-react";
 import { ENFORCEMENT_DATE, FIGURES } from "@/lib/figures";
@@ -32,6 +36,10 @@ export const DEMO_PERSONAS: {
   { id: "maria", name: "Maria", blurb: "personaMaria", icon: Briefcase, docs: 2 },
   { id: "james", name: "James", blurb: "personaJames", icon: HeartHandshake, docs: 2 },
   { id: "priya", name: "Priya", blurb: "personaPriya", icon: GraduationCap, docs: 3 },
+  { id: "keisha", name: "Keisha", blurb: "personaKeisha", icon: Baby, docs: 0 },
+  { id: "marcus", name: "Marcus", blurb: "personaMarcus", icon: Stethoscope, docs: 0 },
+  { id: "luis", name: "Luis", blurb: "personaLuis", icon: Leaf, docs: 0 },
+  { id: "sam", name: "Sam", blurb: "personaSam", icon: HelpCircle, docs: 0 },
 ];
 
 export function Landing({
@@ -181,7 +189,7 @@ export function Landing({
                 <p className="flex-1 leading-relaxed text-ink">{t(lang, p.blurb)}</p>
                 <p className="flex items-center gap-1.5 text-xs text-muted">
                   <FileText aria-hidden className="size-3.5 shrink-0" />
-                  {p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
+                  {p.docs === 0 ? t(lang, "personaNoDocs") : p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
                 </p>
                 <Button
                   variant="secondary"

@@ -2,7 +2,6 @@
 
 import {
   CalendarClock,
-  CalendarDays,
   ChevronDown,
   CircleCheck,
   CircleHelp,
@@ -21,10 +20,10 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useId, useState } from "react";
-import { ENFORCEMENT_DATE } from "@/lib/figures";
 import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
 import type { EvaluateResponse, ExtractedDocument, Facts, Lang, ProgramResult, RuleHit, Status } from "@/lib/types";
-import { CalendarLink, OverTime, ScriptCard, useScript } from "@/components/results/ActOnIt";
+import { CalendarLink, ListenMore, ScriptCard, useScript } from "@/components/results/ActOnIt";
+import { OverTime } from "@/components/results/OverTime";
 import { InsightsCard } from "@/components/landing/InsightsPanel";
 import { WhyPanel } from "@/components/results/WhyPanel";
 import { CalendarDoodle, QuestionDoodle, StampDoodle } from "@/components/shared/Doodles";
@@ -186,6 +185,8 @@ function ResultBody({
         </span>
       </p>
 
+      <ListenMore lang={lang} result={result} />
+
       {studentPath && <InsightsCard lang={lang} />}
 
       <div className="border-y border-line">
@@ -236,13 +237,7 @@ function ResultBody({
           </div>
         </Disclosure>
 
-        <Disclosure title={t(lang, "discTime")} icon={CalendarDays}>
-          <p className="flex items-start gap-2 text-ink">
-            <CalendarClock aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
-            {t(lang, "overTimeEnforce", { date: formatDate(ENFORCEMENT_DATE, lang) })}
-          </p>
-          <OverTime lang={lang} result={result} />
-        </Disclosure>
+        <OverTime lang={lang} facts={facts} />
 
         <Disclosure title={t(lang, "discFacts")} icon={ListChecks}>
           <FactsPanel facts={facts} lang={lang} />
