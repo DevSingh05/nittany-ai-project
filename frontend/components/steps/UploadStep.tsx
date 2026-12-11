@@ -19,7 +19,7 @@ import {
 import Image from "next/image";
 import { useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { fieldsToConfirm } from "@/lib/facts";
-import { MODEL_CARD_URL, docTypeLabels, enrollmentLabels, formatDate, humanizeKey, t } from "@/lib/i18n";
+import { docTypeLabels, enrollmentLabels, formatDate, humanizeKey, t } from "@/lib/i18n";
 import type { ExtractedDocument, FieldValue, Lang } from "@/lib/types";
 import { Button, PageHeader, Spinner, Tag } from "@/components/shared/ui";
 
@@ -100,7 +100,7 @@ export function UploadStep({
           </h2>
           <p>{t(lang, "consentBody")}</p>
           <a
-            href={MODEL_CARD_URL}
+            href="/privacy"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 self-start font-semibold text-brand underline underline-offset-2"
@@ -119,7 +119,7 @@ export function UploadStep({
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex flex-col items-center gap-4 rounded-3xl border-2 border-dashed text-center transition-colors ${
+        className={`flex flex-col items-center gap-4 rounded-2xl border border-dashed text-center transition-colors ${
           compact ? "p-4 sm:flex-row sm:justify-between sm:p-5 sm:text-left" : "p-6 sm:p-10"
         } ${dragging ? "border-brand bg-brand-soft" : "border-line-strong bg-surface"}`}
       >
@@ -172,7 +172,7 @@ export function UploadStep({
       </div>
 
       {lang !== "en" && items.length > 0 && t(lang, "englishOnlyNote") && (
-        <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-950">
+        <p className="flex items-start gap-2 rounded-xl bg-brand-tint p-3 text-sm text-ink">
           <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
           {t(lang, "englishOnlyNote")}
         </p>
@@ -296,7 +296,7 @@ function Thumb({ src, alt }: { src?: string; alt: string }) {
       height={112}
       unoptimized
       onError={() => setBroken(true)}
-      className="size-20 shrink-0 rounded-xl border border-line-strong bg-sand object-cover object-top shadow-[var(--shadow-card)] sm:size-28"
+      className="size-20 shrink-0 rounded-xl border border-line-strong bg-sand object-cover object-top sm:size-28"
     />
   );
 }
@@ -331,7 +331,7 @@ function DocCard({
   return (
     <article
       aria-busy={item.status === "loading"}
-      className={`flex flex-col gap-4 rounded-2xl border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5 ${
+      className={`flex flex-col gap-4 rounded-2xl border bg-surface p-4 sm:p-5 ${
         open > 0 ? "border-amber-400 ring-2 ring-amber-200/70" : "border-line"
       }`}
     >
@@ -504,7 +504,7 @@ function FieldRow({
     <li
       className={`flex flex-col gap-2 rounded-xl p-3 ${
         open
-          ? "border-2 border-amber-400 bg-warn-soft shadow-[var(--shadow-card)] sm:col-span-2"
+          ? "border border-amber-400 bg-warn-soft sm:col-span-2"
           : needs
             ? "border border-ok/20 bg-ok-soft/50 sm:col-span-2"
             : "border border-line/70 bg-surface-2"
@@ -536,7 +536,7 @@ function FieldRow({
               </summary>
               <blockquote
                 lang="en"
-                className="mt-1 rounded-lg border-l-4 border-brand/40 bg-surface px-3 py-2 font-mono text-[13px] break-words text-ink"
+                className="mt-1 rounded-lg border-l-2 border-brand/40 bg-surface px-3 py-2 font-mono text-[13px] break-words text-ink"
               >
                 “{quote}”
               </blockquote>
@@ -571,7 +571,7 @@ function FieldRow({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               autoFocus
-              className="min-h-11 rounded-xl border-2 border-line-strong bg-surface px-3 text-base text-ink focus:border-brand"
+              className="min-h-11 rounded-xl border border-line-strong bg-surface px-3 text-base text-ink focus:border-brand"
             >
               <option value="true">{t(lang, "yes")}</option>
               <option value="false">{t(lang, "no")}</option>
@@ -585,7 +585,7 @@ function FieldRow({
               inputMode={typeof value === "number" ? "decimal" : undefined}
               autoFocus
               autoComplete="off"
-              className="min-h-11 rounded-xl border-2 border-line-strong bg-surface px-3 text-base text-ink focus:border-brand"
+              className="min-h-11 rounded-xl border border-line-strong bg-surface px-3 text-base text-ink focus:border-brand"
             />
           )}
           <div className="flex gap-2">

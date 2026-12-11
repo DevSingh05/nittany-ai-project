@@ -1,17 +1,18 @@
 "use client";
 
-import { ArrowLeft, Check, ExternalLink, FlaskConical, Languages, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, FlaskConical, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
 import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
-import { MODEL_CARD_URL, humanizeKey, t, type MessageKey } from "@/lib/i18n";
+import { humanizeKey, t, type MessageKey } from "@/lib/i18n";
+import { useLang } from "@/lib/lang";
 import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
 import { useTamper } from "@/components/shared/ui";
 import { InterviewStep } from "@/components/steps/InterviewStep";
 import { Landing } from "@/components/landing/Landing";
 import { ResultsStep } from "@/components/steps/ResultsStep";
 import { UploadStep, type DocItem } from "@/components/steps/UploadStep";
-import { PolicyPackPanel, UnverifiedNotice } from "@/components/shared/PolicyPackPanel";
+import { UnverifiedNotice } from "@/components/shared/PolicyPackPanel";
 
 export type Step = "landing" | "upload" | "interview" | "results";
 const FLOW: { step: Exclude<Step, "landing">; label: MessageKey }[] = [
@@ -39,7 +40,7 @@ export function CoverageApp({
   initialStep?: Step;
   onStepChange?: (step: Step) => void;
 } = {}) {
-  const [lang, setLang] = useState<Lang>(initialLang);
+  const [lang, setLang] = useLang();
   const [step, setStep] = useState<Step>(initialStep);
   const [usedMocks, setUsedMocks] = useState(api.MOCKS_FORCED);
   const [announce, setAnnounce] = useState("");
@@ -83,10 +84,10 @@ export function CoverageApp({
     return mergeFacts(f, interviewFacts);
   }, [baseFacts, docs, interviewFacts]);
 
-  // Keep <html lang> in sync for screen readers.
+  // A kiosk link (/intake) can ask for a language. The footer keeps <html lang> in sync.
   useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
+    if (initialLang !== "en") setLang(initialLang);
+  }, [initialLang, setLang]);
 
   // Intake mode (/intake) listens for the step so it can clear the screen after the results.
   useEffect(() => {
@@ -396,28 +397,28 @@ export function CoverageApp({
     <>
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold text-brand focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-lg bg-surface px-4 py-2 font-semibold text-brand focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         {t(lang, "skipToContent")}
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-line/80 bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-line bg-background/95">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2 sm:px-6">
           <button
             type="button"
             onClick={startOver}
-            className="flex min-h-11 items-center gap-2.5 rounded-lg font-semibold text-ink"
+            className="flex min-h-11 items-center gap-2.5 rounded-lg text-ink"
             aria-label={`${t(lang, "appName")}: ${t(lang, "startOver")}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-128.png" alt="" aria-hidden width={36} height={36} className="size-9 rounded-[10px] shadow-sm" />
-            <span className="font-display text-lg font-semibold tracking-tight">{t(lang, "appName")}</span>
+            <img src="/brand/logo-128.png" alt="" aria-hidden width={32} height={32} className="size-8 rounded-lg" />
+            <span className="font-display text-xl tracking-tight">{t(lang, "appName")}</span>
           </button>
 
           {usedMocks && (
             <span
               title={t(lang, "demoBadgeHelp")}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn"
+              className="inline-flex items-center gap-1 rounded-md border border-warn px-2 py-0.5 text-xs font-medium text-warn"
             >
               <FlaskConical aria-hidden className="size-3.5" />
               <span className="sm:hidden">{t(lang, "demoBadgeShort")}</span>
@@ -429,9 +430,8 @@ export function CoverageApp({
           <div
             role="group"
             aria-label={t(lang, "langToggleLabel")}
-            className="ml-auto flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-surface p-1"
+            className="ml-auto flex shrink-0 items-center rounded-lg border border-line-strong p-0.5"
           >
-            <Languages aria-hidden className="mx-1.5 hidden size-4 text-muted sm:block" />
             {(["en", "es"] as const).map((l) => (
               <button
                 key={l}
@@ -439,8 +439,8 @@ export function CoverageApp({
                 lang={l}
                 aria-pressed={lang === l}
                 onClick={() => setLang(l)}
-                className={`min-h-9 min-w-11 rounded-lg px-3 text-sm font-semibold transition-colors ${
-                  lang === l ? "bg-ink text-white" : "text-ink hover:bg-sand"
+                className={`min-h-10 min-w-11 rounded-md px-3 text-sm font-medium transition-colors ${
+                  lang === l ? "bg-ink text-background" : "text-ink hover:bg-sand"
                 }`}
               >
                 <span aria-hidden className="sm:hidden">{l.toUpperCase()}</span>
@@ -487,12 +487,12 @@ export function CoverageApp({
                     <span className="flex items-center gap-2">
                       <span
                         aria-hidden
-                        className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${
+                        className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors ${
                           state === "done"
-                            ? "bg-brand text-white"
+                            ? "border border-brand bg-brand text-white"
                             : state === "current"
-                              ? "bg-brand-soft text-brand-dark ring-2 ring-brand"
-                              : "border-2 border-line-strong bg-surface text-muted"
+                              ? "border border-brand text-brand-dark"
+                              : "border border-line-strong text-muted"
                         }`}
                       >
                         {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
@@ -509,7 +509,7 @@ export function CoverageApp({
                     {i < FLOW.length - 1 && (
                       <span
                         aria-hidden
-                        className={`mx-3 h-0.5 flex-1 rounded-full transition-colors ${i < stepIndex ? "bg-brand" : "bg-line-strong/70"}`}
+                        className={`mx-3 h-px flex-1 transition-colors ${i < stepIndex ? "bg-brand" : "bg-line-strong"}`}
                       />
                     )}
                   </li>
@@ -571,26 +571,6 @@ export function CoverageApp({
           />
         )}
       </main>
-
-      <footer className="mt-8 border-t border-line bg-surface-2">
-        <PolicyPackPanel lang={lang} />
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="flex items-start gap-2">
-            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
-            {t(lang, "notGov")}
-          </p>
-          <a
-            href={MODEL_CARD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline"
-          >
-            {t(lang, "footerLimits")}
-            <ExternalLink aria-hidden className="size-3.5" />
-            <span className="sr-only">{t(lang, "opensNewTab")}</span>
-          </a>
-        </div>
-      </footer>
 
       <div aria-live="polite" role="status" className="sr-only">
         {announce}
