@@ -2,7 +2,8 @@
 from fastapi.testclient import TestClient
 
 from lcri_ready.api import csv_io
-from lcri_ready.api.main import MAX_UPLOAD_BYTES, app
+from lcri_ready import settings
+from lcri_ready.api.main import app
 from lcri_ready.schemas import Inventory, WaterSystem
 
 client = TestClient(app)
@@ -48,7 +49,7 @@ def test_ragged_rows_and_bom_do_not_crash():
 
 
 def test_oversize_upload_rejected():
-    big = "x" * (MAX_UPLOAD_BYTES + 10)
+    big = "x" * (settings.max_upload_bytes() + 10)
     assert post_csv(big).status_code == 413
     r = client.post("/api/lcri/risk", content=big, headers={"content-type": "application/json"})
     assert r.status_code == 413
@@ -58,3 +59,10 @@ def test_export_neutralizes_formula_cells():
     lines, _ = csv_io.parse_csv('line_id,address\nF1,"=HYPERLINK(1)"\n')
     inv = Inventory(system=WaterSystem(pws_id="X", name="X", population_served=1), lines=lines)
     assert "'=HYPERLINK" in csv_io.inventory_to_csv(inv)
+
+
+def test_upload_limit_comes_from_environment(monkeypatch):
+    monkeypatch.setenv("LCRI_MAX_UPLOAD_MB", "1")
+    assert settings.max_upload_bytes() == 1024 * 1024
+    assert post_csv("x" * (1024 * 1024 + 10)).status_code == 413
+    assert post_csv("line_id,address\nA1,1 Main St\n").status_code == 200

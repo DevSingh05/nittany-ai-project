@@ -13,12 +13,15 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+import os
+
 import joblib
 import numpy as np
 
 from ..schemas import Factor, Inventory, RiskScore, RiskTier
 from . import features as F
 from .synthetic import make_synthetic_inventory
+from .. import settings
 from .train import DEFAULT_PATH, Bundle, fit_bundle, train_and_save
 
 __all__ = ["score", "train_and_save", "make_synthetic_inventory", "TIER1_P", "TIER2_P"]
@@ -47,9 +50,12 @@ FACTOR_LABELS = {
 
 @lru_cache(maxsize=4)
 def _load(path: str | None) -> Bundle:
-    p = Path(path) if path else DEFAULT_PATH
+    configured = os.environ.get("LCRI_MODEL_PATH")
+    p = Path(path) if path else settings.model_path()
     if p.exists():
         return joblib.load(p)
+    if path or configured:  # an explicitly chosen model file must exist. Do not silently swap models.
+        raise FileNotFoundError(f"Risk model file not found: {p}")
     # No saved model: train in memory on the synthetic set (not written to disk).
     inv, truth = make_synthetic_inventory(4000, 0)
     idx = [i for i, ln in enumerate(inv.lines) if F.label_of(ln) is not None]
