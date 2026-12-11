@@ -682,7 +682,7 @@ function activityHours(f: Facts): number | null {
   return parts.reduce<number>((sum, p) => sum + (p ?? 0), 0);
 }
 
-function evaluateMedicaid(f: Facts): ProgramResult {
+export function evaluateMedicaid(f: Facts): ProgramResult {
   const hours = activityHours(f);
   const income = f.monthly_earned_income ?? null;
   const halfTime =
@@ -790,7 +790,7 @@ function evaluateMedicaid(f: Facts): ProgramResult {
   };
 }
 
-function evaluateSnap(f: Facts): ProgramResult {
+export function evaluateSnap(f: Facts): ProgramResult {
   const hours = activityHours(f);
   const income = f.monthly_earned_income ?? null;
   // Self-employed hours can be counted as earnings ÷ federal minimum wage.
