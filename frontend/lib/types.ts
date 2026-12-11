@@ -245,3 +245,36 @@ export interface InsightsResponse {
   suppression?: { suppress_below_n: number; unreliable_below_n: number };
   sources?: Record<string, string>;
 }
+
+// ---------- "What to tell DHS" script (backend/app/script.py: templates, no model) ----------
+
+export interface ScriptLine {
+  rule_id: string;
+  say: string;
+  citation_url: string;
+  templated: boolean;
+  detail: string;
+}
+
+export interface ProgramScript {
+  program: Program;
+  status: Status;
+  ready: boolean;
+  intro: string;
+  lines: ScriptLine[];
+  attach_now: string[];
+  attach_note: string;
+  keep_for_later: string[];
+  keep_note: string;
+  deadline?: string | null;
+  deadline_text: string;
+  source_url: string;
+  text: string;
+}
+
+export interface ScriptResponse {
+  scripts: ProgramScript[];
+  disclaimer: string;
+  lang: Lang;
+  generated_by: string;
+}
