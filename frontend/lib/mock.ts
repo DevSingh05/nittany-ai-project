@@ -920,7 +920,7 @@ function wrap(line: string, width = 88): string[] {
   return out;
 }
 
-function buildPdf(lines: { text: string; bold?: boolean; size?: number }[]): Blob {
+export function buildPdf(lines: { text: string; bold?: boolean; size?: number }[]): Blob {
   const pageHeight = 792;
   const top = 750;
   const bottom = 50;

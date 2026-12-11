@@ -536,6 +536,7 @@ export function CoverageApp() {
             error={evalError}
             onRetry={() => void runEvaluate(facts)}
             onMoreQuestions={moreQuestions}
+            documents={docs.flatMap((d) => (d.doc ? [d.doc] : []))}
             packet={{ name: packetName, setName: setPacketName, onDownload: downloadPacket, state: packetState }}
           />
         )}
