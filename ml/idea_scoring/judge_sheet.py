@@ -20,7 +20,7 @@ Total = 70 points:
       "unchecked" = no evidence gathered; novelty is capped at 5 until someone searches.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from score import IDEAS as ORIGINAL
 
@@ -115,6 +115,11 @@ NEW = [
            "Research exists (Virginia Tech, Nov 2026, early stage; Illinois NAIP tillage CNN; "
            "Chesapeake Conservancy land cover). No product for unreported practices found. Ground "
            "truth is scarce, which is also the feasibility risk."),
+    Scored("FullPlate: SNAP navigator for students", 4, 8, 7, 7, 8, 3, 4, "unchecked",
+           "No competitor search run for student-specific SNAP help; capped at 5. docs/ideas.md "
+           "says it was folded into CoverageKeeper. GAO found 59% of potentially eligible "
+           "students don't receive SNAP (cited in docs/ideas.md, not re-checked).",
+           "Helps college students find out if they qualify for SNAP (food assistance) and gathers what they need to apply."),
     Scored("Tickwise: post-tick-bite doxycycline decision aid", 4, 6, 7, 4, 6, 6, 3, "searched",
            "CDC and Ontario publish prescribing flowcharts; we found no app, but the docs call the "
            "app market crowded and note FDA software-as-a-medical-device risk."),
@@ -123,13 +128,34 @@ NEW = [
 ]
 
 
+NEW_DESC = {
+    "SpreadSmart": "A small livestock farmer maps their fields; it drafts the state manure management plan with setbacks and gives a weekly go/no-go on spreading.",
+    "LionLease": "Reads a State College renter's lease and move-out records, flags illegal terms and helps recover the security deposit.",
+    "BMP Spotter": "Uses aerial imagery to find farm conservation practices that were installed but never reported.",
+    "Tickwise": "Walks someone through a tick bite and says whether preventive doxycycline is worth discussing with a clinician.",
+    "WellWise": "Explains a private well-water test report in plain language and what to do about it.",
+}
+
+
+# Names in the docs/ideas.md runner-up table with no description anywhere in the repo or its git
+# history. Listed so nothing is dropped, but not scored: any number would be invented.
+NAME_ONLY = ["CountyPulse", "VisaGuard", "RecoverPA", "EchoMind", "AidLens", "AccessSTEM",
+             "LabScout", "ZeroCost", "ScholarSweep", "RiffleCount", "AMD Sentinel", "HostMap",
+             "LeadLine"]
+
+
 def all_scored() -> list[Scored]:
     out = []
     for d in ORIGINAL:
         kids, novelty, basis, evidence = EXTRA[d.key]
         out.append(Scored(d.name, d.innovation, d.impact, d.ux, d.ethics, d.feasibility,
                           kids, novelty, basis, evidence, DESCRIPTIONS[d.key]))
-    return out + NEW
+    for n in NEW:
+        if not n.description:
+            key = next(k for k in NEW_DESC if n.name.startswith(k))
+            n = replace(n, description=NEW_DESC[key])
+        out.append(n)
+    return out
 
 
 def table() -> str:
@@ -142,6 +168,12 @@ def table() -> str:
         f"| {i} | {s.name} | {s.description} | {s.innovation} | {s.impact} | {s.ux} | {s.ethics} | {s.feasibility} "
         f"| {s.sheet} | {s.kids} | {s.novelty} | {s.basis} | **{s.total}** |"
         for i, s in enumerate(sorted(all_scored(), key=lambda s: (-s.total, s.name)), 1)
+    ]
+    start = len(rows)
+    rows += [
+        f"| {start + i} | {n} | _Name only. docs/ideas.md gives no description; total ≤46 of 60 on the original "
+        f"six-score scale, not scored on this sheet._ | - | - | - | - | - | - | - | - | not scored | **-** |"
+        for i, n in enumerate(NAME_ONLY, 1)
     ]
     return "\n".join([head, *rows])
 
