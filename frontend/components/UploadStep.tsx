@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Camera, FileText, RefreshCw, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Camera, FileText, Info, RefreshCw, Trash2, Upload } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState, type DragEvent } from "react";
 import { docTypeLabels, enrollmentLabels, formatDate, humanizeKey, t } from "@/lib/i18n";
@@ -119,6 +119,13 @@ export function UploadStep({
           }}
         />
       </div>
+
+      {lang !== "en" && items.length > 0 && t(lang, "englishOnlyNote") && (
+        <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-950">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t(lang, "englishOnlyNote")}
+        </p>
+      )}
 
       <section aria-labelledby="docs-heading" className="flex flex-col gap-3">
         <h2 id="docs-heading" className="sr-only">

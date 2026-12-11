@@ -59,7 +59,8 @@ export function CoverageApp() {
   const facts = useMemo(() => {
     let f = baseFacts;
     for (const d of docs) if (d.doc) f = mergeFacts(f, d.doc.facts_update);
-    return mergeFacts(f, interviewFacts, true);
+    // Union, never replace: a stale or default `programs` list must not drop SNAP.
+    return mergeFacts(f, interviewFacts);
   }, [baseFacts, docs, interviewFacts]);
 
   // Keep <html lang> in sync for screen readers.
@@ -145,7 +146,11 @@ export function CoverageApp() {
       if (!p) throw new Error("persona not found");
       resetSession();
       const s = session.current;
-      setBaseFacts(mergeFacts(DEFAULT_FACTS, p.facts, true));
+      // Start from who the person is (age, county, programs). Documents and the interview fill in the rest,
+      // so the demo shows the same path a real user takes.
+      setBaseFacts(
+        mergeFacts(DEFAULT_FACTS, { age: p.facts.age, county: p.facts.county, programs: p.facts.programs }, true),
+      );
       setPacketName(p.name);
       const items: DocItem[] = p.documents.map((doc, i) => {
         const sample =
@@ -212,10 +217,12 @@ export function CoverageApp() {
   }
 
   function moreQuestions() {
+    // Start a fresh thread so questions skipped earlier can be asked again, now that results show what's missing.
+    session.current++;
     setChatDone(false);
+    setMessages([]);
     setStep("interview");
-    if (messages.length === 0) void requestReply([], facts);
-    else if (!chatPending) sendChat(t(lang, "answerMoreMsg"));
+    void requestReply([], facts);
   }
 
   // ---------- Results ----------
