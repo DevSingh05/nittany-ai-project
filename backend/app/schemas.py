@@ -1,0 +1,164 @@
+"""Shared API contract for CoverageKeeper. Every agent builds against these models.
+
+Change this file only with a note on the Message Board: frontend and backend both depend on it.
+"""
+
+from datetime import date
+from enum import StrEnum
+
+from pydantic import BaseModel, Field
+
+
+class Lang(StrEnum):
+    en = "en"
+    es = "es"
+
+
+class Program(StrEnum):
+    medicaid = "medicaid"  # PA Medicaid expansion adults, 19-64
+    snap = "snap"  # SNAP able-bodied adults (ABAWD rules)
+
+
+# ---------- Facts about the person (filled by extraction + interview) ----------
+
+
+class Facts(BaseModel):
+    """Everything the rules engine may look at. None means unknown, not false."""
+
+    age: int | None = None
+    programs: list[Program] = Field(default_factory=lambda: [Program.medicaid])
+    county: str | None = None
+
+    # work / income (monthly)
+    monthly_work_hours: float | None = None
+    monthly_earned_income: float | None = None
+    monthly_volunteer_hours: float | None = None
+    monthly_job_training_hours: float | None = None
+
+    # school
+    enrolled_in_school: bool | None = None
+    school_enrollment_level: str | None = None  # "full_time" | "half_time" | "less_than_half_time"
+
+    # household / caregiving
+    parent_of_child_under_14: bool | None = None  # Medicaid: dependent child 13 or under
+    parent_of_child_under_18: bool | None = None  # SNAP rule
+    caregiver_of_disabled_person: bool | None = None
+    pregnant_or_postpartum: bool | None = None
+
+    # health
+    medically_frail: bool | None = None
+    has_disability: bool | None = None
+    in_sud_treatment: bool | None = None
+    recent_hospital_or_inpatient: bool | None = None
+
+    # other statuses
+    veteran: bool | None = None
+    tribal_member: bool | None = None
+    recently_incarcerated: bool | None = None
+    receiving_unemployment: bool | None = None
+    homeless: bool | None = None
+    former_foster_youth_under_26: bool | None = None
+
+    # dates
+    renewal_date: date | None = None
+    notice_date: date | None = None
+
+
+# ---------- Document extraction ----------
+
+
+class DocType(StrEnum):
+    dhs_notice = "dhs_notice"
+    paystub = "paystub"
+    school_enrollment = "school_enrollment"
+    medical_note = "medical_note"
+    other = "other"
+
+
+class ExtractedDocument(BaseModel):
+    doc_type: DocType
+    summary: str  # one plain-language sentence
+    fields: dict[str, str | float | int | bool | None] = Field(default_factory=dict)
+    facts_update: Facts  # facts this document supports (merge into session facts)
+    confidence: float = Field(ge=0, le=1)
+    filename: str | None = None
+
+
+# ---------- Eligibility (deterministic rules engine; no LLM) ----------
+
+
+class Status(StrEnum):
+    exempt = "exempt"
+    compliant = "compliant"
+    at_risk = "at_risk"
+    needs_info = "needs_info"
+
+
+class RuleHit(BaseModel):
+    rule_id: str  # e.g. "MA-EX-CAREGIVER"
+    title: str
+    met: bool | None  # None = can't tell yet
+    explanation: str
+    citation_url: str
+    evidence_needed: list[str] = Field(default_factory=list)  # documents that prove it
+
+
+class ProgramResult(BaseModel):
+    program: Program
+    status: Status
+    hits: list[RuleHit]
+    missing_facts: list[str] = Field(default_factory=list)  # Facts field names to ask about
+    deadline: date | None = None
+
+
+class EvaluateRequest(BaseModel):
+    facts: Facts
+
+
+class EvaluateResponse(BaseModel):
+    results: list[ProgramResult]
+    rules_version: str
+    disclaimer: str
+
+
+# ---------- Interview (Claude) ----------
+
+
+class ChatMessage(BaseModel):
+    role: str  # "user" | "assistant"
+    content: str
+
+
+class InterviewRequest(BaseModel):
+    messages: list[ChatMessage]
+    facts: Facts
+    lang: Lang = Lang.en
+
+
+class InterviewResponse(BaseModel):
+    reply: str
+    facts: Facts  # updated facts
+    done: bool  # true when the rules engine has what it needs
+
+
+# ---------- Packet ----------
+
+
+class PacketRequest(BaseModel):
+    facts: Facts
+    results: list[ProgramResult]
+    documents: list[ExtractedDocument] = Field(default_factory=list)
+    lang: Lang = Lang.en
+    name: str | None = None
+
+
+# ---------- Demo personas ----------
+
+
+class Persona(BaseModel):
+    id: str
+    name: str
+    tagline: str
+    facts: Facts
+    documents: list[ExtractedDocument]
+    sample_files: list[str] = Field(default_factory=list)  # paths under /demo-docs/ in frontend public/
