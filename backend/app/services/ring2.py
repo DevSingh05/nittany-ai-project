@@ -65,6 +65,7 @@ class Ring2Request(BaseModel):
     results: list[ProgramResult] = Field(default_factory=list)
     documents: list[ExtractedDocument] = Field(default_factory=list)
     lang: Lang = Lang.en
+    name: str | None = None
 
 
 class BundleRequest(Ring2Request):
@@ -120,6 +121,54 @@ T: dict[str, dict[Lang, str]] = {
     "phone": {Lang.en: "Phone", Lang.es: "Teléfono"},
     "address": {Lang.en: "Address", Lang.es: "Dirección"},
     "closing": {Lang.en: "Sincerely,", Lang.es: "Atentamente,"},
+    "f_name": {Lang.en: "Name", Lang.es: "Nombre"},
+    "f_case": {Lang.en: "Case number", Lang.es: "Número de caso"},
+    "f_address": {Lang.en: "Mailing address", Lang.es: "Dirección postal"},
+    "f_phone": {Lang.en: "Phone", Lang.es: "Teléfono"},
+    "f_notice_date": {Lang.en: "Date of the notice", Lang.es: "Fecha del aviso"},
+    "f_program": {
+        Lang.en: "Program and decision I am appealing",
+        Lang.es: "Programa y decisión que apelo",
+    },
+    "f_sign": {Lang.en: "Signature", Lang.es: "Firma"},
+    "f_date": {Lang.en: "Date", Lang.es: "Fecha"},
+    "ap_reason": {
+        Lang.en: "Why I think the decision is wrong, in my own words",
+        Lang.es: "Por qué creo que la decisión está mal, con mis propias palabras",
+    },
+    "rep_h": {
+        Lang.en: "Authorized representative (optional)",
+        Lang.es: "Representante autorizado (opcional)",
+    },
+    "rep_name": {Lang.en: "Representative name", Lang.es: "Nombre del representante"},
+    "rep_rel": {Lang.en: "Relationship to me", Lang.es: "Relación conmigo"},
+    "rep_sign": {Lang.en: "Representative signature", Lang.es: "Firma del representante"},
+    "cl_patient_name": {Lang.en: "Patient name", Lang.es: "Nombre del paciente"},
+    "cl_dob": {
+        Lang.en: "Date of birth (clinician fills in)",
+        Lang.es: "Fecha de nacimiento (la llena el profesional)",
+    },
+    "cl_consent": {
+        Lang.en: "I allow my clinician to share the information on this page with my County "
+        "Assistance Office so it can consider my exemption.",
+        Lang.es: "Autorizo a mi profesional de salud a compartir la información de esta página "
+        "con mi Oficina de Asistencia del Condado para que considere mi exención.",
+    },
+    "cl_patient_sign": {Lang.en: "Patient signature", Lang.es: "Firma del paciente"},
+    "cl_block_h": {Lang.en: "Clinician", Lang.es: "Profesional de salud"},
+    "cl_name": {Lang.en: "Clinician name", Lang.es: "Nombre del profesional"},
+    "cl_cred": {
+        Lang.en: "Credentials (MD, DO, NP, PA)",
+        Lang.es: "Título (MD, DO, NP, PA)",
+    },
+    "cl_license": {
+        Lang.en: "License number and issuing state",
+        Lang.es: "Número de licencia y estado que la emitió",
+    },
+    "cl_npi": {Lang.en: "NPI number", Lang.es: "Número NPI"},
+    "cl_practice": {Lang.en: "Practice name", Lang.es: "Nombre de la práctica"},
+    "cl_practice_addr": {Lang.en: "Practice address", Lang.es: "Dirección de la práctica"},
+    "cl_sign": {Lang.en: "Clinician signature", Lang.es: "Firma del profesional"},
     # appeal
     "ap_note_h": {
         Lang.en: "For you, before you send (this box is not part of the letter)",
@@ -501,6 +550,15 @@ def _notice_reason(documents: list[ExtractedDocument]) -> str | None:
     return None
 
 
+def _who(req: Ring2Request) -> str:
+    """Name for the page: typed, else read from the person's own documents, else blank."""
+    return pk.known_name(req.name, req.documents, use_documents=not getattr(req, "redact", False))
+
+
+def _case(req: Ring2Request) -> str:
+    return "" if getattr(req, "redact", False) else pk.known_case_number(req.documents)
+
+
 def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
     lang, facts = req.lang, req.facts
     today = today or date.today()
@@ -508,6 +566,7 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
     programs = _appeal_programs(facts, req.results)
     county = facts.county or T["county_blank"][lang]
     snap_in = Program.snap in programs
+    who = _who(req)
     names = " / ".join(pk.PROGRAM_NAME[p][lang] for p in sorted(programs, key=lambda p: p.value))
     b: list[Block] = []
 
@@ -550,12 +609,15 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
         b.append(("ntext", _tx("ap_help", lang, phone=pk.PHLP_HELPLINE)))
     b.append(("gap", ""))
 
-    # The letter: sender block, date, recipient, subject, body, closing, signature
-    b.append(("lfrom", f"{_tx('ap_name', lang)}: {BLANK}"))
-    b.append(("lfrom", f"{_tx('address', lang)}: {BLANK}"))
-    b.append(
-        ("lfrom", f"{_tx('phone', lang)}: {SHORT_BLANK}     {_tx('case_number', lang)}: {BLANK}")
-    )
+    # The letter: sender block to fill in, date, recipient, subject, body, closing, signature
+    notice_for_grid = facts.snap_denial_date or facts.notice_date
+    nd = pk._fmt_date(notice_for_grid, lang) if notice_for_grid else ""
+    b.append(("fill", f"{_tx('f_name', lang)}\t{who}\t1\t11"))
+    b.append(("fill", f"{_tx('f_case', lang)}\t{_case(req)}\t1\t11"))
+    b.append(("fill", f"{_tx('f_address', lang)}\t\t2\t11"))
+    b.append(("fill", f"{_tx('f_phone', lang)}\t\t1\t11"))
+    b.append(("fill", f"{_tx('f_notice_date', lang)}\t{nd}\t1\t11"))
+    b.append(("fill", f"{_tx('f_program', lang)}\t{names}\t2\t11"))
     b.append(("ldate", f"{_tx('date', lang)}: {pk._fmt_date(today, lang)}"))
     b.append(("lto", f"{_tx('to', lang)}: {_tx('cao', lang, county=county)}"))
     b.append(("lre", f"Re: {_tx('ap_title', lang)}"))
@@ -591,12 +653,18 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
         b.append(("lbody", _tx("ap_rule_none", lang)))
         b.append(("lbody", BLANK * 3))
 
+    b.append(("wlines", f"{_tx('ap_reason', lang)}\t3"))
     b.append(("lbody", _tx("ap_request", lang)))
     b.append(("check", _tx("ap_interp", lang, b=SHORT_BLANK)))
     b.append(("lbody", _tx("ap_attach", lang)))
     b.append(("lclose", _tx("closing", lang)))
-    b.append(("lsign", f"{_tx('signature', lang)}: {BLANK}     {_tx('date', lang)}: {SHORT_BLANK}"))
-    b.append(("lsign", f"{_tx('printed_name', lang)}: {BLANK}"))
+    b.append(("fill", f"{_tx('f_sign', lang)}\t\t1\t14"))
+    b.append(("fill", f"{_tx('f_date', lang)}\t\t1\t14"))
+    b.append(("h3", _tx("rep_h", lang)))
+    b.append(("fill", f"{_tx('rep_name', lang)}\t\t1\t11"))
+    b.append(("fill", f"{_tx('rep_rel', lang)}\t\t1\t11"))
+    b.append(("fill", f"{_tx('f_phone', lang)}\t\t1\t11"))
+    b.append(("fill", f"{_tx('rep_sign', lang)}\t\t1\t11"))
 
     fname = (
         "coveragekeeper-appeal-request-es.pdf"
@@ -625,31 +693,37 @@ def clinician_suggested(facts: Facts, results: list[ProgramResult]) -> bool:
     )
 
 
-def build_clinician(req: Ring2Request, today: date | None = None) -> Draft:
+def build_clinician(req: Ring2Request, today: date | None = None, name: str | None = None) -> Draft:
     lang = req.lang
     today = today or date.today()
+    who = name if name is not None else _who(req)
+    if name == "":
+        who = ""
     b: list[Block] = [
         ("box", _tx("cl_header", lang)),
-        ("lfrom", _tx("cl_from", lang, b=BLANK)),
-        ("ldate", f"{_tx('date', lang)}: {pk._fmt_date(today, lang)}"),
-        ("lto", _tx("cl_to", lang, b=BLANK)),
         ("lre", f"Re: {_tx('cl_title', lang)}"),
         ("lbody", _tx("cl_body", lang)),
         ("small", _tx("cl_proof", lang)),
-        ("h3", _tx("cl_cond", lang)),
-        ("p", BLANK * 3),
-        ("h3", _tx("cl_mark", lang)),
-        ("p", _tx("cl_limits", lang)),
+        ("fill", f"{_tx('cl_patient_name', lang)}\t{who}\t1\t10"),
+        ("fill", f"{_tx('cl_dob', lang)}\t\t1\t10"),
+        ("wlines", f"{_tx('cl_cond', lang)}\t2"),
+        ("bold", f"{_tx('cl_mark', lang)}. {_tx('cl_limits', lang)}"),
     ]
     b += [("check", x) for x in CLIN_LIMITS[lang]]
     b.append(("p", _tx("cl_dur", lang)))
     b += [("check", x) for x in CLIN_DURATION[lang]]
-    b.append(("lsign", f"{_tx('signature', lang)}: {BLANK}     {_tx('date', lang)}: {SHORT_BLANK}"))
-    pn = "Printed name and title" if lang == Lang.en else "Nombre y cargo"
-    lic = "License or NPI" if lang == Lang.en else "Licencia o NPI"
-    b.append(("lsign", f"{pn}: {BLANK}     {lic}: {SHORT_BLANK}"))
-    clinic = "Clínica" if lang == Lang.es else "Clinic"
-    b.append(("lsign", f"{_tx('phone', lang)}: {SHORT_BLANK}     {clinic}: {BLANK}"))
+    b.append(("small", _tx("cl_consent", lang)))
+    b.append(("fill", f"{_tx('cl_patient_sign', lang)}\t\t1\t12"))
+    b.append(("fill", f"{_tx('f_date', lang)}\t\t1\t12"))
+    b.append(("fill", f"{_tx('cl_name', lang)}\t\t1\t10"))
+    b.append(("fill", f"{_tx('cl_cred', lang)}\t\t1\t10"))
+    b.append(("fill", f"{_tx('cl_license', lang)}\t\t1\t10"))
+    b.append(("fill", f"{_tx('cl_npi', lang)}\t\t1\t10"))
+    b.append(("fill", f"{_tx('cl_practice', lang)}\t\t1\t10"))
+    b.append(("fill", f"{_tx('f_phone', lang)}\t\t1\t10"))
+    b.append(("fill", f"{_tx('cl_practice_addr', lang)}\t\t2\t10"))
+    b.append(("fill", f"{_tx('cl_sign', lang)}\t\t1\t12"))
+    b.append(("fill", f"{_tx('f_date', lang)}\t\t1\t12"))
     b.append(
         (
             "small",
@@ -827,12 +901,12 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
     head: list[Block] = [
         ("title", _tx("bn_title", lang)),
         ("small", _tx("bn_intro", lang)),
-        ("ident", f"{pk.S['made_on'][lang]}\t{pk._fmt_date(today, lang)}"),
+        ("fill", f"{_tx('f_name', lang)}\t{_who(req)}\t1\t12"),
+        ("fill", f"{_tx('f_case', lang)}\t{_case(req)}\t1\t12"),
+        ("fill", f"{pk.S['f_prepared'][lang]}\t{pk._fmt_date(today, lang)}\t1\t12"),
+        ("fill", f"{_tx('f_phone', lang)}\t\t1\t12"),
+        ("small", _tx("bn_name_hint", lang)),
     ]
-    if (req.name or "").strip():
-        head.append(("ident", f"{pk.S['prepared_for'][lang]}\t{req.name.strip()}"))  # type: ignore[union-attr]
-    head.append(("ident", f"{_tx('case_number', lang)}\t{BLANK}"))
-    head.append(("small", _tx("bn_name_hint", lang)))
     if req.redact:
         head.append(("bold", _tx("bn_redacted", lang)))
     head.append(("h3", _tx("bn_included", lang)))
@@ -877,6 +951,11 @@ def preview_blocks(blocks: list[Block], lang: Lang = Lang.en) -> list[Block]:
             out.append(("p", text))
         elif kind == "lre":
             out.append(("bold", text))
+        elif kind == "fill":
+            label, value, _span, _h = text.split("\t")
+            out.append(("p", f"{label}: {value or '____________'}"))
+        elif kind == "wlines":
+            out.append(("p", text.split("\t")[0]))
         elif kind == "ident":
             k, _, v = text.partition("\t")
             out.append(("p", f"{k}: {v}"))
@@ -910,11 +989,20 @@ def preview_blocks(blocks: list[Block], lang: Lang = Lang.en) -> list[Block]:
 
 
 def render_blocks(
-    blocks: list[Block], lang: Lang, title: str, today: date | None = None, who: str = ""
+    blocks: list[Block],
+    lang: Lang,
+    title: str,
+    today: date | None = None,
+    who: str = "",
+    max_pages: int | None = None,
 ) -> tuple[bytes, int]:
-    """Draw blocks with the shared PDF style. Returns (bytes, page count)."""
+    """Draw blocks with the shared PDF style. Returns (bytes, page count).
+
+    Tries normal spacing first, then tighter ones when the last page would be nearly empty
+    (or, with max_pages, when the page limit is not met).
+    """
     best: tuple[ps.StyledPDF, float] | None = None
-    for tight in (False, True):
+    for tight in (0, 1, 2):
         pdf = ps.StyledPDF(lang, title, today or date.today(), who=who, tight=tight)
         pdf.add_page()
         draw_blocks(pdf, blocks, lang)
@@ -922,7 +1010,9 @@ def render_blocks(
         tail = 1.0 if pdf.page_no() == 1 else (pdf.get_y() - pdf.t_margin) / body
         if best is None or tail > best[1] or pdf.page_no() < best[0].page_no():
             best = (pdf, tail)
-        if best[1] >= 0.4:
+        if best[1] >= 0.4 and (max_pages is None or best[0].page_no() <= max_pages):
+            break
+        if max_pages is None and tight >= 1:
             break
     pdf = best[0]
     return bytes(pdf.output()), pdf.page_no()
@@ -999,6 +1089,19 @@ def draw_blocks(pdf: ps.StyledPDF, blocks: list[Block], lang: Lang) -> None:
                     panel.append((t, ps.SIZE_SMALL, "", "ink", 1.2))
                 i += 1
             pdf.panel(panel, fill=ps.PANEL, bar=ps.ACCENT)
+            continue
+        if kind == "fill":
+            fields: list[tuple[str, str, int, float]] = []
+            while i < n and blocks[i][0] == "fill":
+                label, value, span, h = blocks[i][1].split("\t")
+                fields.append((label, value, int(span), float(h)))
+                i += 1
+            pdf.fill_grid(fields)
+            continue
+        if kind == "wlines":
+            label, count = text.split("\t")
+            pdf.write_lines(label, int(count))
+            i += 1
             continue
         if kind == "ident":
             rows: list[list[Any]] = []
@@ -1087,8 +1190,10 @@ def draw_blocks(pdf: ps.StyledPDF, blocks: list[Block], lang: Lang) -> None:
             pdf.letter_line("sign", text)
 
 
-def _render(d: Draft, lang: Lang, title: str) -> tuple[bytes, int]:
-    return render_blocks(d.blocks, lang, title, d.today, d.who)
+def _render(
+    d: Draft, lang: Lang, title: str, max_pages: int | None = None
+) -> tuple[bytes, int]:
+    return render_blocks(d.blocks, lang, title, d.today, d.who, max_pages)
 
 
 def _pdf_response(content: bytes, filename: str) -> Response:
@@ -1099,8 +1204,10 @@ def _pdf_response(content: bytes, filename: str) -> Response:
     )
 
 
-def _preview(d: Draft, lang: Lang, title: str) -> DraftPreview:
-    content, pages = _render(d, lang, title)
+def _preview(
+    d: Draft, lang: Lang, title: str, max_pages: int | None = None
+) -> DraftPreview:
+    content, pages = _render(d, lang, title, max_pages)
     return DraftPreview(
         filename=d.filename,
         size_bytes=len(content),
@@ -1124,11 +1231,11 @@ def appeal_preview(req: Ring2Request) -> DraftPreview:
 
 def clinician_pdf(req: Ring2Request) -> Response:
     d = build_clinician(req)
-    return _pdf_response(_render(d, req.lang, T["cl_title"][req.lang])[0], d.filename)
+    return _pdf_response(_render(d, req.lang, T["cl_title"][req.lang], 1)[0], d.filename)
 
 
 def clinician_preview(req: Ring2Request) -> DraftPreview:
-    return _preview(build_clinician(req), req.lang, T["cl_title"][req.lang])
+    return _preview(build_clinician(req), req.lang, T["cl_title"][req.lang], 1)
 
 
 def bundle_pdf(req: BundleRequest) -> Response:
