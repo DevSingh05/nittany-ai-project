@@ -1,16 +1,13 @@
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Home } from './pages/Home'
 import { Boundary } from './Boundary'
 import { About } from './pages/About'
-import { How } from './pages/How'
 import { Layout } from './Layout'
 import { LookupPage } from './pages/LookupPage'
 import { Missing } from './pages/Missing'
-import { MapPage } from './pages/MapPage'
 import { Playground } from './pages/Playground'
 import { Privacy, Terms } from './pages/Legal'
-import { Story } from './pages/Story'
 import { SystemPage } from './pages/SystemPage'
-import { TimelinePage } from './pages/TimelinePage'
 import { UploadPage } from './pages/UploadPage'
 import { useData } from './data'
 
@@ -22,17 +19,17 @@ export function App() {
       <Boundary>
       <Routes>
         <Route element={<Layout data={data} />}>
-          <Route index element={<Story />} />
+          <Route index element={<Home />} />
           <Route path="lookup" element={<LookupPage />} />
           <Route path="system" element={<SystemPage />} />
-          <Route path="timeline" element={<TimelinePage />} />
-          <Route path="how-it-works" element={<How />} />
           <Route path="about" element={<About />} />
-          <Route path="map" element={<MapPage />} />
           <Route path="playground" element={<Playground />} />
           <Route path="terms" element={<Terms />} />
           <Route path="privacy" element={<Privacy />} />
           <Route path="upload" element={<UploadPage />} />
+          <Route path="map" element={<Navigate to="/" replace />} />
+          <Route path="timeline" element={<Navigate to="/about" replace />} />
+          <Route path="how-it-works" element={<Navigate to="/about" replace />} />
           <Route path="*" element={<Missing />} />
         </Route>
       </Routes>

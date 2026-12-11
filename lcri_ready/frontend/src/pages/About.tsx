@@ -1,20 +1,69 @@
+import { Link } from 'react-router-dom'
 import { content as c } from '../content'
-import { formatDateTime } from '../lib'
 import { useData$ } from '../Layout'
-import { Reveal } from '../ui'
+import { formatDateTime } from '../lib'
+import { Timeline } from '../Timeline'
+import { Reveal, Scene } from '../ui'
 
 export function About() {
-  const { loaded, datasets } = useData$()
+  const { loaded, datasets, analysis } = useData$()
   const a = c.about
+  const h = c.how
+  const findings = analysis.report?.findings ?? []
+  const v = findings.filter((f) => f.verified).length
+  const u = findings.length - v
+
   return (
     <>
       <div className="wrap page-head">
         <p className="eyebrow">{c.nav.about}</p>
         <h1>{c.titles.about}</h1>
         <p className="lede">{a.lede}</p>
+        <nav aria-label="On this page" className="toc">
+          <a href="#how">{c.nav.how}</a>
+          <a href="#dates">{c.nav.timeline}</a>
+          <a href="#sources">{a.nowHeading}</a>
+          <Link to="/terms">{c.footerNav.terms}</Link>
+          <Link to="/privacy">{c.footerNav.privacy}</Link>
+        </nav>
       </div>
 
-      <section className="wrap section" aria-labelledby="now-h">
+      <section className="wrap section" id="how" aria-labelledby="how-h">
+        <h2 id="how-h" className="sub">
+          {c.nav.how}
+        </h2>
+        <div className="qa">
+          <Reveal>
+            <h3 className="q">{h.q1}</h3>
+            <p>{h.a1}</p>
+          </Reveal>
+          <Reveal delay={0.05}>
+            <h3 className="q">{h.q2}</h3>
+            <p>{h.a2}</p>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <h3 className="q">{h.q3}</h3>
+            <p>{h.a3}</p>
+          </Reveal>
+          <Reveal delay={0.15}>
+            <h3 className="q">{h.q4}</h3>
+            <p>{h.a4}</p>
+            {analysis.report && <p className="note">{h.ruleCount(v, u)}</p>}
+            <p className="note">{h.notWaterTest}</p>
+          </Reveal>
+        </div>
+        <Scene name="inspect" caption={c.captions.inspect} label={c.sceneNames.inspect} />
+      </section>
+
+      <section className="wrap section" id="dates" aria-labelledby="dates-h">
+        <h2 id="dates-h" className="sub">
+          {c.titles.timeline}
+        </h2>
+        <p className="muted">{c.pageIntro.timeline}</p>
+        <Timeline analysis={analysis} />
+      </section>
+
+      <section className="wrap section" id="sources" aria-labelledby="now-h">
         <Reveal>
           <h2 id="now-h" className="sub">
             {a.nowHeading}
@@ -31,7 +80,17 @@ export function About() {
               </div>
               <div>
                 <dt>{a.nowSource}</dt>
-                <dd>{loaded.sourceLabel ?? c.banner.publicNoSource}{loaded.sourceUrl && (<> <a href={loaded.sourceUrl} target="_blank" rel="noreferrer">{c.tabs.compliance.sourceLink}</a></>)}</dd>
+                <dd>
+                  {loaded.sourceLabel ?? c.banner.publicNoSource}
+                  {loaded.sourceUrl && (
+                    <>
+                      {' '}
+                      <a href={loaded.sourceUrl} target="_blank" rel="noreferrer">
+                        {c.tabs.compliance.sourceLink}
+                      </a>
+                    </>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>{a.nowFetched}</dt>
@@ -46,13 +105,9 @@ export function About() {
             <p className="muted">{c.banner.loading}</p>
           )}
         </Reveal>
-      </section>
 
-      <section className="wrap section" aria-labelledby="ds-h">
         <Reveal>
-          <h2 id="ds-h" className="sub">
-            {a.datasetsHeading}
-          </h2>
+          <h3 className="q">{a.datasetsHeading}</h3>
           {datasets.length === 0 ? (
             <p>{a.datasetsNone}</p>
           ) : (
@@ -62,27 +117,38 @@ export function About() {
                   <strong>{d.name}</strong>
                   {d.provenance && <span className="muted"> {a.types[d.provenance]}</span>}
                   {d.description && <p className="muted">{d.description}</p>}
-                  {d.rowCount !== null && <p className="muted">{d.rowCount.toLocaleString("en-US")} lines in the source</p>}
+                  {d.rowCount !== null && (
+                    <p className="muted">
+                      {d.rowCount.toLocaleString('en-US')} {a.linesInSource}
+                    </p>
+                  )}
+                  {d.sourceUrl && (
+                    <p>
+                      <a href={d.sourceUrl} target="_blank" rel="noreferrer">
+                        {c.tabs.compliance.sourceLink}
+                      </a>
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
           )}
         </Reveal>
-      </section>
 
-      <section className="wrap section three" aria-label={a.realHeading}>
-        <Reveal>
-          <h2 className="q">{a.realHeading}</h2>
-          <p>{a.realBody}</p>
-        </Reveal>
-        <Reveal delay={0.08}>
-          <h2 className="q">{a.privacyHeading}</h2>
-          <p>{a.privacyBody}</p>
-        </Reveal>
-        <Reveal delay={0.16}>
-          <h2 className="q">{a.limitsHeading}</h2>
-          <p>{a.limitsBody}</p>
-        </Reveal>
+        <div className="three">
+          <Reveal>
+            <h3 className="q">{a.realHeading}</h3>
+            <p>{a.realBody}</p>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <h3 className="q">{a.privacyHeading}</h3>
+            <p>{a.privacyBody}</p>
+          </Reveal>
+          <Reveal delay={0.16}>
+            <h3 className="q">{a.limitsHeading}</h3>
+            <p>{a.limitsBody}</p>
+          </Reveal>
+        </div>
       </section>
     </>
   )

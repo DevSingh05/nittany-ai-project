@@ -141,5 +141,7 @@ export interface DatasetInfo {
   description: string | null
   sourceUrl: string | null
   rowCount: number | null
+  pwsId: string | null
+  state: string | null
   provenance: Provenance | null
 }

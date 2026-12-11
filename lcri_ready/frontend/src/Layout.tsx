@@ -7,13 +7,9 @@ import type { Data } from './data'
 import { Art } from './ui'
 
 const links = [
-  { to: '/', label: c.nav.home, end: true },
+  { to: '/', label: c.nav.map, end: true },
   { to: '/lookup', label: c.nav.lookup },
-  { to: '/system', label: c.nav.system },
-  { to: '/map', label: c.nav.map },
   { to: '/playground', label: c.nav.playground },
-  { to: '/timeline', label: c.nav.timeline },
-  { to: '/how-it-works', label: c.nav.how },
   { to: '/about', label: c.nav.about },
 ]
 
@@ -104,6 +100,7 @@ export function Layout({ data }: { data: Data }) {
               <li><Link to="/how-it-works">{c.footerNav.how}</Link></li>
               <li><Link to="/about">{c.footerNav.about}</Link></li>
               <li><Link to="/about">{c.footerNav.sources}</Link></li>
+              <li><Link to="/system">{c.nav.system}</Link></li>
               <li><Link to="/upload">{c.nav.upload}</Link></li>
             </ul>
           </nav>

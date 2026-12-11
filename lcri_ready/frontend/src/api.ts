@@ -99,6 +99,8 @@ export async function listDatasets(): Promise<DatasetInfo[]> {
         name: typeof r.title === 'string' ? r.title : typeof r.name === 'string' ? r.name : (r.id as string),
         description: typeof r.note === 'string' ? r.note : typeof r.description === 'string' ? r.description : null,
         sourceUrl: typeof r.source_url === 'string' ? r.source_url : null,
+        pwsId: typeof r.pws_id === 'string' ? r.pws_id : null,
+        state: typeof r.state === 'string' ? r.state : null,
         rowCount: typeof r.row_count === 'number' ? r.row_count : null,
         provenance:
           r.provenance === 'synthetic' || r.provenance === 'system_supplied' || r.provenance === 'public_record'

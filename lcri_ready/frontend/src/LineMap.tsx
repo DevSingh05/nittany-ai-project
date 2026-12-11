@@ -31,7 +31,7 @@ function markHtml(kind: Kind, school: boolean, selected: boolean): string {
   return `<svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden="true" stroke-width="1.2">${sel}${box}${body[kind]}</svg>`
 }
 
-function iconFor(p: Pt, selected: boolean) {
+export function iconFor(p: Pt, selected: boolean) {
   return L.divIcon({
     className: 'lcri-marker',
     html: markHtml(kindOf(p.line, p.score), p.line.is_school_or_childcare, selected),

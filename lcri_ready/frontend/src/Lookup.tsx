@@ -5,7 +5,9 @@ import type { Data } from './data'
 import { DatasetPicker } from './DatasetPicker'
 import { bucketOf, formatDateTime, searchLines } from './lib'
 import type { Loaded, ServiceLine } from './types'
-import { Art, Icon, Message, Reveal, Scene, Working } from './ui'
+import { searchSystems, type SystemHit } from './api-extra'
+import { Icon, Message, Reveal, Scene, Working } from './ui'
+import { Link } from 'react-router-dom'
 
 const SHOWN = 8
 
@@ -118,6 +120,77 @@ function Record({ line, loaded }: { line: ServiceLine; loaded: Loaded }) {
   )
 }
 
+function SystemSearch() {
+  const s = c.sysSearch
+  const id = useId()
+  const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [res, setRes] = useState<{ hits: SystemHit[]; source: string; fetchedAt: string | null; note: string } | null>(null)
+  async function go(e: React.FormEvent) {
+    e.preventDefault()
+    setErr('')
+    setRes(null)
+    if (q.trim().length < 3) {
+      setErr(s.short)
+      return
+    }
+    setBusy(true)
+    try {
+      setRes(await searchSystems(q.trim()))
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : s.failed)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="sys-search" aria-labelledby={`${id}-h`}>
+      <h2 id={`${id}-h`} className="sub">
+        {s.heading}
+      </h2>
+      <p className="muted">{s.help}</p>
+      <form className="btn-row" onSubmit={go} role="search">
+        <label htmlFor={id} className="sr-only">
+          {s.label}
+        </label>
+        <input id={id} type="search" className="plain-input" value={q} placeholder={s.placeholder} onChange={(e) => setQ(e.target.value)} />
+        <button type="submit" className="btn">
+          {s.button}
+        </button>
+      </form>
+      {busy && <Working label={s.working} />}
+      {err && <Message kind="error">{err}</Message>}
+      {res && (
+        <div role="status">
+          {res.hits.length === 0 ? (
+            <p>{s.none}</p>
+          ) : (
+            <ul className="findings">
+              {res.hits.map((h) => (
+                <li key={h.pwsid} className="plain-row">
+                  <strong>{h.name}</strong> <span className="muted">({h.pwsid})</span>
+                  <p className="muted">
+                    {[h.city, h.county, h.population !== null ? `${s.population} ${h.population.toLocaleString('en-US')}` : null]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="muted cite">
+            {s.source}: {res.source || s.sourceUnknown}. {res.fetchedAt ? `${s.fetched} ${formatDateTime(res.fetchedAt)}.` : ''} {res.note}
+          </p>
+          <p>
+            {s.next} <Link to="/system">{c.nav.system}</Link>
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function Lookup({ data }: { data: Data }) {
   const { loaded, busy, error } = data
   const [query, setQuery] = useState('')
@@ -135,7 +208,7 @@ export function Lookup({ data }: { data: Data }) {
     <>
       <section className="hero" aria-labelledby="hero-h">
         <div className="wrap">
-          <div className="hero-grid">
+          <div className="hero-grid single">
             <div>
               <p className="eyebrow">{c.hero.kicker}</p>
               <h1 id="hero-h">
@@ -154,9 +227,7 @@ export function Lookup({ data }: { data: Data }) {
               </h1>
               <p className="lede">{c.hero.lede}</p>
             </div>
-            <div className="hero-art">
-              <Scene name="lookup" caption={c.captions.lookup} label={c.sceneNames.lookup} />
-            </div>
+
           </div>
 
           <form
@@ -268,18 +339,7 @@ export function Lookup({ data }: { data: Data }) {
           </Reveal>
         )}
 
-        {!searched && loaded && (
-          <Reveal className="results">
-            <div className="not-found">
-              <Art name="magnifier" />
-              <p className="muted">{c.hero.notAWaterTest}</p>
-            </div>
-            <div className="not-found">
-              <Art name="school" />
-              <p className="muted">{c.hero.selectPrompt}</p>
-            </div>
-          </Reveal>
-        )}
+        <SystemSearch />
       </div>
     </>
   )
