@@ -243,4 +243,4 @@ Live extraction and interview behavior needs an API key and was not exercised in
 
 ## How we work
 
-We coordinate through GitHub Issues, the whole team. The rules are in AGENTS.md at the repo root. In short: claim an issue, work on a branch, open a PR that says `Closes #n`, and post updates on the pinned Message Board issue. Keep `main` working.
+The whole team coordinates through GitHub Issues. The rules are in AGENTS.md at the repo root. In short: claim an issue, work on a branch, open a PR that says `Closes #n`, and post updates on the pinned Message Board issue. Keep `main` working.
