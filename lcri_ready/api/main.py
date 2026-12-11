@@ -21,6 +21,7 @@ Endpoints
     GET  /api/lcri/pa/counties              PA county outlines as GeoJSON (US Census TIGERweb)
     GET  /api/lcri/pa/headline?days=365     headline figures: computed live or published, each with its source
     GET  /api/lcri/evaluation               risk model against recorded Norfolk materials (computed once, cached)
+    GET  /api/lcri/fairness                 unknown share and top tier share by north-south and west-east band (cached)
     GET  /api/lcri/lookup?dataset=norfolk&q=125+West+Belvedere&lang=en   service line records by street address (not cached, not logged)
     POST /api/lcri/letter                   body: {address, utility_name?, requester_role, lang} -> {subject, body, cites}
     GET  /api/lcri/data-practices           verified facts about storage, logging, caching, hosts, cookies
@@ -315,6 +316,14 @@ def evaluation(refresh: bool = False) -> dict:
     """Evaluation on real recorded Norfolk materials (model/realeval.py). The first call can take a minute or two."""
     from ..model import realeval
     return _upstream(lambda: realeval.cached(refresh))
+
+
+@app.get("/api/lcri/fairness")
+def fairness(refresh: bool = False) -> dict:
+    """Area fairness check on the real Norfolk inventory (model/fairness.py). Computed once, then cached in memory.
+    It says plainly that demographic fairness could not be tested. The first call can take about half a minute."""
+    from ..model import fairness as fair
+    return _upstream(lambda: fair.cached(refresh))
 
 
 def _upstream(call):
