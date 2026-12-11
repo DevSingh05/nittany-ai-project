@@ -1,10 +1,15 @@
-"""CoverageKeeper endpoints. Stubs: each is owned by one build issue (see the docstrings)."""
+"""CoverageKeeper endpoints. Each route is a thin call into its module."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import Response
 
+from ..demo.personas import list_personas
+from ..extract import extract_document
+from ..interview import run_interview
+from ..packet import build_packet
+from ..rules.engine import evaluate as evaluate_facts
 from ..schemas import (
     EvaluateRequest,
     EvaluateResponse,
@@ -20,37 +25,29 @@ router = APIRouter(prefix="/api", tags=["coverage"])
 
 @router.post("/evaluate", response_model=EvaluateResponse)
 def evaluate(req: EvaluateRequest) -> EvaluateResponse:
-    """Rules engine. Owner: rules issue. Implement in app/rules/."""
-    return __import__("app.rules.engine", fromlist=["evaluate"]).evaluate(req.facts)
+    """Deterministic rules engine (app/rules/). No LLM."""
+    return evaluate_facts(req.facts)
 
 
 @router.post("/documents/extract", response_model=ExtractedDocument)
 async def extract(file: Annotated[UploadFile, File()]) -> ExtractedDocument:
-    """Claude vision extraction. Owner: AI issue. Implement in app/extract.py."""
-    from ..extract import extract_document
-
+    """Claude vision extraction (app/extract.py)."""
     return await extract_document(file)
 
 
 @router.post("/interview", response_model=InterviewResponse)
 def interview(req: InterviewRequest) -> InterviewResponse:
-    """Claude interview. Owner: AI issue. Implement in app/interview.py."""
-    from ..interview import run_interview
-
+    """Claude interviewer (app/interview.py). Never decides eligibility."""
     return run_interview(req)
 
 
 @router.post("/packet")
 def packet(req: PacketRequest) -> Response:
-    """PDF packet (application/pdf). Owner: AI issue. Implement in app/packet.py."""
-    from ..packet import build_packet
-
+    """PDF proof packet (app/packet.py)."""
     return build_packet(req)
 
 
 @router.get("/personas", response_model=list[Persona])
 def personas() -> list[Persona]:
-    """Demo personas. Owner: AI issue. Implement in app/demo/."""
-    from ..demo.personas import list_personas
-
+    """Demo personas (app/demo/personas.py)."""
     return list_personas()
