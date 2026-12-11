@@ -8,13 +8,16 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from ..policy_pack import active_pack
 from ..schemas import Facts, Program, Status
 
 Tri = bool | None
 
-# Federal minimum wage. Unchanged since 2009 (29 U.S.C. 206(a)(1)(C)).
-FEDERAL_MIN_WAGE = 7.25
-WORK_HOURS_PER_MONTH = 80
+# Constants come from the active state policy pack (app/policy_packs). Federal minimum wage has
+# been $7.25 since 2009 (29 U.S.C. 206(a)(1)(C)).
+PACK = active_pack()
+FEDERAL_MIN_WAGE = PACK.shared_value("federal_min_wage_usd")
+WORK_HOURS_PER_MONTH = PACK.shared_value("work_hours_per_month")
 
 
 class Kind(StrEnum):

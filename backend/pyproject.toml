@@ -22,3 +22,10 @@ line-length = 100
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Lets `pip install -e backend` work without uv: ship only the app package and its policy packs.
+[tool.setuptools]
+packages = { find = { include = ["app*"] } }
+
+[tool.setuptools.package-data]
+"app.policy_packs" = ["*.json"]
