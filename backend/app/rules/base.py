@@ -101,6 +101,8 @@ def school_half_time_or_more(facts: Facts) -> Tri:
         return True
     if level == "less_than_half_time":
         return False
+    if facts.higher_education_student is True:  # defined as at least half-time in college
+        return True
     return None
 
 

@@ -260,10 +260,13 @@ PRIYA = Persona(
         monthly_job_training_hours=0,
         enrolled_in_school=True,
         school_enrollment_level="half_time",
+        higher_education_student=True,
+        # work_study left unknown on purpose: the interview resolves the SNAP student rule.
         parent_of_child_under_14=False,
         parent_of_child_under_18=False,
         caregiver_of_disabled_person=False,
         pregnant_or_postpartum=False,
+        pregnant=False,
         medically_frail=False,
         has_disability=False,
         in_sud_treatment=False,

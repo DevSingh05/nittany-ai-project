@@ -34,7 +34,7 @@ export function ResultsStep({
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-  onMoreQuestions: () => void;
+  onMoreQuestions: (missingFacts: string[]) => void;
   packet: {
     name: string;
     setName: (v: string) => void;
@@ -105,7 +105,7 @@ export function ResultsStep({
                   <li key={m}>{factLabels[lang][m as FactKey] ?? humanizeKey(m)}</li>
                 ))}
               </ul>
-              <Button variant="secondary" onClick={onMoreQuestions} className="self-start">
+              <Button variant="secondary" onClick={() => onMoreQuestions(missing)} className="self-start">
                 <MessageCircle aria-hidden className="size-5" />
                 {t(lang, "answerMore")}
               </Button>
