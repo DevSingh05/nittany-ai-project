@@ -44,8 +44,9 @@ FREE_TEXT = (
 )
 
 # Field-name fragments that would mean a protected attribute is in the schema.
+# The lookbehind keeps words like "trace" from matching "race".
 PROTECTED = re.compile(
-    r"race|ethnic|gender|sex|immigra|citizen|national|religio|orientation|marital", re.IGNORECASE
+    r"(?<!t)race|ethnic|gender|sex|immigra|citizen|national|religio|orientation|marital", re.IGNORECASE
 )
 # Identity details the engine must never receive at all.
 IDENTITY_FIELDS = ("name", "first_name", "last_name", "lang", "language", "filename", "notes")
