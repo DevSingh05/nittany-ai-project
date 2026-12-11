@@ -21,8 +21,11 @@ are not independent). Everything is seeded. Run: python -m lcri_ready.model.real
 """
 from __future__ import annotations
 
+import json
 import re
 import threading
+import time
+from pathlib import Path
 from datetime import date
 from typing import Any
 
@@ -251,22 +254,115 @@ def compute(rows: list[dict[str, Any]] | None = None, as_of: date | None = None,
         rows, _, _, _ = datasets.download_rows(ds)
     lines, unmapped, _ = map_rows(rows, ds)
     res = evaluate_lines(lines, seed)
+    from . import real_train
+    try:
+        tuned = real_train.run(lines, seed)
+    except Exception as e:  # never hide the older results because the new model failed
+        tuned = {"note": f"The tuned real-data model could not be evaluated: {type(e).__name__}: {e}"}
+    res["tuned_real_model"] = tuned
     return {"basis": BASIS, "dataset": DATASET_ID, "rows_unmapped": len(unmapped), **res,
             "caveats": CAVEATS, "as_of": (as_of or date.today()).isoformat()}
 
 
 _LOCK = threading.Lock()
 _CACHE: dict[str, Any] = {}
+_STATE: dict[str, Any] = {"status": "idle", "started_at": None, "error": None}
+CACHE_FILE = "lcri_evaluation.json"
+
+
+def _disk_path() -> Path:
+    from .. import settings
+    return settings.cache_dir() / CACHE_FILE
+
+
+def _disk_read() -> dict[str, Any] | None:
+    """The saved result if it is younger than the cache TTL. Anything unreadable counts as absent."""
+    from .. import settings
+    try:
+        doc = json.loads(_disk_path().read_text(encoding="utf-8"))
+        if time.time() - float(doc["computed_at"]) > settings.cache_ttl_seconds():
+            return None
+        return doc["result"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _disk_write(result: dict[str, Any]) -> None:
+    try:
+        p = _disk_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"computed_at": time.time(), "result": result}), encoding="utf-8")
+    except OSError:
+        pass  # a failed cache write only costs a recompute
+
+
+def peek() -> dict[str, Any] | None:
+    """The result if memory or the disk cache has a fresh one. Never computes."""
+    with _LOCK:
+        if "v" in _CACHE:
+            return _CACHE["v"]
+    got = _disk_read()
+    if got is not None:
+        with _LOCK:
+            _CACHE["v"] = got
+    return got
+
+
+def status() -> dict[str, Any]:
+    with _LOCK:
+        return dict(_STATE)
+
+
+def _compute_and_store() -> dict[str, Any]:
+    res = compute()
+    with _LOCK:
+        _CACHE["v"] = res
+    _disk_write(res)
+    return res
 
 
 def cached(refresh: bool = False) -> dict[str, Any]:
+    if not refresh:
+        got = peek()
+        if got is not None:
+            return got
     with _LOCK:
-        if refresh or "v" not in _CACHE:
-            _CACHE["v"] = compute()
-        return _CACHE["v"]
+        _STATE.update(status="computing", started_at=time.time(), error=None)
+    try:
+        res = _compute_and_store()
+    except Exception as e:
+        with _LOCK:
+            _STATE.update(status="failed", error=f"{type(e).__name__}: {e}")
+        raise
+    with _LOCK:
+        _STATE.update(status="ready")
+    return res
+
+
+def start_background() -> bool:
+    """Compute in a daemon thread unless a fresh result exists or one is already running. True if a thread started."""
+    if peek() is not None:
+        with _LOCK:
+            _STATE.update(status="ready")
+        return False
+    with _LOCK:
+        if _STATE["status"] == "computing":
+            return False
+        _STATE.update(status="computing", started_at=time.time(), error=None)
+
+    def work() -> None:
+        try:
+            _compute_and_store()
+            with _LOCK:
+                _STATE.update(status="ready")
+        except Exception as e:  # reported through status(), the next request will retry
+            with _LOCK:
+                _STATE.update(status="failed", error=f"{type(e).__name__}: {e}")
+
+    threading.Thread(target=work, name="lcri-eval", daemon=True).start()
+    return True
 
 
 if __name__ == "__main__":
-    import json
     import sys
     sys.stdout.write(json.dumps(compute(), indent=2) + "\n")

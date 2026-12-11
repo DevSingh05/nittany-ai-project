@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 
 from lcri_ready.api.main import app
@@ -15,6 +16,12 @@ from lcri_ready.model import realeval as R
 from lcri_ready.schemas import Material
 
 FIX = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def _isolated_cache(tmp_path, monkeypatch):
+    """The evaluation result is also cached on disk. Keep every test off the real cache folder."""
+    monkeypatch.setenv("LCRI_CACHE_DIR", str(tmp_path))
 
 
 def _rows():
