@@ -10,7 +10,7 @@ from __future__ import annotations
 import urllib.parse
 
 from .. import settings
-from ..data import datasets, systems
+from ..data import datasets, pa_counties, systems
 from . import privacy_log
 
 NOT_COVERED = (
@@ -23,11 +23,17 @@ def _hosts() -> list[dict]:
     epa = urllib.parse.urlparse(systems.BASE).netloc
     socrata = sorted({urllib.parse.urlparse(d["api_url"]).netloc for d in datasets._registry()})
     return [
-        {"host": epa, "used_for": "GET /api/lcri/systems (system search) and dataset loads (system name and county)",
+        {"host": epa, "used_for": "GET /api/lcri/systems (system search), dataset loads and the PA violation and headline figures",
          "sent": ["state code", "the search text the user typed (upper-cased, in the URL path)", "a PWSID",
+                  "a date and a row range (violations, from the days setting)",
                   "a fixed User-Agent string"],
          "not_sent": ["uploaded inventories", "addresses from uploads"],
          "file": "data/systems.py"},
+        {"host": urllib.parse.urlparse(pa_counties.LAYER_URL).netloc,
+         "used_for": "GET /api/lcri/pa/counties (Pennsylvania county outlines)",
+         "sent": ["a fixed query for the state's counties", "a fixed User-Agent string"],
+         "not_sent": ["uploaded inventories", "search text", "anything typed by the user"],
+         "file": "data/pa_counties.py"},
         *[{"host": h, "used_for": "dataset list (row count) and POST /api/lcri/datasets/{id}/load",
            "sent": ["a fixed query naming the dataset's own columns", "a fixed User-Agent string"],
            "not_sent": ["uploaded inventories", "search text", "anything typed by the user"],
