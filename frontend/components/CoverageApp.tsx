@@ -43,6 +43,8 @@ export function CoverageApp() {
   const [chatPending, setChatPending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [chatDone, setChatDone] = useState(false);
+  // Facts the rules engine couldn't decide on; the interview asks about these first.
+  const [askFirst, setAskFirst] = useState<string[]>([]);
 
   const [evalResult, setEvalResult] = useState<EvaluateResponse | null>(null);
   const [evalLoading, setEvalLoading] = useState(false);
@@ -182,13 +184,13 @@ export function CoverageApp() {
 
   // ---------- Interview ----------
 
-  async function requestReply(history: ChatMessage[], currentFacts: Facts) {
+  async function requestReply(history: ChatMessage[], currentFacts: Facts, missingFacts: string[] = askFirst) {
     const s = session.current;
     setChatPending(true);
     setChatError(null);
     setAnnounce(t(lang, "thinking"));
     try {
-      const res = track(await api.interview({ messages: history, facts: currentFacts, lang }));
+      const res = track(await api.interview({ messages: history, facts: currentFacts, lang, missing_facts: missingFacts }));
       if (s !== session.current) return;
       setMessages([...history, { role: "assistant", content: res.reply }]);
       setInterviewFacts(res.facts);
@@ -216,13 +218,15 @@ export function CoverageApp() {
     void requestReply(messages, facts);
   }
 
-  function moreQuestions() {
+  function moreQuestions(missingFacts: string[]) {
     // Start a fresh thread so questions skipped earlier can be asked again, now that results show what's missing.
+    // The rules engine's missing_facts (union across programs) are asked first.
     session.current++;
     setChatDone(false);
     setMessages([]);
+    setAskFirst(missingFacts);
     setStep("interview");
-    void requestReply([], facts);
+    void requestReply([], facts, missingFacts);
   }
 
   // ---------- Results ----------
@@ -295,6 +299,7 @@ export function CoverageApp() {
     setChatPending(false);
     setChatError(null);
     setChatDone(false);
+    setAskFirst([]);
     setEvalResult(null);
     setEvalLoading(false);
     setEvalError(null);

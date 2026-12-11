@@ -27,11 +27,15 @@ QUESTION_ORDER: list[tuple[str, str]] = [
     ("parent_of_child_under_14", "bool"),
     ("parent_of_child_under_18", "bool"),  # SNAP only
     ("pregnant_or_postpartum", "bool"),
+    ("pregnant", "bool"),  # SNAP only, when pregnant_or_postpartum doesn't settle it
     ("medically_frail", "bool"),
     ("has_disability", "bool"),
     ("in_sud_treatment", "bool"),
+    ("va_total_disability", "bool"),  # only for veterans
     ("enrolled_in_school", "bool"),
     ("school_enrollment_level", "level"),  # only if enrolled
+    ("higher_education_student", "bool"),  # SNAP student rule
+    ("work_study", "work_study"),  # SNAP student rule
     ("monthly_work_hours", "number"),
     ("monthly_earned_income", "number"),
     ("monthly_volunteer_hours", "number"),
@@ -43,6 +47,8 @@ LIKELY_EXEMPTIONS = (
     "caregiver_of_disabled_person",
     "parent_of_child_under_14",
     "pregnant_or_postpartum",
+    "pregnant",
+    "va_total_disability",
     "medically_frail",
     "has_disability",
     "in_sud_treatment",
@@ -66,6 +72,24 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
     "pregnant_or_postpartum": {
         Lang.en: "Are you pregnant, or did you have a baby in the last year?",
         Lang.es: "¿Está embarazada o tuvo un bebé en el último año?",
+    },
+    "pregnant": {
+        Lang.en: "Are you pregnant right now?",
+        Lang.es: "¿Está embarazada ahora?",
+    },
+    "va_total_disability": {
+        Lang.en: "Are you a veteran with a total (100%) disability rating from the VA?",
+        Lang.es: "¿Es usted veterano/a con una calificación de discapacidad total (100%) del VA?",
+    },
+    "higher_education_student": {
+        Lang.en: "Are you in college or a university at least half-time?",
+        Lang.es: "¿Estudia en un colegio universitario o una universidad por lo menos medio tiempo?",
+    },
+    "work_study": {
+        Lang.en: "Is your job a Work-Study job? That's a federal or state work-study job you "
+        "get through financial aid.",
+        Lang.es: "¿Su trabajo es de Work-Study (estudio y trabajo)? Es un trabajo federal o "
+        "estatal que se obtiene por la ayuda financiera.",
     },
     "medically_frail": {
         Lang.en: "Do you have a health problem that makes it hard to do daily things, like work, "
@@ -123,8 +147,17 @@ THANKS = {Lang.en: "Thanks.", Lang.es: "Gracias."}
 
 
 def _relevant(field: str, facts: Facts) -> bool:
+    snap = Program.snap in facts.programs
     if field == "parent_of_child_under_18":
-        return Program.snap in facts.programs and facts.parent_of_child_under_14 is not True
+        return snap and facts.parent_of_child_under_14 is not True
+    if field == "pregnant":
+        return snap and facts.pregnant_or_postpartum is True
+    if field == "va_total_disability":
+        return facts.veteran is True
+    if field == "higher_education_student":
+        return snap and facts.enrolled_in_school is True
+    if field == "work_study":
+        return snap and facts.higher_education_student is True
     if field == "school_enrollment_level":
         return facts.enrolled_in_school is True
     if field in ("monthly_volunteer_hours",):
@@ -141,15 +174,30 @@ def _likely_settled(facts: Facts) -> bool:
     return (facts.monthly_work_hours or 0) >= 80
 
 
-def open_questions(facts: Facts, skip: set[str] | frozenset[str] = frozenset()) -> list[str]:
-    """Unknown facts worth asking about, most useful first. Empty means the interview is done."""
-    if _likely_settled(facts):
-        return [] if facts.age is not None or "age" in skip else ["age"]
-    return [
+def open_questions(
+    facts: Facts,
+    skip: set[str] | frozenset[str] = frozenset(),
+    priority: list[str] | None = None,
+) -> list[str]:
+    """Unknown facts worth asking about, most useful first. Empty means the interview is done.
+
+    `priority` (the rules engine's missing_facts) is asked first, in its order, whether or not
+    the usual relevance checks would pick it. Fields we have no question for are skipped.
+    """
+    first = [
         f
-        for f, _ in QUESTION_ORDER
-        if f not in skip and getattr(facts, f) is None and _relevant(f, facts)
+        for f in dict.fromkeys(priority or [])
+        if f in QUESTIONS and f not in skip and getattr(facts, f, None) is None
     ]
+    if _likely_settled(facts):
+        rest = [] if facts.age is not None or "age" in skip else ["age"]
+    else:
+        rest = [
+            f
+            for f, _ in QUESTION_ORDER
+            if f not in skip and getattr(facts, f) is None and _relevant(f, facts)
+        ]
+    return first + [f for f in rest if f not in first]
 
 
 # ---------- demo-mode answer parsing ----------
@@ -163,6 +211,8 @@ _WORDNUM = {"zero": 0, "cero": 0, "none": 0, "nada": 0, "ninguna": 0, "ninguno":
 
 
 _UNSURE = re.compile(r"not sure|don'?t know|no s[eé]|skip|saltar|prefer not", re.IGNORECASE)
+_LEADING_YES = re.compile(r"\W*(yes|yeah|yep|yup|s[ií])\b", re.IGNORECASE)
+_WORK_STUDY = re.compile(r"work[- ]?study|estudio y trabajo|trabajo[- ]estudio", re.IGNORECASE)
 
 
 def parse_answer(kind: str, text: str) -> Any:
@@ -173,6 +223,16 @@ def parse_answer(kind: str, text: str) -> Any:
         if _NO.search(t):
             return False
         if _YES.search(t):
+            return True
+        return None
+    if kind == "work_study":
+        # "Yes", "sí", or just naming it ("it's federal work-study") all mean yes. A leading
+        # yes wins over a later "not" ("yes, work-study, not a regular job").
+        if _LEADING_YES.match(t):
+            return True
+        if _NO.search(t):
+            return False
+        if _YES.search(t) or _WORK_STUDY.search(t):
             return True
         return None
     if kind == "level":
@@ -225,7 +285,7 @@ def scripted_turn(req: InterviewRequest) -> InterviewResponse:
                     val = int(val)
                 facts = facts.model_copy(update={field: val})
 
-    remaining = open_questions(facts, skip=_asked_fields(msgs))
+    remaining = open_questions(facts, skip=_asked_fields(msgs), priority=req.missing_facts)
     if not remaining:
         return InterviewResponse(reply=DONE[lang], facts=facts, done=True)
     lead = INTRO[lang] if not any(m.role == "assistant" for m in msgs) else THANKS[lang]
@@ -250,12 +310,22 @@ _INTERVIEW_FACTS: dict[str, dict[str, Any]] = {
     "parent_of_child_under_14": {"type": "boolean"},
     "parent_of_child_under_18": {"type": "boolean"},
     "caregiver_of_disabled_person": {"type": "boolean"},
+    "higher_education_student": {
+        "type": "boolean",
+        "description": "Enrolled at least half-time in a college or university",
+    },
+    "work_study": {"type": "boolean", "description": "Has a federal or state work-study job"},
     "pregnant_or_postpartum": {"type": "boolean"},
+    "pregnant": {"type": "boolean", "description": "Pregnant right now"},
     "medically_frail": {"type": "boolean"},
     "has_disability": {"type": "boolean"},
     "in_sud_treatment": {"type": "boolean"},
     "recent_hospital_or_inpatient": {"type": "boolean"},
     "veteran": {"type": "boolean"},
+    "va_total_disability": {
+        "type": "boolean",
+        "description": "Has a total (100%) disability rating from the VA",
+    },
     "tribal_member": {"type": "boolean"},
     "recently_incarcerated": {"type": "boolean"},
     "receiving_unemployment": {"type": "boolean"},
@@ -291,11 +361,13 @@ How you talk:
 What to ask about, in this order of importance (skip anything already known):
 1. Caregiving: caring for someone with a disability or serious illness; a child 13 or younger at \
 home (and, for SNAP, any child under 18).
-2. Health: pregnant or recently had a baby; a health problem that limits daily life; a disability; \
-drug or alcohol treatment.
-3. School: enrolled now, and if so full-time, half-time or less.
+2. Health: pregnant or recently had a baby (for SNAP, pregnant right now); a health problem that \
+limits daily life; a disability; drug or alcohol treatment; for veterans, a total (100%) VA \
+disability rating.
+3. School: enrolled now, and if so full-time, half-time or less; for SNAP, whether it is college \
+or university at least half-time, and whether their job is a federal or state Work-Study job.
 4. Hours: monthly work hours and pay, volunteer or job-training hours.
-Suggested next topics, most useful first: {open_fields}
+{priority_note}Suggested next topics, most useful first: {open_fields}
 
 Hard rules:
 - NEVER say or hint whether the person is eligible, exempt, compliant, approved, safe or at risk. \
@@ -341,11 +413,18 @@ def _api_messages(msgs: list[ChatMessage]) -> list[dict[str, Any]]:
     return out
 
 
+PRIORITY_NOTE = """The rules check could not decide yet. Ask about these facts FIRST, one at a \
+time, before anything else: {fields}
+"""
+
+
 def claude_turn(req: InterviewRequest) -> InterviewResponse:
     lang = req.lang
-    open_fields = open_questions(req.facts)
+    open_fields = open_questions(req.facts, priority=req.missing_facts)
+    targeted = [f for f in dict.fromkeys(req.missing_facts) if getattr(req.facts, f, 0) is None]
     system = SYSTEM.format(
         language="Spanish (español)" if lang == Lang.es else "English",
+        priority_note=PRIORITY_NOTE.format(fields=", ".join(targeted)) if targeted else "",
         open_fields=", ".join(open_fields) or "(none: wrap up)",
         facts_json=req.facts.model_dump_json(indent=1),
     )
@@ -364,7 +443,7 @@ def claude_turn(req: InterviewRequest) -> InterviewResponse:
     }
     facts = Facts.model_validate({**req.facts.model_dump(), **update})
 
-    remaining = open_questions(facts)
+    remaining = open_questions(facts, priority=req.missing_facts)
     done = not remaining or bool(raw.get("done"))
     if not reply or _ELIGIBILITY_CLAIM.search(reply):
         # Never let the model state an eligibility outcome; use the scripted wording instead.

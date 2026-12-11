@@ -25,12 +25,16 @@ export interface Facts {
   // school
   enrolled_in_school?: boolean | null;
   school_enrollment_level?: SchoolEnrollmentLevel | string | null;
+  // SNAP student rule (7 CFR 273.5): enrolled at least half-time in a college or university
+  higher_education_student?: boolean | null;
+  work_study?: boolean | null; // has a federal or state work-study job
 
   // household / caregiving
   parent_of_child_under_14?: boolean | null;
   parent_of_child_under_18?: boolean | null;
   caregiver_of_disabled_person?: boolean | null;
-  pregnant_or_postpartum?: boolean | null;
+  pregnant_or_postpartum?: boolean | null; // Medicaid counts both
+  pregnant?: boolean | null; // pregnant now (SNAP counts pregnancy only)
 
   // health
   medically_frail?: boolean | null;
@@ -40,6 +44,7 @@ export interface Facts {
 
   // other statuses
   veteran?: boolean | null;
+  va_total_disability?: boolean | null; // VA total (100%) disability rating
   tribal_member?: boolean | null;
   recently_incarcerated?: boolean | null;
   receiving_unemployment?: boolean | null;
@@ -110,6 +115,7 @@ export interface InterviewRequest {
   messages: ChatMessage[];
   facts: Facts;
   lang: Lang;
+  missing_facts?: string[]; // Facts field names (from ProgramResult.missing_facts) to ask first
 }
 
 export interface InterviewResponse {

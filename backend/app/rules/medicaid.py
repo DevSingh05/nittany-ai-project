@@ -55,9 +55,12 @@ Uncertainties and choices (Medicaid):
 - has_disability=True is treated as medically frail. The CFR lists "blind or disabled" (SSA
   sec. 1614) and disabilities that significantly impair daily activities (435.554(c)(5)).
   A looser self-report may not match that, so we ask for proof.
-- Veterans: only a VA *total* (100%) disability rating counts (435.554(c)(4)). Facts has no
-  rating field, so veteran=True alone gives "can't tell". veteran=True with has_disability=
-  False gives "no". Suggest adding a `va_total_disability` field to Facts.
+- Veterans: only a VA *total* (100%) disability rating counts (435.554(c)(4)). We read
+  va_total_disability first. If it is unknown: veteran=False or (veteran=True and
+  has_disability=False) gives "no"; anything else gives "can't tell" and asks about
+  va_total_disability.
+- Pregnancy: pregnant_or_postpartum, or pregnant=True. pregnant=False alone can't rule out
+  postpartum, so it does not give "no".
 - SNAP link: 435.554(c)(7) excludes people in a SNAP household who are not exempt from SNAP
   work rules. PA's FAQ also counts people "receiving time-limited SNAP benefits". We only mark
   this met when our SNAP result is `compliant`, because we can't count SNAP months.
@@ -85,11 +88,19 @@ def _age_out_of_range(facts: Facts, _: Context) -> Tri:
 
 
 def _veteran(facts: Facts, _: Context) -> Tri:
+    if facts.va_total_disability is not None:
+        return facts.va_total_disability
     if facts.veteran is False:
         return False
     if facts.veteran is True and facts.has_disability is False:
         return False
     return None
+
+
+def _pregnant(facts: Facts, _: Context) -> Tri:
+    if facts.pregnant is True:
+        return True
+    return facts.pregnant_or_postpartum
 
 
 def _flag(name: str):
@@ -168,7 +179,7 @@ RULES: list[Rule] = [
         title="Pregnant or postpartum",
         citation_url=CFR_554,
         facts=("pregnant_or_postpartum",),
-        predicate=_flag("pregnant_or_postpartum"),
+        predicate=_pregnant,
         yes="You are pregnant or recently gave birth. You do not have to meet the work "
         "rule during this time.",
         no="You are not pregnant or postpartum, so this exemption does not fit.",
@@ -219,7 +230,8 @@ RULES: list[Rule] = [
         kind=Kind.exemption,
         title="Veteran with a total (100%) disability rating",
         citation_url=CFR_554,
-        facts=("veteran", "has_disability"),
+        # Also reads veteran and has_disability as fallbacks; only the rating is asked about.
+        facts=("va_total_disability",),
         predicate=_veteran,
         yes="You are a veteran with a total disability rating from the VA, so you do not "
         "have to meet the work rule.",
@@ -228,7 +240,6 @@ RULES: list[Rule] = [
         unknown="Are you a veteran with a 100% (total) disability rating from the VA? If "
         "yes, you do not have to meet the work rule.",
         evidence_needed=("VA letter showing a total (100%) disability rating",),
-        ask=("veteran",),
     ),
     Rule(
         rule_id="MA-EX-TRIBAL",

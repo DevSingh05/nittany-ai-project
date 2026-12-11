@@ -38,12 +38,16 @@ class Facts(BaseModel):
     # school
     enrolled_in_school: bool | None = None
     school_enrollment_level: str | None = None  # "full_time" | "half_time" | "less_than_half_time"
+    # SNAP student rule (7 CFR 273.5): enrolled at least half-time in a college or university
+    higher_education_student: bool | None = None
+    work_study: bool | None = None  # has a federal or state work-study job
 
     # household / caregiving
     parent_of_child_under_14: bool | None = None  # Medicaid: dependent child 13 or under
     parent_of_child_under_18: bool | None = None  # SNAP rule
     caregiver_of_disabled_person: bool | None = None
-    pregnant_or_postpartum: bool | None = None
+    pregnant_or_postpartum: bool | None = None  # Medicaid counts both
+    pregnant: bool | None = None  # pregnant now (SNAP counts pregnancy only)
 
     # health
     medically_frail: bool | None = None
@@ -53,6 +57,7 @@ class Facts(BaseModel):
 
     # other statuses
     veteran: bool | None = None
+    va_total_disability: bool | None = None  # VA total (100%) disability rating
     tribal_member: bool | None = None
     recently_incarcerated: bool | None = None
     receiving_unemployment: bool | None = None
@@ -133,6 +138,8 @@ class InterviewRequest(BaseModel):
     messages: list[ChatMessage]
     facts: Facts
     lang: Lang = Lang.en
+    # Facts field names (from ProgramResult.missing_facts) to ask about first.
+    missing_facts: list[str] = Field(default_factory=list)
 
 
 class InterviewResponse(BaseModel):
