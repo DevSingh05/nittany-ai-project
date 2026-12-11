@@ -56,14 +56,19 @@ Uncertainties and choices (SNAP):
 - PA also lists "unable to work because of domestic violence" and "temporarily unemployed and
   expect to return within 60 days". These look like state good-cause or discretionary
   exemptions. Facts has no fields for them; not modeled.
-- pregnant_or_postpartum: SNAP exempts pregnancy only. If the flag is True we can't tell
-  pregnant from postpartum, so the result is "can't tell". Suggest splitting the field.
+- Pregnancy: SNAP exempts pregnancy only. We read `pregnant` first. If it is unknown we fall
+  back to pregnant_or_postpartum: False means not pregnant; True can't tell pregnant from
+  postpartum, so the result is "can't tell" and we ask about `pregnant`.
 - parent_of_child_under_18 is the pre-H.R. 1 rule. Since Nov 1 2025 only a child under 14
   counts. We use parent_of_child_under_14; under_18=False implies under_14=False.
-- Student rule: Facts can't say whether school is higher education, and has no work-study
-  field. We assume a person 18+ enrolled half-time or more is in higher education. Because
-  Federal Work-Study is always unknown, a half-time student 18-49 without a known exemption
-  gets needs_info, never at_risk. Suggest adding `work_study` and `higher_education` fields.
+- Student rule: `higher_education_student` says the person is at least half-time in college.
+  If it is unknown we assume a person enrolled half-time or more is in higher education, but
+  the rule then never says "no" (only "can't tell") and asks about higher_education_student.
+  Exemptions we can see: work_study (federal or state work-study), paid work 20 hrs/week (80 a
+  month), unfit for work, and a child (can't tell which age band, see below). When the person is
+  a confirmed college student 18-49 and every one of those is known to be no, the rule fails
+  (at_risk). TANF and placement in a job-training program are not modeled, so the "no" text
+  tells the person to mention them to the CAO.
 - Student exemption for a parent depends on child age (under 6, or 6-11 without child care,
   or single full-time parent of a child under 12). We only know "under 14", so a parent gives
   "can't tell".
@@ -89,6 +94,9 @@ def _child_under_14(facts: Facts, _: Context) -> Tri:
 
 
 def _pregnant(facts: Facts, _: Context) -> Tri:
+    if facts.pregnant is not None:
+        return facts.pregnant
+    # Older clients only send pregnant_or_postpartum. False is a clear "no"; True is ambiguous.
     return False if facts.pregnant_or_postpartum is False else None
 
 
@@ -101,20 +109,56 @@ def _works_30(facts: Facts, _: Context) -> Tri:
     )
 
 
+def _student_child(facts: Facts) -> Tri:
+    """Child-based student exemptions need a child under 12. We only know "under 14"."""
+    if facts.parent_of_child_under_14 is False or facts.parent_of_child_under_18 is False:
+        return False
+    return None
+
+
 def _student_rule_ok(facts: Facts, _: Context) -> Tri:
-    """True = the student rule doesn't block SNAP. False is never returned (see NOTES)."""
+    """True = the student rule doesn't block SNAP; False = it does (see NOTES)."""
     if facts.age is not None and not (18 <= facts.age <= 49):
         return True
-    # 7 CFR 273.5(b) exemptions we can see: unfit for work, or paid work 20 hrs/week.
-    if any_true(facts.medically_frail, facts.has_disability) is True:
+    if facts.higher_education_student is False:
         return True
-    if (facts.monthly_work_hours or 0) >= WORK_HOURS_PER_MONTH:
+    if facts.higher_education_student is None and school_half_time_or_more(facts) is False:
         return True
-    in_school = school_half_time_or_more(facts)
-    if in_school is False:
+    # 7 CFR 273.5(b) exemptions we can see.
+    hours = facts.monthly_work_hours
+    exemption = any_true(
+        facts.work_study,  # 273.5(b)(6)(ii)
+        None if hours is None else hours >= WORK_HOURS_PER_MONTH,  # 273.5(b)(6)(i)
+        facts.medically_frail,  # 273.5(b)(2)
+        facts.has_disability,
+        _student_child(facts),  # 273.5(b)(5), (7), (8)
+    )
+    if exemption is True:
         return True
-    # Half-time+ student 18-49 (or unknown): work-study, child under 6, TANF can't be seen.
+    if exemption is False and facts.higher_education_student is True and facts.age is not None:
+        return False
     return None
+
+
+def _student_yes(f: Facts) -> str:
+    if f.age is not None and not (18 <= f.age <= 49):
+        return "The SNAP college student rule is only for ages 18 to 49, so it does not apply."
+    if f.higher_education_student is False or (
+        f.higher_education_student is None and school_half_time_or_more(f) is False
+    ):
+        return (
+            "You are not a college student at least half-time, so the SNAP college student "
+            "rule does not apply."
+        )
+    if f.work_study is True:
+        return (
+            "You have a Work-Study job. That is a student exemption, so the SNAP college "
+            "student rule does not stop you from getting SNAP."
+        )
+    return (
+        "You meet a student exemption, so the SNAP college student rule does not stop you "
+        "from getting SNAP."
+    )
 
 
 def _hours_text(f: Facts) -> str:
@@ -182,14 +226,13 @@ RULES: list[Rule] = [
         kind=Kind.exemption,
         title="Pregnant",
         citation_url=USC_2015,
-        facts=("pregnant_or_postpartum",),
+        facts=("pregnant",),
         predicate=_pregnant,
         yes="You are pregnant, so you do not have to meet the SNAP work rule.",
         no="You are not pregnant, so this exemption does not fit.",
         unknown="Are you pregnant right now? Pregnancy exempts you from the SNAP work rule. "
         "Having had a baby recently does not count for SNAP.",
         evidence_needed=("Note from your doctor or clinic confirming pregnancy",),
-        ask=("pregnant_or_postpartum",),
     ),
     Rule(
         rule_id="SNAP-EX-TRIBAL",
@@ -309,18 +352,23 @@ RULES: list[Rule] = [
         kind=Kind.gate,
         title="College student rule (ages 18 to 49, half-time or more)",
         citation_url=CFR_273_5,
+        # Also reads enrolled_in_school / school_enrollment_level / parent_of_child_under_18 as
+        # fallbacks; only these are asked about.
         facts=(
             "age",
-            "enrolled_in_school",
-            "school_enrollment_level",
+            "higher_education_student",
+            "work_study",
             "monthly_work_hours",
             "medically_frail",
             "has_disability",
             "parent_of_child_under_14",
         ),
         predicate=_student_rule_ok,
-        yes="The SNAP college student rule does not stop you from getting SNAP.",
-        no="College students 18 to 49 need a student exemption to get SNAP.",
+        yes=_student_yes,
+        no="You are a college student age 18 to 49, going at least half-time, and we did not "
+        "find a student exemption (Work-Study, paid work 20 hours a week, a disability, or "
+        "caring for a young child). College students need one to get SNAP. If you get TANF "
+        "or were placed in a job-training program, tell your County Assistance Office.",
         unknown="College students 18 to 49 who go half-time or more can only get SNAP if "
         "they meet a student exemption. Common ones: Federal Work-Study, working 20 hours a "
         "week, caring for a child under 6, a disability, or getting TANF. If your campus job "

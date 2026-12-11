@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
+from app.demo.personas import PERSONAS
 from app.main import app
 from app.rules import medicaid, snap
 from app.rules.engine import RULES, RULES_VERSION, evaluate
@@ -81,6 +82,7 @@ def test_priya_student_compliant_via_school_and_snap_flagged():
         programs=[MA, SNAP],
         enrolled_in_school=True,
         school_enrollment_level="half_time",
+        higher_education_student=True,
         monthly_work_hours=10,
     )
     out = evaluate(facts)
@@ -96,7 +98,57 @@ def test_priya_student_compliant_via_school_and_snap_flagged():
     assert sn.status == Status.needs_info
     assert hit(sn, "SNAP-EX-STUDENT").met is True  # half-time school covers the ABAWD rule
     # Only student-exemption facts are asked, not every ABAWD exemption.
-    assert sn.missing_facts == ["medically_frail", "has_disability", "parent_of_child_under_14"]
+    assert sn.missing_facts == [
+        "work_study",
+        "medically_frail",
+        "has_disability",
+        "parent_of_child_under_14",
+    ]
+
+
+def test_priya_persona_work_study_decides_snap():
+    priya = next(p for p in PERSONAS if p.id == "priya").facts
+    assert priya.higher_education_student is True and priya.work_study is None
+    sn = result(priya, SNAP)
+    assert sn.status == Status.needs_info
+    assert sn.missing_facts == ["work_study"]
+    assert result(priya, MA).status == Status.compliant
+
+    yes = result(priya.model_copy(update={"work_study": True}), SNAP)
+    assert yes.status == Status.exempt
+    assert yes.missing_facts == []
+    assert hit(yes, "SNAP-STUDENT-ELIG").met is True
+    assert "Work-Study" in hit(yes, "SNAP-STUDENT-ELIG").explanation
+
+    no = result(priya.model_copy(update={"work_study": False}), SNAP)
+    assert no.status == Status.at_risk
+    assert hit(no, "SNAP-STUDENT-ELIG").met is False
+    assert "TANF" in hit(no, "SNAP-STUDENT-ELIG").explanation
+
+
+def test_snap_student_rule_unknown_college_asks_higher_education():
+    facts = Facts(
+        age=22,
+        programs=[SNAP],
+        **NO_SNAP_EXEMPTIONS,
+        **(NOTHING | {"enrolled_in_school": True}),
+        school_enrollment_level="half_time",
+        work_study=False,
+    )
+    res = result(facts, SNAP)
+    assert hit(res, "SNAP-STUDENT-ELIG").met is None  # never "no" without confirmed college
+    assert res.missing_facts == ["higher_education_student"]
+    not_college = result(facts.model_copy(update={"higher_education_student": False}), SNAP)
+    assert hit(not_college, "SNAP-STUDENT-ELIG").met is True
+    assert not_college.status == Status.exempt  # half-time school still meets the ABAWD rule
+
+
+def test_higher_education_student_counts_as_half_time_school():
+    facts = Facts(age=30, **NO_MA_EXEMPTIONS, **NOTHING)
+    facts = facts.model_copy(update={"enrolled_in_school": None, "higher_education_student": True})
+    res = result(facts)
+    assert hit(res, "MA-CE-SCHOOL").met is True
+    assert res.status == Status.compliant
 
 
 # ---------- status logic edge cases ----------
@@ -229,7 +281,17 @@ def test_veteran_needs_total_rating():
     res = result(Facts(age=30, **(base | {"has_disability": None}), **NOTHING))
     assert hit(res, "MA-EX-VETERAN").met is None
     assert res.status == Status.needs_info
-    assert "has_disability" in res.missing_facts
+    assert "va_total_disability" in res.missing_facts
+
+
+# has_disability stays unknown, so "no rating" still leaves MA-EX-FRAIL open.
+@pytest.mark.parametrize("rating,expected", [(True, Status.exempt), (False, Status.needs_info)])
+def test_va_total_disability_decides_veteran(rating, expected):
+    flags = NO_MA_EXEMPTIONS | {"veteran": True, "has_disability": None}
+    res = result(Facts(age=30, **flags, **NOTHING, va_total_disability=rating))
+    assert hit(res, "MA-EX-VETERAN").met is rating
+    assert res.status == expected
+    assert "va_total_disability" not in res.missing_facts
 
 
 def test_homeless_is_not_a_medicaid_or_snap_exemption():
@@ -276,7 +338,30 @@ def test_snap_postpartum_flag_is_ambiguous():
     )
     res = result(facts, SNAP)
     assert res.status == Status.needs_info
-    assert res.missing_facts == ["pregnant_or_postpartum"]
+    assert res.missing_facts == ["pregnant"]
+
+
+@pytest.mark.parametrize("pregnant,expected", [(True, Status.exempt), (False, Status.at_risk)])
+def test_snap_pregnant_field_decides(pregnant, expected):
+    flags = NO_SNAP_EXEMPTIONS | {"pregnant_or_postpartum": True}
+    facts = Facts(age=30, programs=[SNAP], **flags, **NOTHING, pregnant=pregnant)
+    res = result(facts, SNAP)
+    assert hit(res, "SNAP-EX-PREGNANT").met is pregnant
+    assert res.status == expected
+
+
+def test_medicaid_pregnant_field_exempts():
+    flags = NO_MA_EXEMPTIONS | {"pregnant_or_postpartum": None}
+    res = result(Facts(age=30, **flags, **NOTHING, pregnant=True))
+    assert hit(res, "MA-EX-PREGNANT").met is True
+    assert res.status == Status.exempt
+
+
+def test_all_unknown_names_new_fields():
+    res = result(Facts(programs=[MA, SNAP]), SNAP)
+    for field in ("pregnant", "work_study", "higher_education_student"):
+        assert field in res.missing_facts
+    assert "va_total_disability" in result(Facts(programs=[MA, SNAP]), MA).missing_facts
 
 
 def test_snap_earnings_exemption():
