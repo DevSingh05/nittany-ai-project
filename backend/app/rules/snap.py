@@ -10,6 +10,7 @@ higher education can't get SNAP unless they meet a student exemption.
 
 from app.rules.base import (
     FEDERAL_MIN_WAGE,
+    PACK,
     WORK_HOURS_PER_MONTH,
     Context,
     Kind,
@@ -29,13 +30,18 @@ P = Program.snap
 # 7 U.S.C. 2015(d)(2)(D) / 7 CFR 273.7(b)(1)(vii): working 30 hrs/week, or earning 30 x
 # federal minimum wage per week ($217.50, the figure PA DHS quotes), exempts from work
 # rules. Converted to monthly with FNS's 4.3 weeks/month factor (7 CFR 273.10(c)(2)).
-WEEKS_PER_MONTH = 4.3
-EXEMPT_WEEKLY_EARNINGS = 30 * FEDERAL_MIN_WAGE
+WEEKS_PER_MONTH = PACK.shared_value("weeks_per_month")
+EXEMPT_WEEKLY_HOURS = PACK.param("snap", "exempt_weekly_work_hours")
+EXEMPT_WEEKLY_EARNINGS = EXEMPT_WEEKLY_HOURS * FEDERAL_MIN_WAGE
 EXEMPT_MONTHLY_EARNINGS = round(EXEMPT_WEEKLY_EARNINGS * WEEKS_PER_MONTH, 2)  # 935.25
-EXEMPT_MONTHLY_HOURS = 30 * WEEKS_PER_MONTH  # 129
+EXEMPT_MONTHLY_HOURS = EXEMPT_WEEKLY_HOURS * WEEKS_PER_MONTH  # 129
 
 # 7 CFR 273.2(h)(1)(i)(C): at least 10 days from the agency's request to give verification.
-NOTICE_RESPONSE_DAYS = 10
+NOTICE_RESPONSE_DAYS = PACK.notice_days("snap")
+AGE_MIN = PACK.param("snap", "age_min")
+AGE_MAX = PACK.param("snap", "age_max")
+STUDENT_AGE_MIN = PACK.param("snap", "student_age_min")
+STUDENT_AGE_MAX = PACK.param("snap", "student_age_max")
 
 # ---------- sources ----------
 USC_2015 = "https://www.law.cornell.edu/uscode/text/7/2015"
@@ -61,10 +67,10 @@ def cfr_273_5(par: str) -> str:
 
 
 # PA DHS: a meal plan of 10 or fewer meals a week (averaged over the term) does not block SNAP.
-MAX_MEAL_PLAN_MEALS_PER_WEEK = 10
+MAX_MEAL_PLAN_MEALS_PER_WEEK = PACK.param("snap", "max_meal_plan_meals_per_week")
 # 55 Pa. Code 275.3(b)(4) and 7 CFR 273.15(g): 90 days from the CAO's action to ask for a
 # SNAP fair hearing.
-SNAP_FAIR_HEARING_DAYS = 90
+SNAP_FAIR_HEARING_DAYS = PACK.notice_days("snap", "fair_hearing_days")
 
 NOTES = """\
 Uncertainties and choices (SNAP):
@@ -121,7 +127,7 @@ def _flag(name: str):
 
 
 def _age_out_of_range(facts: Facts, _: Context) -> Tri:
-    return None if facts.age is None else not (18 <= facts.age <= 64)
+    return None if facts.age is None else not (AGE_MIN <= facts.age <= AGE_MAX)
 
 
 def _child_under_14(facts: Facts, _: Context) -> Tri:
@@ -155,7 +161,7 @@ def is_student(f: Facts) -> Tri:
 
 def student_rule_applies(f: Facts) -> Tri:
     """True if the 7 CFR 273.5 student rule covers this person (student, ages 18-49)."""
-    if f.age is not None and not (18 <= f.age <= 49):
+    if f.age is not None and not (STUDENT_AGE_MIN <= f.age <= STUDENT_AGE_MAX):
         return False
     student = is_student(f)
     if student is False:
@@ -177,7 +183,7 @@ def _kid(f: Facts, name: str) -> Tri:
 
 
 def _stu_age(f: Facts, _: Context) -> Tri:
-    return None if f.age is None else (f.age < 18 or f.age >= 50)
+    return None if f.age is None else (f.age < STUDENT_AGE_MIN or f.age > STUDENT_AGE_MAX)
 
 
 def _stu_work20(f: Facts, _: Context) -> Tri:
@@ -253,7 +259,7 @@ def _meal_plan_ok(f: Facts, _: Context) -> Tri:
 
 
 def _student_yes(f: Facts) -> str:
-    if f.age is not None and not (18 <= f.age <= 49):
+    if f.age is not None and not (STUDENT_AGE_MIN <= f.age <= STUDENT_AGE_MAX):
         return "The SNAP college student rule is only for ages 18 to 49, so it does not apply."
     if student_rule_applies(f) is False:
         return (
