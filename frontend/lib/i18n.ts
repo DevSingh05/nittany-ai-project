@@ -265,7 +265,7 @@ const en = {
   insightsTitle: "Why this matters in Pennsylvania",
   insightsHeadline:
     "About {n} PA college students (±{moe}) look SNAP-eligible under student rules but live in households not getting SNAP.",
-  insightsShareLabel: "of likely-eligible students live in a household not getting SNAP",
+  insightsShareLabel: "of likely-eligible students get no SNAP",
   insightsSharePts: "±{n} pts",
   insightsMapAlt:
     "Map of Pennsylvania shaded by region, showing the share of likely SNAP-eligible college students in households not getting SNAP. Allegheny County and Central PA are darkest, at 80% or more. Southeast suburbs and South Central are 75 to 80%. Northeast & Lehigh Valley and Northwest are 70 to 75%. Philadelphia and Southwest are the lightest, at 65 to 70%. The same numbers are in the chart above the map.",
@@ -645,7 +645,7 @@ const es: Record<MessageKey, string> = {
   insightsTitle: "Por qué esto importa en Pensilvania",
   insightsHeadline:
     "Unos {n} estudiantes universitarios de PA (±{moe}) parecen calificar para SNAP según las reglas para estudiantes, pero viven en hogares que no reciben SNAP.",
-  insightsShareLabel: "de los estudiantes que probablemente califican viven en un hogar sin SNAP",
+  insightsShareLabel: "de estudiantes que califican no reciben SNAP",
   insightsSharePts: "±{n} puntos",
   insightsMapAlt:
     "Mapa de Pensilvania sombreado por región. Muestra qué parte de los estudiantes universitarios que probablemente califican para SNAP viven en hogares sin SNAP. El condado de Allegheny y el centro de PA son los más oscuros, con 80% o más. Los suburbios del sureste y el centro-sur están entre 75 y 80%. El noreste y Lehigh Valley y el noroeste están entre 70 y 75%. Filadelfia y el suroeste son los más claros, entre 65 y 70%. Los mismos números están en la gráfica que aparece arriba del mapa.",

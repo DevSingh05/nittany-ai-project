@@ -77,12 +77,13 @@ function ShareStat({ est, lang, compact = false }: { est: GapEstimate; lang: Lan
       }`}
     >
       <span className={`font-display font-semibold text-brand-dark tabular-nums ${compact ? "text-4xl" : "text-5xl"}`}>
-        ≈{pct(est.pct_not_snap)}%
+        <span className="mr-2 font-normal opacity-70">≈</span>
+        {pct(est.pct_not_snap)}%
       </span>
       <span className="text-sm font-semibold text-brand-dark">
         {t(lang, "insightsSharePts", { n: pct(est.pct_not_snap_moe90) })}
       </span>
-      <span className="max-w-40 text-sm font-medium text-ink">{t(lang, "insightsShareLabel")}</span>
+      <span className="whitespace-nowrap text-sm font-medium text-ink">{t(lang, "insightsShareLabel")}</span>
     </p>
   );
 }
