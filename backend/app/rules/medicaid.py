@@ -367,8 +367,9 @@ RULES: list[Rule] = [
         citation_url=CFR_552,
         facts=("enrolled_in_school", "school_enrollment_level"),
         predicate=lambda f, _: school_half_time_or_more(f),
-        yes="You go to school at least half-time. That alone meets the work rule. You still "
-        "have to send in proof of enrollment.",
+        yes="You go to school at least half-time. That alone meets the work rule. Tell DHS when "
+        "it asks. In 2027 you can state this yourself. Keep your enrollment letter, because "
+        "documents are required from 2028.",
         no="You are not in school at least half-time, so school alone does not meet the work rule.",
         unknown="Are you in school? If you go at least half-time, that meets the work rule.",
         evidence_needed=("Enrollment verification letter from your school's registrar",),
