@@ -1,7 +1,10 @@
+import type { ExplainResponse, WhatIfResponse } from "./explain-types";
+import { mockExplain, mockWhatIf } from "./mock-explain";
 import { mockEvaluate, mockExtract, mockInsights, mockInterview, mockPacket, mockPersonas } from "./mock";
 import type {
   EvaluateRequest,
   EvaluateResponse,
+  Facts,
   ExtractedDocument,
   InsightsResponse,
   InterviewRequest,
@@ -87,6 +90,16 @@ export function interview(req: InterviewRequest) {
 
 export function evaluate(req: EvaluateRequest) {
   return call<EvaluateResponse>("/api/evaluate", post(req), json, () => mockEvaluate(req));
+}
+
+/** Decision trace for the same facts as evaluate(). Falls back to the offline mock when the API is unreachable. */
+export function explain(facts: Facts) {
+  return call<ExplainResponse>("/api/explain", post({ facts }), json, () => mockExplain(facts));
+}
+
+/** Re-run the rules with changed facts. Falls back to the offline mock when the API is unreachable. */
+export function whatIf(facts: Facts, changes: Record<string, unknown>) {
+  return call<WhatIfResponse>("/api/whatif", post({ facts, changes }), json, () => mockWhatIf(facts, changes));
 }
 
 export function buildPacket(req: PacketRequest) {

@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from ..demo.personas import list_personas
@@ -10,6 +10,14 @@ from ..extract import extract_document
 from ..interview import run_interview
 from ..packet import build_packet
 from ..rules.engine import evaluate as evaluate_facts
+from ..rules.explain import (
+    ExplainRequest,
+    ExplainResponse,
+    WhatIfRequest,
+    WhatIfResponse,
+    explain,
+    what_if,
+)
 from ..schemas import (
     EvaluateRequest,
     EvaluateResponse,
@@ -27,6 +35,21 @@ router = APIRouter(prefix="/api", tags=["coverage"])
 def evaluate(req: EvaluateRequest) -> EvaluateResponse:
     """Deterministic rules engine (app/rules/). No LLM."""
     return evaluate_facts(req.facts)
+
+
+@router.post("/explain", response_model=ExplainResponse)
+def explain_route(req: ExplainRequest) -> ExplainResponse:
+    """Decision trace for the same facts as /evaluate (app/rules/explain.py). No model calls."""
+    return explain(req.facts)
+
+
+@router.post("/whatif", response_model=WhatIfResponse)
+def whatif_route(req: WhatIfRequest) -> WhatIfResponse:
+    """Re-run the deterministic engine with changed facts. No model calls."""
+    try:
+        return what_if(req.facts, req.changes)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/documents/extract", response_model=ExtractedDocument)
