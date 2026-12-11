@@ -92,14 +92,8 @@ export function NextSteps({ lang, facts, results, documents, name }: Props) {
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   return (
-    <section aria-labelledby="next-steps-heading" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 id="next-steps-heading" className="font-display text-2xl font-semibold text-ink">
-          {r2t(lang, "title")}
-        </h2>
-        <p className="max-w-2xl text-muted">{r2t(lang, "intro")}</p>
-        <p className="max-w-2xl text-sm text-muted">{r2t(lang, "privacy")}</p>
-      </div>
+    <section className="flex flex-col gap-4">
+      <p className="max-w-2xl text-sm text-muted">{r2t(lang, "privacy")}</p>
       <ul className="flex flex-col gap-4">
         <li>
           <DraftCard

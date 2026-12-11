@@ -61,9 +61,9 @@ export function StethoscopeDoodle({ className }: { className?: string }) {
 }
 
 /** A hand-drawn circle with a check mark, like a stamp of approval. */
-export function StampDoodle({ className }: { className?: string }) {
+export function StampDoodle({ className, float = true }: { className?: string; float?: boolean }) {
   return (
-    <Doodle className={className}>
+    <Doodle className={className} float={float}>
       <D d="M48 12 C70 11 85 27 84 48 C83 70 66 85 46 84 C26 83 11 67 12 47 C13 28 28 13 48 12" />
       <D d="M30 49 L43 62 L67 33" delay={500} />
       <D d="M20 20 C16 24 14 28 13 33" delay={900} />

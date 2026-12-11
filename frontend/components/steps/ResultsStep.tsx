@@ -13,7 +13,6 @@ import {
   FlaskConical,
   Info,
   ListChecks,
-  MessageCircle,
   MessageSquareQuote,
   RefreshCw,
   Scale,
@@ -25,8 +24,8 @@ import { useId, useState } from "react";
 import { ENFORCEMENT_DATE } from "@/lib/figures";
 import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
 import type { EvaluateResponse, ExtractedDocument, Facts, Lang, ProgramResult, RuleHit, Status } from "@/lib/types";
-import { OverTime, ScriptCard, useScript } from "@/components/results/ActOnIt";
-import { NextSteps } from "@/components/results/NextSteps";
+import { CalendarLink, OverTime, ScriptCard, useScript } from "@/components/results/ActOnIt";
+import { InsightsCard } from "@/components/landing/InsightsPanel";
 import { WhyPanel } from "@/components/results/WhyPanel";
 import { CalendarDoodle, QuestionDoodle, StampDoodle } from "@/components/shared/Doodles";
 import { FactsPanel } from "@/components/shared/FactsPanel";
@@ -60,7 +59,6 @@ export function ResultsStep({
   onRetry,
   onMoreQuestions,
   packet,
-  documents = [],
 }: {
   documents?: ExtractedDocument[];
   lang: Lang;
@@ -106,7 +104,6 @@ export function ResultsStep({
           lang={lang}
           facts={facts}
           result={result}
-          documents={documents}
           packet={packet}
           onMoreQuestions={onMoreQuestions}
         />
@@ -119,19 +116,16 @@ function ResultBody({
   lang,
   facts,
   result,
-  documents,
   packet,
   onMoreQuestions,
 }: {
   lang: Lang;
   facts: Facts;
   result: EvaluateResponse;
-  documents: ExtractedDocument[];
   packet: Packet;
   onMoreQuestions: (missingFacts: string[]) => void;
 }) {
   const script = useScript(lang, facts, result.results);
-  const missing = Array.from(new Set(result.results.flatMap((r) => r.missing_facts)));
   const proof = Array.from(
     new Set(result.results.flatMap((r) => r.hits.filter((h) => h.met).flatMap((h) => h.evidence_needed))),
   );
@@ -142,7 +136,8 @@ function ResultBody({
   const soonest = result.results
     .filter((r): r is ProgramResult & { deadline: string } => Boolean(r.deadline))
     .sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
-  const answerFirst = missing.length > 0;
+  const [calendarDone, setCalendarDone] = useState(false);
+  const studentPath = facts.higher_education_student === true && (facts.programs ?? []).includes("snap");
   const showScript = Boolean(script && script.scripts.length > 0);
 
   return (
@@ -158,24 +153,26 @@ function ResultBody({
             ))}
           </ul>
           {soonest && <DateLine iso={soonest.deadline} program={programLabels[lang][soonest.program]} lang={lang} />}
-          <div className="flex flex-col gap-3">
-            {answerFirst ? (
-              <Button onClick={() => onMoreQuestions(missing)} className="self-start">
-                <MessageCircle aria-hidden className="size-5" />
-                {missing.length === 1 ? t(lang, "ctaAnswerOne") : t(lang, "ctaAnswer", { n: missing.length })}
-              </Button>
-            ) : (
-              <Button
-                onClick={packet.onDownload}
-                disabled={packet.state === "building"}
-                aria-busy={packet.state === "building"}
-                className="self-start"
-              >
-                {packet.state === "building" ? <Spinner /> : <Download aria-hidden className="size-5" />}
-                {packet.state === "building" ? t(lang, "packetBuilding") : t(lang, "packetDownload")}
-              </Button>
-            )}
+          <div className="flex flex-col gap-2">
+            <Button
+              onClick={packet.onDownload}
+              disabled={packet.state === "building"}
+              aria-busy={packet.state === "building"}
+              className="self-start"
+            >
+              {packet.state === "building" ? <Spinner /> : <Download aria-hidden className="size-5" />}
+              {packet.state === "building" ? t(lang, "packetBuilding") : t(lang, "packetDownload")}
+            </Button>
+            <CalendarLink results={result.results} lang={lang} onDone={() => setCalendarDone(true)} />
             <PacketStatus lang={lang} state={packet.state} />
+            <div aria-live="polite">
+              {calendarDone && (
+                <p className="flex items-center gap-2 text-sm font-medium text-ok">
+                  <CircleCheck aria-hidden className="size-5" />
+                  {t(lang, "calendarDone")}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -189,9 +186,11 @@ function ResultBody({
         </span>
       </p>
 
+      {studentPath && <InsightsCard lang={lang} />}
+
       <div className="border-y border-line">
         <Disclosure title={t(lang, "discWhy")} icon={ListChecks}>
-          <WhyList results={result.results} lang={lang} />
+          <WhyList results={result.results} lang={lang} onAnswer={onMoreQuestions} />
         </Disclosure>
 
         {showScript && script && (
@@ -229,27 +228,14 @@ function ResultBody({
               className="min-h-12 max-w-md rounded-lg border border-line-strong bg-surface px-4 text-base text-ink focus:border-brand"
             />
           </div>
-          {answerFirst && (
-            <Button
-              variant="secondary"
-              onClick={packet.onDownload}
-              disabled={packet.state === "building"}
-              aria-busy={packet.state === "building"}
-              className="self-start"
-            >
-              {packet.state === "building" ? <Spinner /> : <Download aria-hidden className="size-5" />}
-              {packet.state === "building" ? t(lang, "packetBuilding") : t(lang, "packetDownload")}
-            </Button>
-          )}
-          <NextSteps lang={lang} facts={facts} results={result.results} documents={documents} name={packet.name} />
         </Disclosure>
 
         <Disclosure title={t(lang, "discTime")} icon={CalendarDays}>
-          <OverTime lang={lang} result={result} />
-          <p className="flex items-start gap-2 text-sm text-ink">
+          <p className="flex items-start gap-2 text-ink">
             <CalendarClock aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
             {t(lang, "overTimeEnforce", { date: formatDate(ENFORCEMENT_DATE, lang) })}
           </p>
+          <OverTime lang={lang} result={result} />
         </Disclosure>
 
         <Disclosure title={t(lang, "discFacts")} icon={ListChecks}>
@@ -358,26 +344,52 @@ function PacketStatus({ lang, state }: { lang: Lang; state: Packet["state"] }) {
   );
 }
 
-// Rules that decided come first, then open questions, then rules that do not apply.
-const HIT_ORDER = (h: RuleHit) => (h.met === true ? 0 : h.met === null ? 1 : 2);
-
-/** Per program: the rules that decided, then what is holding it up, then the rest. Three visible, the rest on request. */
-function WhyList({ results, lang }: { results: ProgramResult[]; lang: Lang }) {
+// Rules that decided come first, then rules that do not apply.
+function WhyList({
+  results,
+  lang,
+  onAnswer,
+}: {
+  results: ProgramResult[];
+  lang: Lang;
+  onAnswer: (missingFacts: string[]) => void;
+}) {
   return (
     <div className="flex flex-col gap-6">
       {results.map((r) => {
         const unsettled = r.status === "at_risk" || r.status === "needs_info";
         const blocking = (h: RuleHit) => unsettled && h.met !== true && h.rule_id.includes("-CE-");
-        const ordered = [...r.hits].sort((a, b) => {
-          const ka = a.met === true ? 0 : blocking(a) ? 1 : 2 + HIT_ORDER(a);
-          const kb = b.met === true ? 0 : blocking(b) ? 1 : 2 + HIT_ORDER(b);
-          return ka - kb;
-        });
+        const open = r.hits.filter((h) => h.met === null);
+        const rest = r.hits
+          .filter((h) => h.met !== null)
+          .sort((a, b) => (a.met === true ? 0 : 1) - (b.met === true ? 0 : 1));
         return (
-          <div key={r.program} className="flex flex-col gap-2">
+          <div key={r.program} className="flex flex-col gap-4">
             <h3 className="font-display text-xl text-ink">{programLabels[lang][r.program] ?? r.program}</h3>
+            {open.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <h4 className="text-sm font-semibold text-ink">{t(lang, "whyNeedsFact")}</h4>
+                <ShowMore
+                  items={open}
+                  moreLabel={t(lang, "showMore", { n: "{n}" })}
+                  lessLabel={t(lang, "showLess")}
+                  render={(h) => (
+                    <li key={h.rule_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-ink">{h.title}</span>
+                        <span className="text-xs font-semibold text-amber-800">{t(lang, "ruleUnknown")}</span>
+                      </span>
+                      <Button variant="secondary" size="sm" onClick={() => onAnswer(r.missing_facts)}>
+                        {t(lang, "answerBtn")}
+                        <span className="sr-only">: {h.title}</span>
+                      </Button>
+                    </li>
+                  )}
+                />
+              </div>
+            )}
             <ShowMore
-              items={ordered}
+              items={rest}
               moreLabel={t(lang, "showMore", { n: "{n}" })}
               lessLabel={t(lang, "showLess")}
               render={(h) => (
@@ -425,6 +437,10 @@ function RuleRow({ hit, lang, emphasis = false }: { hit: RuleHit; lang: Lang; em
             </ul>
           </div>
         )}
+        <details className="text-xs text-muted">
+          <summary className="min-h-6 cursor-pointer">{t(lang, "detailsLabel")}</summary>
+          <p className="pt-1 font-mono">{hit.rule_id}</p>
+        </details>
         {hit.citation_url && (
           <a
             href={hit.citation_url}

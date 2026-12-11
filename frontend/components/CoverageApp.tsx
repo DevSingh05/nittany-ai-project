@@ -12,7 +12,7 @@ import { InterviewStep } from "@/components/steps/InterviewStep";
 import { Landing } from "@/components/landing/Landing";
 import { ResultsStep } from "@/components/steps/ResultsStep";
 import { UploadStep, type DocItem } from "@/components/steps/UploadStep";
-import { PolicyPackPanel, UnverifiedNotice } from "@/components/shared/PolicyPackPanel";
+import { UnverifiedNotice } from "@/components/shared/PolicyPackPanel";
 
 export type Step = "landing" | "upload" | "interview" | "results";
 const FLOW: { step: Exclude<Step, "landing">; label: MessageKey }[] = [
@@ -83,14 +83,6 @@ export function CoverageApp({
   useEffect(() => {
     if (initialLang !== "en") setLang(initialLang);
   }, [initialLang, setLang]);
-
-  // Deep links from the footer (#policy-pack, #sources) land on the panel. Scroll once the app is on screen.
-  useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (id === "how" || id === "policy-pack" || id === "sources") {
-      requestAnimationFrame(() => document.getElementById(id === "sources" ? "policy-pack" : id)?.scrollIntoView());
-    }
-  }, []);
 
   // Intake mode (/intake) listens for the step so it can clear the screen after the results.
   useEffect(() => {
@@ -562,8 +554,6 @@ export function CoverageApp({
           />
         )}
       </main>
-
-      <PolicyPackPanel lang={lang} />
 
       <div aria-live="polite" role="status" className="sr-only">
         {announce}
