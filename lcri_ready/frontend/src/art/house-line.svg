@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true" fill="none">
+<title>House with service line</title>
+<desc>A small house with a service line running underground to the water main. The service line is the accent colour.</desc>
+<style>
+.l{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:var(--n) 9999;stroke-dashoffset:var(--n);animation:lcri-draw var(--t,1.1s) cubic-bezier(.45,0,.2,1) forwards;animation-delay:calc(var(--d,0)*1s)}
+.a{stroke:var(--art-accent,#c2570c)}
+@keyframes lcri-draw{99%{stroke-dasharray:var(--n) 9999;stroke-dashoffset:0}100%{stroke-dasharray:none;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.l,.loop{animation:none!important;stroke-dasharray:none;stroke-dashoffset:0}}
+</style>
+<path class="l" style="--n:287px;--d:0" d="M19.9 120.1Q100 119.9 180 119.7"/>
+<path class="l" style="--n:372px;--d:0.2;--t:1.4s" d="M51.8 119.7Q51.1 97 52.2 74.2Q75.5 56.1 100.3 39.8Q123.6 57.6 147.8 74.3Q146.5 97 147.9 119.7"/>
+<path class="l" style="--n:271px;--d:0.6;--t:1.2s" d="M40.2 80Q70.3 57.3 99.8 34Q129.1 57.9 159.9 79.8"/>
+<path class="l" style="--n:148px;--d:1.0;--t:.8s" d="M88 119.9Q87.3 105.8 88 91.7Q100.1 91.7 112.1 92.1Q112.5 106.1 112.3 120.2"/>
+<path class="l" style="--n:112px;--d:1.2;--t:.6s" d="M61.9 84.1Q69.9 84 78 84Q77.9 91 77.9 98.1Q70 98.2 62.1 98Q62 91.1 61.9 84.1"/>
+<path class="l" style="--n:113px;--d:1.3;--t:.6s" d="M122.2 84Q130.2 84.2 138.2 83.8Q138.2 90.9 138 98Q129.9 98.2 121.8 97.9Q121.9 90.9 122.2 84"/>
+<path class="l" style="--n:90px;--d:1.4;--t:.6s" d="M127.9 49.9Q128 42.9 128.3 35.9Q134.1 35.8 139.8 36.1Q140.2 47.1 139.9 58.2"/>
+<path class="l" style="--n:287px;--d:1.5" d="M20 169.9Q100 171.2 180 170.3"/>
+<path class="l" style="--n:288px;--d:1.6" d="M19.9 180Q100.1 180.4 180.2 179.8"/>
+<path class="l a" style="--n:94px;--d:1.9;--t:.9s" d="M123.6 120.2Q123.7 149.9 123.9 170.2"/>
+<path class="l a" style="--n:77px;--d:2.2;--t:.5s" d="M117.9 128Q123.9 128 129.9 128.1Q130.1 132.1 129.9 136.1Q123.9 136.2 118 136Q117.9 132 117.9 128"/>
+</svg>

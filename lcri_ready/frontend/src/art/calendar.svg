@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true" fill="none">
+<title>Calendar with a deadline circled</title>
+<desc>A wall calendar with a grid of days and one date circled in the accent colour to mark a deadline.</desc>
+<style>
+.l{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:var(--n) 9999;stroke-dashoffset:var(--n);animation:lcri-draw var(--t,1.1s) cubic-bezier(.45,0,.2,1) forwards;animation-delay:calc(var(--d,0)*1s)}
+.a{stroke:var(--art-accent,#c2570c)}
+@keyframes lcri-draw{99%{stroke-dasharray:var(--n) 9999;stroke-dashoffset:0}100%{stroke-dasharray:none;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.l,.loop{animation:none!important;stroke-dasharray:none;stroke-dashoffset:0}}
+</style>
+<path class="l" style="--n:947px;--d:0;--t:1.4s" d="M29.8 44.1Q100 44 170.2 43.9Q170.6 108.1 170.3 172.3Q100.1 172.5 30 171.7Q31.4 107.9 29.8 44.1"/>
+<path class="l" style="--n:252px;--d:0.8;--t:.7s" d="M30 72.3Q100 72.5 170 72.2"/>
+<path class="l" style="--n:39px;--d:1.0;--t:.3s" d="M66 33.9Q66 42.9 66 52"/>
+<path class="l" style="--n:38px;--d:1.05;--t:.3s" d="M134 34.1Q134.1 43 134 51.9"/>
+<path class="l" style="--n:21px;--d:1.2;--t:.25s" d="M47.9 92Q52 92 56.1 92"/>
+<path class="l" style="--n:21px;--d:1.25;--t:.25s" d="M74 91.9Q78.1 92 82.1 92"/>
+<path class="l" style="--n:21px;--d:1.3;--t:.25s" d="M99.9 92Q104 91.9 108 91.9"/>
+<path class="l" style="--n:21px;--d:1.35;--t:.25s" d="M125.9 92.1Q129.9 92.1 133.9 91.9"/>
+<path class="l" style="--n:21px;--d:1.4;--t:.25s" d="M152 92Q156 92.1 160.1 92"/>
+<path class="l" style="--n:21px;--d:1.45;--t:.25s" d="M48 116Q52 116.1 56 116.1"/>
+<path class="l" style="--n:21px;--d:1.5;--t:.25s" d="M74 116Q78.1 116 82.1 116.1"/>
+<path class="l" style="--n:21px;--d:1.55;--t:.25s" d="M100.1 115.9Q104 116.1 108 116.1"/>
+<path class="l" style="--n:21px;--d:1.6;--t:.25s" d="M152 116.1Q156 116.1 159.9 116"/>
+<path class="l" style="--n:21px;--d:1.65;--t:.25s" d="M48 140Q51.9 140 55.9 140"/>
+<path class="l" style="--n:21px;--d:1.7;--t:.25s" d="M73.9 139.9Q77.9 139.9 81.9 139.9"/>
+<path class="l" style="--n:21px;--d:1.75;--t:.25s" d="M99.9 140.1Q104 140 108 140"/>
+<path class="l" style="--n:21px;--d:1.8;--t:.25s" d="M126 140Q130 139.9 134 140.1"/>
+<path class="l" style="--n:21px;--d:1.85;--t:.25s" d="M151.9 139.9Q156 140 160.1 139.9"/>
+<path class="l a" style="--n:139px;--d:2.3;--t:.8s" d="M138.3 113Q139.4 116.4 138.5 119.2Q137.6 122 135 124.4Q132.4 126.7 129.2 127.3Q125.9 127.8 122.7 126.9Q119.5 126.1 117.3 124.1Q115 122.1 114 119Q112.9 115.9 113.8 113Q114.7 110.2 117.1 108.1Q119.6 106.1 122.9 104.8Q126.3 103.6 129.4 104.5Q132.5 105.4 134.8 107.5Q137.2 109.6 138.3 113"/>
+<path class="l a" style="--n:40px;--d:2.7;--t:.5s" d="M121 116Q123 118.5 125.1 121Q128.6 116 132.1 111"/>
+</svg>

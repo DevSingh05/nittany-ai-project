@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" aria-hidden="true" fill="none">
+<title>School building</title>
+<desc>A small school with a pediment, a clock, a row of windows, steps and a flagpole.</desc>
+<style>
+.l{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:var(--n) 9999;stroke-dashoffset:var(--n);animation:lcri-draw var(--t,1.1s) cubic-bezier(.45,0,.2,1) forwards;animation-delay:calc(var(--d,0)*1s)}
+.a{stroke:var(--art-accent,#c2570c)}
+@keyframes lcri-draw{99%{stroke-dasharray:var(--n) 9999;stroke-dashoffset:0}100%{stroke-dasharray:none;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.l,.loop{animation:none!important;stroke-dasharray:none;stroke-dashoffset:0}}
+</style>
+<path class="l" style="--n:357px;--d:0" d="M20.1 159.8Q120 159.7 219.9 159.7"/>
+<path class="l" style="--n:510px;--d:0.2;--t:1.4s" d="M39.8 159.9Q40.8 128.1 40.2 96.3Q120 94.7 199.7 96Q200 128.2 199.7 160.3"/>
+<path class="l" style="--n:217px;--d:0.8;--t:.9s" d="M96.2 95.8Q95.9 77.8 96.3 59.7Q120.3 58.4 144.3 59.8Q143.7 77.8 144.1 95.8"/>
+<path class="l" style="--n:141px;--d:1.0;--t:.8s" d="M90.2 59.7Q104.4 47 119.7 35.7Q134.7 48 149.8 60.2"/>
+<path class="l" style="--n:90px;--d:1.3;--t:.6s" d="M127.3 69.9Q127.7 71.6 127.5 74Q127.3 76.4 125.4 77.6Q123.6 78.9 121.9 79.3Q120.1 79.7 118.2 79.3Q116.2 78.9 114.8 77.4Q113.3 76 112.8 74.1Q112.2 72.3 112.5 70.2Q112.8 68.2 114.6 66.7Q116.4 65.3 118 64.8Q119.6 64.4 121.9 64.8Q124.1 65.2 125.6 66.7Q127 68.1 127.3 69.9"/>
+<path class="l" style="--n:16px;--d:1.6;--t:.3s" d="M120 72.1Q120 69.5 120 67"/>
+<path class="l" style="--n:15px;--d:1.7;--t:.3s" d="M119.9 72Q122 73 124 74"/>
+<path class="l a" style="--n:100px;--d:1.5;--t:.7s" d="M119.9 36.1Q119.9 26.1 120 16.1Q128 18.1 136.1 20Q128.1 22.7 120.1 25.1"/>
+<path class="l" style="--n:167px;--d:1.5;--t:.8s" d="M106.1 160Q107.4 144.1 106.1 128.2Q119.9 128.7 133.7 128.1Q132.9 144.1 133.8 160.1"/>
+<path class="l" style="--n:102px;--d:1.7;--t:.5s" d="M99.9 160Q100 156.5 100 153Q120 153 140 152.9Q140.1 156.5 140.1 160.1"/>
+<path class="l" style="--n:119px;--d:1.8;--t:.5s" d="M54 111.9Q60.9 112.1 67.9 112Q68.1 121.1 68 130.1Q61 130.1 54 129.9Q54.2 120.9 54 111.9"/>
+<path class="l" style="--n:119px;--d:1.9;--t:.5s" d="M75.9 111.9Q82.9 112 89.9 112Q90.1 121.1 90 130.1Q83 130.2 76 130.1Q75.7 121 75.9 111.9"/>
+<path class="l" style="--n:119px;--d:2.0;--t:.5s" d="M150 112.1Q157.1 111.9 164.1 111.9Q164.2 120.9 164 130Q157 130 150 129.9Q150.1 121 150 112.1"/>
+<path class="l" style="--n:119px;--d:2.1;--t:.5s" d="M172 112Q179 111.8 186 111.9Q186.1 121 186.1 130.1Q179.1 130 172.1 129.9Q172.3 121 172 112"/>
+<path class="l" style="--n:357px;--d:2.2" d="M20.2 175.7Q120.1 177 220.1 176.2"/>
+</svg>
