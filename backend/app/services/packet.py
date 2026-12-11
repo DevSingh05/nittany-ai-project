@@ -228,12 +228,9 @@ S: dict[str, dict[Lang, str]] = {
         Lang.es: "Carta para que la firme su médico",
     },
     "letter_howto": {
-        Lang.en: "Give this page to the doctor, nurse practitioner or other clinician who knows "
-        "the situation. Ask them to fill in the blanks, sign it, and give it back to you. Then "
-        "send it with your other proof.",
-        Lang.es: "Dé esta página al médico, enfermera practicante u otro profesional de salud que "
-        "conozca la situación. Pídale que llene los espacios, la firme y se la devuelva. Luego "
-        "envíela con sus otras pruebas.",
+        Lang.en: "Give this page to your clinician to fill in, sign and return.",
+        Lang.es: "Dé esta página a su profesional de salud para que la llene, la firme y se la "
+        "devuelva.",
     },
     "disclaimer_h": {Lang.en: "Important", Lang.es: "Importante"},
     "disclaimer": {
@@ -576,6 +573,37 @@ def doc_card(
     pdf.card(*doc_card_args(doc, description, fields, lang))
 
 
+_NAME_FIELDS = ("recipient", "name", "student_name", "employee", "patient_name")
+
+
+def known_name(
+    name: str | None, documents: list[ExtractedDocument], use_documents: bool = True
+) -> str:
+    """The person's name: the one they typed, else one read from their own documents, else ''."""
+    if (name or "").strip():
+        return name.strip()  # type: ignore[union-attr]
+    if not use_documents:
+        return ""
+    for d in documents:
+        if d.doc_type == DocType.medical_note:
+            continue  # the patient on a doctor's note may be someone they care for
+        for key in _NAME_FIELDS:
+            v = d.fields.get(key)
+            if isinstance(v, str) and v.strip():
+                return v.strip()
+    return ""
+
+
+def known_case_number(documents: list[ExtractedDocument]) -> str:
+    """The case number printed on a DHS or SNAP notice the person uploaded, else ''."""
+    for d in documents:
+        if d.doc_type in (DocType.dhs_notice, DocType.snap_notice):
+            v = d.fields.get("case_number")
+            if isinstance(v, str) and v.strip():
+                return v.strip()
+    return ""
+
+
 def how_to_send(lang: Lang) -> list[str]:
     """The ways to send proof, from the contacts verified in this file."""
     return [
@@ -666,143 +694,26 @@ def summary_panel(pdf: ps.StyledPDF, results: list[ProgramResult], lang: Lang) -
     pdf.panel(items, fill=ps.TEAL_TINT)
 
 
-# ---------- the clinician's statement (a letter to the county) ----------
-
-Line = tuple[str, str]  # (kind, text) with kind in from, date, to, re, body, close, sign
-
-
-def clinician_statement(kind: str, name: str, facts: Facts, lang: Lang, today: date) -> list[Line]:
-    blank = "______________________"
-    county = facts.county or "________"
-    out: list[Line] = []
-    if lang == Lang.es:
-        out += [
-            ("from", f"Profesional de salud (nombre y título): {blank}"),
-            ("from", f"Clínica o práctica: {blank}"),
-            ("from", "Teléfono: ____________   Licencia o NPI: ____________"),
-            ("date", f"Fecha: {_fmt_date(today, lang)}"),
-            (
-                "to",
-                (
-                    f"A: Oficina de Asistencia del Condado de {county}, Departamento de Servicios "
-                    "Humanos de Pennsylvania"
-                ),
-            ),
-            ("re", f"Asunto: Declaración del profesional de salud para {name}"),
-        ]
-        if kind == "caregiver":
-            out += [
-                (
-                    "body",
-                    f"Yo atiendo a {blank} (nombre del paciente), fecha de nacimiento {blank}.",
-                ),
-                (
-                    "body",
-                    (
-                        "Este paciente tiene la siguiente condición médica o discapacidad: "
-                        f"{blank}{blank}."
-                    ),
-                ),
-                (
-                    "body",
-                    (
-                        "Por esta condición, el paciente necesita cuidado o supervisión regular de "
-                        f"otra persona. {name} es la persona que le da este cuidado. Se espera que "
-                        f'esta necesidad dure hasta {blank} (o: "de forma permanente").'
-                    ),
-                ),
-            ]
-        else:
-            out += [
-                ("body", f"Yo atiendo a {name}, fecha de nacimiento {blank}."),
-                (
-                    "body",
-                    (
-                        f"{name} tiene la siguiente condición física, mental o de salud: "
-                        f"{blank}{blank}."
-                    ),
-                ),
-                (
-                    "body",
-                    (
-                        "Esta condición limita de forma importante su capacidad para trabajar o hacer "
-                        f'actividades diarias. Se espera que dure hasta {blank} (o: "de forma '
-                        'permanente").'
-                    ),
-                ),
-            ]
-        out += [
-            (
-                "body",
-                "Certifico que esta información es verdadera según mi conocimiento profesional.",
-            ),
-            ("close", "Atentamente,"),
-            ("sign", f"Firma: {blank}        Fecha: ____________"),
-            ("sign", f"Nombre en letra de molde y título: {blank}"),
-        ]
-    else:
-        out += [
-            ("from", f"Clinician name and title: {blank}"),
-            ("from", f"Clinic or practice: {blank}"),
-            ("from", "Phone: ____________   License or NPI number: ____________"),
-            ("date", f"Date: {_fmt_date(today, lang)}"),
-            (
-                "to",
-                f"To: {county} County Assistance Office, Pennsylvania Department of Human Services",
-            ),
-            ("re", f"Re: Clinician statement for {name}"),
-        ]
-        if kind == "caregiver":
-            out += [
-                ("body", f"I treat {blank} (patient name), date of birth {blank}."),
-                (
-                    "body",
-                    (
-                        "This patient has the following medical condition or disability: "
-                        f"{blank}{blank}."
-                    ),
-                ),
-                (
-                    "body",
-                    (
-                        "Because of this condition, the patient needs regular care or supervision "
-                        f"from another person. {name} is the person who provides this care. I expect "
-                        f'this need to last until {blank} (or: "permanently").'
-                    ),
-                ),
-            ]
-        else:
-            out += [
-                ("body", f"I treat {name}, date of birth {blank}."),
-                (
-                    "body",
-                    (
-                        f"{name} has the following physical, mental or behavioral health condition: "
-                        f"{blank}{blank}."
-                    ),
-                ),
-                (
-                    "body",
-                    (
-                        "This condition seriously limits their ability to work or do daily "
-                        f'activities. I expect it to last until {blank} (or: "permanently").'
-                    ),
-                ),
-            ]
-        out += [
-            (
-                "body",
-                "I certify that this information is true to the best of my professional knowledge.",
-            ),
-            ("close", "Sincerely,"),
-            ("sign", f"Signature: {blank}        Date: ____________"),
-            ("sign", f"Printed name and title: {blank}"),
-        ]
-    return out
-
-
 # ---------- PDF ----------
 
+
+S.update(
+    {
+        "f_name": {Lang.en: "Name", Lang.es: "Nombre"},
+        "f_case": {Lang.en: "Case number", Lang.es: "Número de caso"},
+        "f_county": {Lang.en: "County", Lang.es: "Condado"},
+        "f_phone": {Lang.en: "Phone", Lang.es: "Teléfono"},
+        "f_prepared": {Lang.en: "Prepared on", Lang.es: "Preparado el"},
+        "f_sign": {Lang.en: "Signature", Lang.es: "Firma"},
+        "f_date": {Lang.en: "Date", Lang.es: "Fecha"},
+        "confirm": {
+            Lang.en: "I confirm the information in this packet is true to the best of my "
+            "knowledge.",
+            Lang.es: "Confirmo que la información de este paquete es verdadera según mi leal "
+            "saber y entender.",
+        },
+    }
+)
 
 S.update(
     {
@@ -887,15 +798,17 @@ def draw_main(pdf: ps.StyledPDF, req: PacketRequest, today: date, name: str) -> 
     facts = req.facts
     pdf.h1(S["title"][lang])
     pdf.para(S["subtitle"][lang], size=ps.SIZE_BODY, color="muted", after=2.5)
-    blank = "________________________"
-    ident: list[list[Any]] = [
-        [(S["prepared_for"][lang], "", "muted"), (name, "B", "ink")],
-        [(S["case_number"][lang], "", "muted"), (blank, "", "ink")],
-    ]
-    if facts.county:
-        ident.insert(1, [(S["county"][lang], "", "muted"), (facts.county, "B", "ink")])
-    ident.append([(S["made_on"][lang], "", "muted"), (_fmt_date(today, lang), "", "ink")])
-    pdf.table(ident, [0.28, 0.72], size=ps.SIZE_BODY, pad=1.2)
+    pdf.fill_grid(
+        [
+            (S["f_name"][lang], name, 1, 12),
+            (S["f_case"][lang], known_case_number(req.documents), 1, 12),
+            (S["f_county"][lang], facts.county or "", 1, 12),
+            (S["f_phone"][lang], "", 1, 12),
+            (S["f_prepared"][lang], _fmt_date(today, lang), 1, 12),
+        ]
+    )
+    pdf.para(S["confirm"][lang], size=ps.SIZE_SMALL, after=1)
+    pdf.fill_grid([(S["f_sign"][lang], "", 1, 14), (S["f_date"][lang], "", 1, 14)])
 
     # ---- summary ----
     pdf.h2(S["summary"][lang], follow=40)
@@ -908,8 +821,6 @@ def draw_main(pdf: ps.StyledPDF, req: PacketRequest, today: date, name: str) -> 
     # ---- what you told us ----
     pdf.h2(S["told_us"][lang], follow=20)
     told = ring2.stated_facts(facts, lang)
-    if facts.county:
-        told.insert(0, f"{S['county'][lang]}: {facts.county}.")
     if told:
         for line in told:
             pdf.bullet(line, size=ps.SIZE_BODY)
@@ -1092,12 +1003,14 @@ def render_packet(req: PacketRequest, today: date | None = None) -> bytes:
     """The combined packet: main pages, then the appeal request and the clinician letter on
     their own pages when they apply (or when include_appeal / include_clinician force them)."""
     today = today or date.today()
-    pdf, tail = _build_packet(req, today, tight=False)
-    if tail < 0.4:  # a short last main page: try again with less space
-        retry, retry_tail = _build_packet(req, today, tight=True)
-        if retry_tail >= tail:
-            pdf = retry
-    return bytes(pdf.output())
+    best: tuple[ps.StyledPDF, float] | None = None
+    for tight in (0, 1, 2):
+        pdf, tail = _build_packet(req, today, tight=tight)
+        if best is None or tail > best[1]:
+            best = (pdf, tail)
+        if tail >= 0.4:  # the last main page is not nearly empty
+            break
+    return bytes(best[0].output())  # type: ignore[union-attr]
 
 
 def _build_packet(req: PacketRequest, today: date, tight: bool) -> tuple[ps.StyledPDF, float]:
@@ -1105,7 +1018,7 @@ def _build_packet(req: PacketRequest, today: date, tight: bool) -> tuple[ps.Styl
     from app.services import ring2
 
     lang = req.lang
-    name = (req.name or "").strip() or "________________________"
+    name = known_name(req.name, req.documents)
     facts = req.facts
 
     pdf = ps.StyledPDF(
@@ -1113,7 +1026,7 @@ def _build_packet(req: PacketRequest, today: date, tight: bool) -> tuple[ps.Styl
         S["title"][lang],
         today,
         subject=S["subtitle"][lang],
-        who=(req.name or "").strip(),
+        who=name,
         tight=tight,
     )
     pdf.add_page()
@@ -1122,7 +1035,9 @@ def _build_packet(req: PacketRequest, today: date, tight: bool) -> tuple[ps.Styl
     tail = 1.0 if pdf.page_no() == 1 else (pdf.get_y() - pdf.t_margin) / body
 
     # ---- fair hearing request letter (own pages) ----
-    r2 = ring2.Ring2Request(facts=facts, results=req.results, documents=req.documents, lang=lang)
+    r2 = ring2.Ring2Request(
+        facts=facts, results=req.results, documents=req.documents, lang=lang, name=name or None
+    )
     appeal = ring2.build_appeal(r2, today)
     relevant = appeal_relevant(facts, req.results, req.documents) and appeal.suggested
     if req.include_appeal if req.include_appeal is not None else relevant:
@@ -1134,11 +1049,13 @@ def _build_packet(req: PacketRequest, today: date, tight: bool) -> tuple[ps.Styl
     kind = needs_clinician_letter(facts, req.results)
     want = req.include_clinician if req.include_clinician is not None else kind is not None
     if want:
+        pdf.tight, pdf.letter_size = 2, 9.5  # this page must stay one page
+        pdf.set_margins(18, 18, 18)
+        pdf.set_auto_page_break(auto=True, margin=18.5)
         pdf.add_page()
-        pdf.h2(f"{S['attachment'][lang]}: {S['letter'][lang]}", follow=10)
-        pdf.para(S["letter_howto"][lang], size=ps.SIZE_SMALL, style="I", color="muted", after=4)
-        for k, text in clinician_statement(kind or "frail", name, facts, lang, today):
-            pdf.letter_line(k, text)
+        blocks = ring2.build_clinician(r2, today, name=name).blocks
+        title = f"{S['attachment'][lang]}: {S['letter'][lang]}"
+        ring2.draw_blocks(pdf, [("box", title)] + [b for b in blocks if b[0] != "box"], lang)
 
     return pdf, tail
 

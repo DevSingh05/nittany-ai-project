@@ -159,15 +159,16 @@ class StyledPDF(FPDF):
         today: date,
         subject: str = "",
         who: str = "",
-        tight: bool = False,
+        tight: int = 0,
     ) -> None:
         super().__init__(format="Letter")
         self.loc = lang
         self.doc_title = title
         self.today = today
         self.who = who
-        self.letter_size = 10 if tight else SIZE_BODY
-        self.tight = tight  # a little less space, to pull a short last page back
+        self.letter_size = (9.5 if tight >= 2 else 10) if tight else SIZE_BODY
+        # 1 = a little less space, to pull a short last page back. 2 = also smaller body text.
+        self.tight = int(tight)
         self.set_auto_page_break(auto=True, margin=18.5 if tight else 21)
         self.set_margins(18, 18 if tight else 20, 18)
         self.add_font(FAMILY, "", str(FONT_DIR / "DejaVuSans.ttf"))
@@ -287,6 +288,7 @@ class StyledPDF(FPDF):
     ) -> None:
         x = self.l_margin if x is None else x
         w = (self.w - self.r_margin - x) if w is None else w
+        size = min(size, 9.5) if self.tight >= 2 else size
         line = lh(size)
         total = self.text_h(text, w, size, style)
         # Never strand one line of a longer paragraph at the bottom of a page.
@@ -486,6 +488,7 @@ class StyledPDF(FPDF):
 
     def check_grid(self, items: list[str], cols: int = 2, size: float = SIZE_SMALL) -> None:
         """Empty checkbox squares in a grid that reads left to right, row by row."""
+        size = min(size, 9.5) if self.tight >= 2 else size
         sq = 3.8
         col_w = self.epw / cols
         text_w = col_w - sq - 5
@@ -647,6 +650,78 @@ class StyledPDF(FPDF):
         y = self.get_y()
         self.line(self.l_margin, y, self.w - self.r_margin, y)
         self.ln(space)
+
+    # ----- fill-in fields -----
+
+    def fill_grid(
+        self,
+        fields: list[tuple[str, str, int, float]],
+        cols: int = 2,
+    ) -> None:
+        """Labeled lines to complete by hand, in a two-column grid.
+
+        fields = (label, value, span, height in mm). A value is printed on its line when known,
+        otherwise the line stays blank. A span of 2 uses the full width. Each line is at least
+        60 mm long (a column is about 87 mm).
+        """
+        gap = 6.0
+        col_w = (self.epw - gap * (cols - 1)) / cols
+        scale = 0.8 if self.tight >= 2 else (0.85 if self.tight else 1.0)
+        row: list[tuple[str, str, int, float]] = []
+        used = 0
+
+        def flush() -> None:
+            nonlocal row, used
+            if not row:
+                return
+            h = max(max(f[3] * scale, 11.5 if f[1] else 0) for f in row)
+            self.ensure(h + 1)
+            y = self.get_y()
+            x = self.l_margin
+            for label, value, span, _h in row:
+                w = col_w * span + gap * (span - 1)
+                self.set_font(FAMILY, "", SIZE_SMALL)
+                self.set_ink("muted")
+                self.set_xy(x, y)
+                self.cell(w, 3.8, label)
+                if value:
+                    self.set_font(FAMILY, "B", SIZE_BODY)
+                    self.set_ink("ink")
+                    self.set_xy(x, y + h - 7.2)
+                    self.cell(w, 5.2, value)
+                self.set_draw_color(*INK)
+                self.set_line_width(0.25)
+                self.line(x, y + h - 1.6, x + w, y + h - 1.6)
+                x += w + gap
+            self.set_xy(self.l_margin, y + h + 1.2)
+            row, used = [], 0
+
+        for f in fields:
+            span = min(f[2], cols)
+            if used + span > cols:
+                flush()
+            row.append((f[0], f[1], span, f[3]))
+            used += span
+            if used >= cols:
+                flush()
+        flush()
+        self.set_ink("ink")
+
+    def write_lines(self, label: str, n: int = 2, step: float = 8.0) -> None:
+        """A label and `n` full-width ruled lines for writing in your own words."""
+        step = step * (0.85 if self.tight else 1.0)
+        self.ensure(5 + n * step)
+        self.set_font(FAMILY, "", SIZE_SMALL)
+        self.set_ink("muted")
+        self.cell(self.epw, 4, label, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        y = self.get_y()
+        self.set_draw_color(*INK)
+        self.set_line_width(0.25)
+        for i in range(n):
+            yy = y + step * (i + 1) - 1.6
+            self.line(self.l_margin, yy, self.w - self.r_margin, yy)
+        self.set_xy(self.l_margin, y + step * n + 1)
+        self.set_ink("ink")
 
     # ----- letters -----
 

@@ -127,8 +127,10 @@ def test_text_is_selectable_not_an_image(kind):
     assert b"/Subtype /Image" not in data and b"/Subtype/Image" not in data
 
 
-def test_body_text_is_at_least_10_points():
-    for info in page_infos(make("packet", JAMES, "en")):
+@pytest.mark.parametrize("persona", [MARIA, JORDAN])
+def test_body_text_is_at_least_10_points(persona):
+    # The one-page clinician letter is the only page allowed to go down to 9.5 pt.
+    for info in page_infos(make("packet", persona, "en")):
         assert min(info.sizes) >= 10
 
 
@@ -283,3 +285,64 @@ def test_packet_language_switch_keeps_spanish_sections():
     for h in ("Qué decirle al DHS", "Qué enviar", "Cómo enviar esto", "Anexo"):
         assert h in text
     assert Lang.es.value == "es"
+
+
+# ---------- fill-in blocks ----------
+
+
+def test_fill_lines_are_long_enough_to_write_on():
+    import datetime
+
+    pdf = ps.StyledPDF(Lang.en, "t", datetime.date(2026, 12, 11))
+    assert (pdf.epw - 6) / 2 >= 60  # one column of the two-column grid, in mm
+
+
+def test_packet_cover_has_fields_and_a_confirmation_to_sign():
+    text = pdf_text(make("packet", JORDAN, "en"))
+    for label in ("Name", "Case number", "County", "Phone", "Prepared on", "Signature", "Date"):
+        assert label in text
+    assert "I confirm the information in this packet is true to the best of my knowledge." in text
+    assert "Jordan Ellis" in text and "SAMPLE-0144-2087" in text  # filled from the notice
+    assert "birth" not in text.lower().split("what you told us")[0]  # date of birth left out
+
+
+def test_packet_cover_fields_stay_blank_when_nothing_is_known():
+    b = {"facts": {}, "results": [], "documents": [], "lang": "en"}
+    text = pdf_text(client.post("/api/packet", json=b).content)
+    assert "Case number" in text and "Signature" in text and "SAMPLE" not in text
+
+
+def test_appeal_has_the_sender_fields_reason_lines_and_optional_representative():
+    text = pdf_text(make("appeal", JORDAN, "en"))
+    for label in (
+        "Mailing address",
+        "Phone",
+        "Date of the notice",
+        "Why I think the decision is wrong, in my own words",
+        "Signature",
+        "Authorized representative (optional)",
+        "Relationship to me",
+        "Representative signature",
+    ):
+        assert label in text
+    assert "December 1, 2026" in text  # notice date, filled when known
+
+
+def test_clinician_letter_has_clinician_and_patient_blocks_on_one_page():
+    data = make("clinician", JAMES, "en")
+    assert page_count(data) == 1
+    text = pdf_text(data)
+    for label in (
+        "Clinician name",
+        "Credentials (MD, DO, NP, PA)",
+        "License number and issuing state",
+        "NPI number",
+        "Practice name",
+        "Practice address",
+        "Patient name",
+        "Date of birth (clinician fills in)",
+        "Patient signature",
+        "Clinician signature",
+        "I allow my clinician to share the information on this page",
+    ):
+        assert label in text

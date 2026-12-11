@@ -41,8 +41,8 @@ def test_appeal_jordan_has_computed_deadline_rule_and_blanks():
     assert "SNAP-STU-WORKSTUDY" in text
     assert "https://www.ecfr.gov" in text  # citation of the rule
     assert "College students are not eligible for SNAP" in text
-    assert "Signature: ____" in text and "Case number: ____" in text
-    assert "Jordan" not in text  # name is left for the person to write
+    assert "Signature" in text and "Case number" in text and "Mailing address" in text
+    assert "Jordan Ellis" in text  # name is read from the person's own documents
 
 
 def test_appeal_spanish():
@@ -51,7 +51,7 @@ def test_appeal_spanish():
     assert "1 de marzo de 2027" in text
     assert "audiencia imparcial" in text
     assert "no es un formulario oficial del DHS" in text
-    assert "Firma: ____" in text
+    assert "Firma" in text and "Dirección postal" in text
 
 
 def test_appeal_unknown_notice_date_has_no_invented_deadline():
