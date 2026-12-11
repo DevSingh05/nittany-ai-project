@@ -57,6 +57,12 @@
   text-decoration: none;
   border-bottom: 1px solid var(--accent);
 }
+.leaflet-host {
+  position: relative;
+  overflow: hidden;
+  contain: paint;
+  isolation: isolate;
+}
 .home-map {
   height: 560px;
   max-height: 80vh;
@@ -150,4 +156,7 @@
   .home-map {
     height: 420px;
   }
+}
+.leaflet-host.far .county-count {
+  display: none;
 }

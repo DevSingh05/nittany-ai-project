@@ -69,6 +69,8 @@ export function HomeMap({
     const mp = L.map(el.current, { attributionControl: true, maxZoom: 19, minZoom: 1, zoomSnap: 0.25 })
     mp.attributionControl.setPrefix(false)
     map.current = mp
+    // County numbers would pile up when the map is zoomed far out, so they hide there.
+    mp.on('zoomend', () => mp.getContainer().classList.toggle('far', mp.getZoom() < 5.5))
     const gj = L.geoJSON(counties as unknown as GeoJSON.FeatureCollection, {
       style: () => ({ color: '#1c2a2f', weight: 1, fillColor: '#a8430a', fillOpacity: 0 }),
       onEachFeature: (f, lyr) => {

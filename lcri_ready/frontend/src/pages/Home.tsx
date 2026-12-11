@@ -209,7 +209,7 @@ export function Home() {
             type="button"
             className="btn ghost"
             onClick={() => {
-              setDepth('pa')
+              up('pa')
               ask('world')
             }}
           >
@@ -270,7 +270,7 @@ export function Home() {
                     <p className="muted">
                       {h.streetsHeading}: {new Set(points.map((p) => p.line.address.replace(/^\d+[A-Za-z]?\s+/, ''))).size}
                     </p>
-                    <p className="muted">{k.hero.matchCount(points.length, points.length)}</p>
+                    <p className="muted">{h.linesCount(points.length)}</p>
                   </>
                 )
               ) : depth === 'system' && system ? (

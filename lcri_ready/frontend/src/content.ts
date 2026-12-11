@@ -205,6 +205,7 @@ export const content = {
     jumpNote: 'Norfolk, Virginia publishes a per-line inventory. It is not in Pennsylvania, so the map will leave the state.',
     showLines: 'Show service lines',
     linesLevelNone: 'The loaded inventory has no coordinates, so there is nothing to draw at this level.',
+    linesCount: (n: number) => `${n.toLocaleString('en-US')} lines with coordinates are drawn.`,
     streetsHeading: 'Streets in view',
     dispatch: {
       heading: 'Dispatch strip',
