@@ -12,6 +12,7 @@ import type {
   InsightsResponse,
   InterviewRequest,
   InterviewResponse,
+  Lang,
   PacketRequest,
   Persona,
   ProgramResult,
@@ -19,6 +20,8 @@ import type {
   Status,
 } from "./types";
 import { scriptedTurn } from "./mock-interview";
+import { appealBlocks, clinicianBlocks, fmtDate, statedFacts, toLines } from "./ring2-mock";
+import type { DraftRequest } from "./ring2";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -827,32 +830,86 @@ function wrap(line: string, width = 88): string[] {
   return out;
 }
 
-export function buildPdf(lines: { text: string; bold?: boolean; size?: number }[]): Blob {
+export type PdfLine = {
+  text: string;
+  bold?: boolean;
+  size?: number;
+  color?: [number, number, number];
+  indent?: number;
+  check?: boolean;
+  rule?: boolean;
+  fill?: string[];
+  newPage?: boolean;
+};
+
+export type PdfOptions = { title?: string; lang?: "en" | "es"; today?: string; footer?: string };
+
+export function buildPdf(lines: PdfLine[], opts: PdfOptions = {}): Blob {
   const pageHeight = 792;
-  const top = 750;
-  const bottom = 50;
+  const top = opts.title ? 725 : 750;
+  const bottom = opts.title ? 62 : 50;
   const pages: string[] = [];
   let content = "";
   let y = top;
+  const esc1 = (t: string) => t.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
   const flush = () => {
     pages.push(content);
     content = "";
     y = top;
   };
   for (const l of lines) {
+    if (l.newPage && content) flush();
     const size = l.size ?? 10;
     const lead = size + 4;
-    for (const part of wrap(toLatin1(l.text), size > 12 ? 60 : 92)) {
+    const indent = l.indent ?? 0;
+    const x = 50 + indent + (l.check ? 16 : 0);
+    const [r, g, b] = l.color ?? [0.11, 0.14, 0.17];
+    if (l.rule) {
+      if (y - 10 < bottom) flush();
+      content += `0.8 0.84 0.86 RG 0.6 w 50 ${y - 2} m 562 ${y - 2} l S\n`;
+      y -= 10;
+      continue;
+    }
+    if (l.fill) {
+      const colW = 250;
+      for (let i = 0; i < l.fill.length; i += 2) {
+        if (y - 24 < bottom) flush();
+        for (let j = 0; j < 2 && i + j < l.fill.length; j++) {
+          const fx = 50 + j * (colW + 12);
+          content += `0 g BT /F1 8 Tf ${fx} ${y} Td (${esc1(toLatin1(l.fill[i + j]))}) Tj ET\n`;
+          content += `0.45 0.5 0.54 RG 0.6 w ${fx} ${y - 14} m ${fx + colW} ${y - 14} l S\n`;
+        }
+        y -= 28;
+      }
+      continue;
+    }
+    const width = Math.max(30, (size > 12 ? 60 : 92) - Math.round((indent + (l.check ? 16 : 0)) / 5.5));
+    let first = true;
+    for (const part of wrap(toLatin1(l.text), width)) {
       if (y - lead < bottom) flush();
-      const esc = part.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-      content += `BT /${l.bold ? "F2" : "F1"} ${size} Tf 50 ${y} Td (${esc}) Tj ET\n`;
+      if (l.check && first) content += `0.2 0.25 0.3 RG 0.8 w ${50 + indent} ${y - 1} 9 9 re S\n`;
+      first = false;
+      content += `${r} ${g} ${b} rg BT /${l.bold ? "F2" : "F1"} ${size} Tf ${x} ${y} Td (${esc1(part)}) Tj ET\n`;
       y -= lead;
     }
   }
   flush();
+  if (opts.title) {
+    const total = pages.length;
+    const foot = opts.footer ?? "Prepared by the person for the caseworker. Not an official DHS form.";
+    pages.forEach((c, i) => {
+      let extra = `0.85 g 0 G 0.4 w 50 752 m 562 752 l S 50 50 m 562 50 l S\n`;
+      extra += `0.05 0.32 0.37 rg BT /F2 9 Tf 50 762 Td (CoverageKeeper) Tj ET\n`;
+      extra += `0.3 0.34 0.38 rg BT /F1 8 Tf 50 38 Td (${esc1(toLatin1(foot))}) Tj ET\n`;
+      const pg = `${opts.lang === "es" ? "Página" : "Page"} ${i + 1} ${opts.lang === "es" ? "de" : "of"} ${total}`;
+      extra += `BT /F1 8 Tf 480 38 Td (${esc1(toLatin1(pg))}) Tj ET\n`;
+      if (opts.today) extra += `BT /F1 8 Tf 50 26 Td (${esc1(toLatin1(opts.today))}) Tj ET\n`;
+      pages[i] = extra + c;
+    });
+  }
 
   const objects: string[] = [];
-  objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objects[1] = `<< /Type /Catalog /Pages 2 0 R /Lang (${opts.lang === "es" ? "es-US" : "en-US"}) /ViewerPreferences << /DisplayDocTitle true >> >>`;
   objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
   objects[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
   const kids: string[] = [];
@@ -876,7 +933,7 @@ export function buildPdf(lines: { text: string; bold?: boolean; size?: number }[
   const xref = pdf.length;
   pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
   for (let i = 1; i < objects.length; i++) pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R${opts.title ? ` /Info << /Title (${esc1(toLatin1(opts.title))}) /Author (CoverageKeeper) >>` : ""} >>\nstartxref\n${xref}\n%%EOF\n`;
 
   const bytes = new Uint8Array(pdf.length);
   for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
@@ -885,61 +942,219 @@ export function buildPdf(lines: { text: string; bold?: boolean; size?: number }[
 
 const PACKET_COPY = {
   en: {
-    title: "CoverageKeeper proof packet",
-    for: "Prepared for",
-    sample: "SAMPLE PACKET (demo data)",
-    status: { exempt: "EXEMPT", compliant: "MEETS THE RULE", at_risk: "AT RISK", needs_info: "NEEDS MORE INFO" },
-    deadline: "Deadline",
-    why: "Why",
-    proof: "Proof to gather",
-    docs: "Documents you gave us",
-    met: { true: "[yes]", false: "[no]", null: "[not sure]" },
+    title: "Proof packet",
+    sub: "Prepared by the person for the caseworker. Not an official DHS form.",
+    sample: "Sample packet built from demo data",
+    name: "Name",
+    caseNo: "Case number",
+    county: "County",
+    phone: "Phone",
+    confirm: "I confirm the information in this packet is true to the best of my knowledge.",
+    signature: "Signature",
+    date: "Date",
+    summary: "Summary",
+    status: {
+      exempt: "Exempt from the work requirement",
+      compliant: "Meets the work requirement",
+      at_risk: "At risk of losing benefits",
+      needs_info: "We need more information",
+    },
+    sendBy: "Send proof by",
+    told: "What you told us",
+    say: "What to say to DHS",
+    send: "What to send",
+    still: "We still need",
+    stillNone: "We still need: your answers to a few questions. Open CoverageKeeper and answer them to fill this section.",
+    dates: "Key dates",
+    how: "How to send this",
+    howLines: [
+      "Online: COMPASS, www.compass.state.pa.us, or the myCOMPASS PA app.",
+      "In person or by mail: your County Assistance Office, www.pa.gov/agencies/dhs/contact/cao-information.html",
+      "By phone: Statewide Customer Service Center, 1-877-395-8930. DHS HelpLine, 1-800-692-7462 (TDD 1-800-451-5886).",
+      "Free legal help with Medicaid: PHLP, 1-800-274-3258.",
+      "Send copies, not originals. Keep a copy and write down the date you sent it.",
+    ],
+    why: "Why this result",
+    docs: "Documents included",
+    noDocs:
+      "No documents were uploaded. Add a recent pay stub, a notice from DHS or a letter from a doctor to make this packet stronger.",
+    appealTitle: "Attachment: Request for a fair hearing",
+    clinTitle: "Attachment: Letter for your clinician to sign",
+    met: { true: "Met", false: "Not met", null: "Need info" },
     disclaimer:
       "CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. CoverageKeeper is not a government website.",
   },
   es: {
-    title: "Paquete de pruebas de CoverageKeeper",
-    for: "Preparado para",
-    sample: "PAQUETE DE MUESTRA (datos de ejemplo)",
-    status: { exempt: "EXENTO/A", compliant: "CUMPLE LA REGLA", at_risk: "EN RIESGO", needs_info: "FALTA INFORMACIÓN" },
-    deadline: "Fecha límite",
-    why: "Por qué",
-    proof: "Pruebas que debe reunir",
-    docs: "Documentos que nos dio",
-    met: { true: "[sí]", false: "[no]", null: "[no se sabe]" },
+    title: "Paquete de pruebas",
+    sub: "Preparado por la persona para el trabajador del caso. No es un formulario oficial del DHS.",
+    sample: "Paquete de muestra hecho con datos de ejemplo",
+    name: "Nombre",
+    caseNo: "Número de caso",
+    county: "Condado",
+    phone: "Teléfono",
+    confirm: "Confirmo que la información de este paquete es verdadera según mi leal saber y entender.",
+    signature: "Firma",
+    date: "Fecha",
+    summary: "Resumen",
+    status: {
+      exempt: "Exento del requisito de trabajo",
+      compliant: "Cumple el requisito de trabajo",
+      at_risk: "En riesgo de perder beneficios",
+      needs_info: "Necesitamos más información",
+    },
+    sendBy: "Envíe las pruebas antes del",
+    told: "Lo que usted nos dijo",
+    say: "Qué decir al DHS",
+    send: "Qué enviar",
+    still: "Todavía necesitamos",
+    stillNone:
+      "Todavía necesitamos: sus respuestas a algunas preguntas. Abra CoverageKeeper y respóndalas para llenar esta sección.",
+    dates: "Fechas clave",
+    how: "Cómo enviar esto",
+    howLines: [
+      "En línea: COMPASS, www.compass.state.pa.us, o la aplicación myCOMPASS PA.",
+      "En persona o por correo: su Oficina de Asistencia del Condado, www.pa.gov/agencies/dhs/contact/cao-information.html",
+      "Por teléfono: Centro Estatal de Servicio al Cliente, 1-877-395-8930. Línea de ayuda del DHS, 1-800-692-7462 (TDD 1-800-451-5886).",
+      "Ayuda legal gratuita con Medicaid: PHLP, 1-800-274-3258.",
+      "Envíe copias, no originales. Guarde una copia y anote la fecha en que la envió.",
+    ],
+    why: "Por qué este resultado",
+    docs: "Documentos incluidos",
+    noDocs:
+      "No se subió ningún documento. Agregue un talón de pago reciente, un aviso del DHS o una carta de su médico para fortalecer este paquete.",
+    appealTitle: "Anexo: Solicitud de audiencia imparcial",
+    clinTitle: "Anexo: Carta para que la firme su médico",
+    met: { true: "Cumple", false: "No cumple", null: "Falta información" },
     disclaimer:
       "CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. CoverageKeeper no es un sitio del gobierno.",
   },
 };
 
+const TEAL: [number, number, number] = [0.05, 0.32, 0.37];
+const MUTED: [number, number, number] = [0.3, 0.34, 0.38];
+
+function firstPerson(text: string, lang: Lang): string {
+  return lang === "es"
+    ? text.replace(/^Usted /, "Yo ")
+    : text.replace(/^You are /, "I am ").replace(/^You /, "I ").replace(/\byour\b/g, "my");
+}
+
+function docString(d: ExtractedDocument, keys: string[]): string {
+  const fields = (d.fields ?? {}) as Record<string, unknown>;
+  for (const k of keys) {
+    const v = fields[k];
+    if (typeof v === "string" && v) return v;
+  }
+  return "";
+}
+
 export async function mockPacket(req: PacketRequest): Promise<Blob> {
   await wait(800);
-  const c = PACKET_COPY[req.lang];
-  const lines: { text: string; bold?: boolean; size?: number }[] = [
-    { text: c.title, bold: true, size: 18 },
-    { text: c.sample, size: 9 },
-    { text: req.name ? `${c.for}: ${req.name}` : "" },
-    { text: "" },
-  ];
+  const lang = req.lang;
+  const c = PACKET_COPY[lang];
+  const f = req.facts;
+  const today = fmtDate(new Date().toISOString().slice(0, 10), lang);
+  const name =
+    req.name || req.documents.map((d) => docString(d, ["name", "employee_name", "recipient_name"])).find(Boolean) || "";
+  const caseNo = req.documents.map((d) => docString(d, ["case_number", "case_id"])).find(Boolean) || "";
+  const L: PdfLine[] = [];
+  const h2 = (t: string) => L.push({ text: t, bold: true, size: 13, color: TEAL });
+  const gap = () => L.push({ text: "", size: 4 });
+  const programName = (p: string) => (p === "medicaid" ? "Medicaid" : "SNAP");
+
+  L.push({ text: c.title, bold: true, size: 20, color: TEAL });
+  L.push({ text: c.sub, size: 9, color: MUTED });
+  L.push({ text: `${c.sample}. ${c.date}: ${today}`, size: 9, color: MUTED });
+  gap();
+  L.push({
+    text: "",
+    fill: [
+      `${c.name}${name ? `: ${name}` : ""}`,
+      `${c.caseNo}${caseNo ? `: ${caseNo}` : ""}`,
+      `${c.county}${f.county ? `: ${f.county}` : ""}`,
+      c.phone,
+    ],
+  });
+  L.push({ text: c.confirm });
+  L.push({ text: "", fill: [c.signature, c.date] });
+  L.push({ rule: true, text: "" });
+
+  h2(c.summary);
   for (const r of req.results) {
-    lines.push({ text: `${r.program === "medicaid" ? "Medicaid" : "SNAP"}: ${c.status[r.status]}`, bold: true, size: 14 });
-    if (r.deadline) lines.push({ text: `${c.deadline}: ${r.deadline}` });
-    lines.push({ text: `${c.why}:`, bold: true });
-    for (const h of r.hits) lines.push({ text: `${c.met[String(h.met) as "true"]} ${h.title}. ${h.explanation}` });
-    const proof = r.hits.flatMap((h) => (h.met ? h.evidence_needed : []));
-    if (proof.length) {
-      lines.push({ text: `${c.proof}:`, bold: true });
-      for (const p of proof) lines.push({ text: `[ ] ${p}` });
+    L.push({ text: `${programName(r.program)}: ${c.status[r.status]}`, bold: true, size: 11 });
+    if (r.deadline) L.push({ text: `${c.sendBy} ${fmtDate(r.deadline, lang)}`, indent: 12 });
+  }
+  if (!req.results.length) L.push({ text: c.stillNone });
+  gap();
+
+  h2(c.told);
+  const told = statedFacts(f, lang);
+  if (told.length) for (const t of told) L.push({ text: `- ${t}`, indent: 8 });
+  else L.push({ text: c.stillNone });
+  gap();
+
+  h2(c.say);
+  const metAll = req.results.flatMap((r) => r.hits.filter((h) => h.met === true));
+  if (metAll.length) for (const h of metAll) L.push({ text: `"${firstPerson(h.explanation, lang)}"`, indent: 8 });
+  else L.push({ text: c.stillNone });
+  gap();
+
+  h2(c.send);
+  const seen = new Set<string>();
+  for (const h of metAll)
+    for (const e of h.evidence_needed)
+      if (!seen.has(e)) {
+        seen.add(e);
+        L.push({ text: e, check: true, indent: 8 });
+      }
+  if (!seen.size) L.push({ text: c.stillNone });
+  const undecided = req.results.flatMap((r) => r.hits.filter((h) => h.met === null));
+  for (const h of undecided.slice(0, 4)) L.push({ text: `${c.still}: ${h.title}`, bold: true, indent: 8 });
+  if (!req.documents.length) L.push({ text: c.noDocs, color: MUTED });
+  gap();
+
+  const dated = req.results.filter((r) => r.deadline);
+  if (dated.length) {
+    h2(c.dates);
+    for (const r of dated) L.push({ text: `${programName(r.program)}: ${fmtDate(r.deadline as string, lang)}`, indent: 8 });
+    gap();
+  }
+
+  h2(c.how);
+  for (const t of c.howLines) L.push({ text: `- ${t}`, indent: 8 });
+  gap();
+
+  h2(c.why);
+  for (const r of req.results)
+    for (const h of r.hits) {
+      L.push({ text: `${c.met[String(h.met) as "true"]}: ${h.title}`, bold: true, indent: 8 });
+      L.push({ text: h.explanation, indent: 16 });
+      if (h.citation_url) L.push({ text: h.citation_url, size: 8, color: MUTED, indent: 16 });
     }
-    lines.push({ text: "" });
+  gap();
+
+  h2(c.docs);
+  if (req.documents.length)
+    for (const d of req.documents) {
+      L.push({ text: d.filename ?? d.doc_type, bold: true, indent: 8 });
+      L.push({ text: d.summary, indent: 16 });
+    }
+  else L.push({ text: c.noDocs });
+  gap();
+  L.push({ text: c.disclaimer, size: 9, color: MUTED });
+
+  const draft = { facts: f, results: req.results, lang, documents: req.documents } as unknown as DraftRequest;
+  const appeal = appealBlocks(draft);
+  if (req.include_appeal ?? appeal.suggested) {
+    L.push({ text: c.appealTitle, bold: true, size: 9, color: MUTED, newPage: true });
+    L.push(...toLines(appeal.blocks));
   }
-  if (req.documents.length) {
-    lines.push({ text: c.docs, bold: true, size: 12 });
-    for (const d of req.documents) lines.push({ text: `- ${d.filename ?? d.doc_type}: ${d.summary}` });
-    lines.push({ text: "" });
+  const clin = clinicianBlocks(draft);
+  if (req.include_clinician ?? clin.suggested) {
+    L.push({ text: c.clinTitle, bold: true, size: 9, color: MUTED, newPage: true });
+    L.push(...toLines(clin.blocks));
   }
-  lines.push({ text: c.disclaimer, size: 9 });
-  return buildPdf(lines);
+  return buildPdf(L, { title: c.title, lang, today, footer: c.sub });
 }
 
 // ---------- Insights ----------

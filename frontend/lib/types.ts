@@ -172,6 +172,9 @@ export interface PacketRequest {
   documents: ExtractedDocument[];
   lang: Lang;
   name?: string | null;
+  // null or omitted = include only when relevant, true = always, false = never
+  include_appeal?: boolean | null;
+  include_clinician?: boolean | null;
 }
 
 // ---------- Demo personas ----------
