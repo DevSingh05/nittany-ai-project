@@ -19,7 +19,7 @@ import {
 import Image from "next/image";
 import { useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { fieldsToConfirm } from "@/lib/facts";
-import { MODEL_CARD_URL, docTypeLabels, enrollmentLabels, formatDate, humanizeKey, t } from "@/lib/i18n";
+import { docTypeLabels, enrollmentLabels, formatDate, humanizeKey, t } from "@/lib/i18n";
 import type { ExtractedDocument, FieldValue, Lang } from "@/lib/types";
 import { Button, PageHeader, Spinner, Tag } from "@/components/shared/ui";
 
@@ -100,7 +100,7 @@ export function UploadStep({
           </h2>
           <p>{t(lang, "consentBody")}</p>
           <a
-            href={MODEL_CARD_URL}
+            href="/privacy"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 self-start font-semibold text-brand underline underline-offset-2"

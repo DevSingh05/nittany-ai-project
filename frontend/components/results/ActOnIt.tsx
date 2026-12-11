@@ -4,11 +4,11 @@
 // and the "What to tell DHS" script. Nothing here calls a model. The script comes from
 // POST /api/script (fixed templates) and the card is hidden if that call fails.
 
-import { CalendarPlus, CircleCheck, Copy, ExternalLink, Square, Volume2 } from "lucide-react";
+import { CalendarPlus, Copy, ExternalLink, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getScript } from "@/lib/api";
 import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
-import { buildIcs, downloadIcs } from "@/lib/ics";
+import { buildIcsMany, downloadIcs } from "@/lib/ics";
 import type { EvaluateResponse, Facts, Lang, ProgramResult, ProgramScript, ScriptResponse } from "@/lib/types";
 import { Button, Tag } from "@/components/shared/ui";
 
@@ -86,33 +86,34 @@ export function ListenButton({ text, lang, label }: { text: string; lang: Lang; 
   );
 }
 
-/** Downloads an .ics file for one program deadline, with a reminder 7 days before. */
-function CalendarButton({ result, lang, onDone }: { result: ProgramResult; lang: Lang; onDone: () => void }) {
-  const iso = result.deadline;
-  if (!iso) return null;
-  const program = programLabels[lang][result.program] ?? result.program;
+/** One quiet link: a calendar file with every deadline and a reminder 7 days before each. */
+export function CalendarLink({ results, lang, onDone }: { results: ProgramResult[]; lang: Lang; onDone: () => void }) {
+  const withDeadline = results.filter((r): r is ProgramResult & { deadline: string } => Boolean(r.deadline));
+  if (withDeadline.length === 0) return null;
   return (
     <Button
-      variant="quiet"
+      variant="ghost"
       size="sm"
-      className="text-left"
+      className="self-start px-0"
       onClick={() => {
-        const ics = buildIcs({
-          uid: `${result.program}-${iso}@coveragekeeper`,
-          dateIso: iso,
-          title: t(lang, "calendarEventTitle", { program }),
-          description: t(lang, "calendarEventBody", { program, date: formatDate(iso, lang) }),
-          alarm: t(lang, "calendarAlarm", { program }),
-        });
-        downloadIcs(`coveragekeeper-${result.program}-deadline.ics`, ics);
+        const ics = buildIcsMany(
+          withDeadline.map((r) => {
+            const program = programLabels[lang][r.program] ?? r.program;
+            return {
+              uid: `${r.program}-${r.deadline}@coveragekeeper`,
+              dateIso: r.deadline,
+              title: t(lang, "calendarEventTitle", { program }),
+              description: t(lang, "calendarEventBody", { program, date: formatDate(r.deadline, lang) }),
+              alarm: t(lang, "calendarAlarm", { program }),
+            };
+          }),
+        );
+        downloadIcs("coveragekeeper-dates.ics", ics);
         onDone();
       }}
     >
       <CalendarPlus aria-hidden className="size-4 shrink-0" />
-      <span>
-        {t(lang, "calendarAdd", { program })}
-        <span className="block text-xs font-normal text-muted">{formatDate(iso, lang)}</span>
-      </span>
+      {t(lang, "calendarAddAll")}
     </Button>
   );
 }
@@ -148,30 +149,18 @@ export function useScript(lang: Lang, facts: Facts, results: ProgramResult[]): S
   return state?.key === key ? state.data : null;
 }
 
-/** Calendar reminders and a spoken summary, for the "Over time" section. */
+/** Spoken summary, tucked into a small "More" section so the default view stays quiet. */
 export function OverTime({ lang, result }: { lang: Lang; result: EvaluateResponse }) {
-  const [calendarDone, setCalendarDone] = useState(false);
-  const withDeadline = result.results.filter((r) => r.deadline);
   const summary = summaryText(result.results, lang);
-
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-ink">{t(lang, "overTimeBody")}</p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        {withDeadline.map((r) => (
-          <CalendarButton key={r.program} result={r} lang={lang} onDone={() => setCalendarDone(true)} />
-        ))}
+    <details className="group">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-brand underline-offset-4 hover:underline">
+        {t(lang, "moreMenu")}
+      </summary>
+      <div className="pt-2">
         <ListenButton text={summary} lang={lang} label={t(lang, "listenSummary")} />
       </div>
-      <div aria-live="polite">
-        {calendarDone && (
-          <p className="flex animate-fade items-center gap-2 text-sm font-medium text-ok">
-            <CircleCheck aria-hidden className="size-5" />
-            {t(lang, "calendarDone")}
-          </p>
-        )}
-      </div>
-    </div>
+    </details>
   );
 }
 
@@ -229,21 +218,24 @@ function ProgramScriptBlock({ s, lang, disclaimer }: { s: ProgramScript; lang: L
                   {ln.detail}
                 </p>
               )}
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                <span>{t(lang, "scriptRule", { id: ln.rule_id })}</span>
-                {ln.citation_url && (
-                  <a
-                    href={ln.citation_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-6 items-center gap-1 font-semibold text-brand underline underline-offset-2"
-                  >
-                    {t(lang, "readRule")}
-                    <ExternalLink aria-hidden className="size-3.5" />
-                    <span className="sr-only">{t(lang, "opensNewTab")}</span>
-                  </a>
-                )}
-              </p>
+              <details className="text-xs text-muted">
+                <summary className="min-h-6 cursor-pointer">{t(lang, "detailsLabel")}</summary>
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+                  <span>{t(lang, "scriptRule", { id: ln.rule_id })}</span>
+                  {ln.citation_url && (
+                    <a
+                      href={ln.citation_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-6 items-center gap-1 font-semibold text-brand underline underline-offset-2"
+                    >
+                      {t(lang, "readRule")}
+                      <ExternalLink aria-hidden className="size-3.5" />
+                      <span className="sr-only">{t(lang, "opensNewTab")}</span>
+                    </a>
+                  )}
+                </p>
+              </details>
             </li>
           ))}
         </ul>
@@ -268,7 +260,6 @@ function ProgramScriptBlock({ s, lang, disclaimer }: { s: ProgramScript; lang: L
           <Copy aria-hidden className="size-4" />
           {t(lang, "scriptCopy")}
         </Button>
-        <ListenButton text={full} lang={lang} label={`${t(lang, "listenScript")}: ${program}`} />
         <span aria-live="polite" className="text-sm font-medium text-ink">
           {copied === "ok" && t(lang, "scriptCopied")}
           {copied === "failed" && t(lang, "scriptCopyFailed")}
