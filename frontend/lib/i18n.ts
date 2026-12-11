@@ -131,6 +131,74 @@ const en = {
   // Errors
   networkError: "We couldn't reach the server.",
   genericError: "Something went wrong.",
+
+  // Landing polish (#23)
+  heroEyebrow: "For Pennsylvanians on Medicaid and SNAP",
+  trustFree: "Free to use",
+  trustLangs: "English and Spanish",
+  trustNoSave: "We don't save your files",
+  previewLabel: "Example of a result",
+  previewName: "James, 51",
+  previewReason: "Cares for his mother, who has dementia.",
+  previewProof: "Proof to keep: a note from her doctor",
+  previewDecided: "Checked against the written rules",
+  personaDocs: "{n} sample documents",
+  personaDoc: "1 sample document",
+
+  // Consent before upload
+  consentTitle: "Before you add documents",
+  consentBody:
+    "To read your documents, we send the pictures to an AI model. CoverageKeeper doesn't store your documents, photos or answers. When you close this page, they're gone.",
+  consentLink: "What the AI can and can't do",
+
+  // Field confirmation
+  confirmTitle: "Check what we read",
+  confirmIntro: "Look at the items marked \"Please check\". Tap \"Looks right\" or fix the number.",
+  confirmNeeded: "Please check",
+  confirmBtn: "Looks right",
+  editBtn: "Fix it",
+  saveBtn: "Save",
+  cancelBtn: "Cancel",
+  confirmedLabel: "You confirmed this",
+  editedLabel: "You fixed this",
+  sourceQuote: "Where we read this",
+  fieldConfHigh: "Clear",
+  fieldConfMed: "Probably right",
+  fieldConfLow: "Hard to read",
+  confirmRemaining: "Check {n} more items to continue.",
+  confirmRemainingOne: "Check 1 more item to continue.",
+  couldntRead: "Parts of this document were hard to read. Check the items below, or add a clearer photo.",
+  editFieldLabel: "Correct value for {field}",
+  fieldSaved: "Saved. {field} is now {value}.",
+  fieldConfirmed: "{field} confirmed.",
+
+  // Chat guard
+  guardChecked: "{n} numbers checked against your documents",
+  guardCheckedOne: "1 number checked against your documents",
+  guardCaught: "Caught and removed, didn't match your documents: {list}",
+  guardFallback: "We double-checked this answer",
+  guardFallbackHelp:
+    "A number in the first answer didn't match your documents, so we replaced it with an answer we could check.",
+  chatStarting: "Starting the conversation…",
+
+  // Results
+  decidedBadge: "Decided by the rules engine, not AI",
+  decidedWhat: "What does this mean?",
+  decidedHelp:
+    "This result comes from fixed rules written from the law. The same answers always give the same result. AI only helps read your documents and ask questions. It never decides your result.",
+  decidedSource: "Source: {v}",
+
+  // Feedback
+  feedbackTitle: "Was this right?",
+  feedbackPrototype: "Prototype",
+  feedbackIntro: "Tell us if this matches your situation. It helps us make CoverageKeeper better.",
+  feedbackYes: "Yes, this looks right",
+  feedbackNo: "No, something is wrong",
+  feedbackNoteLabel: "Anything we should know? (optional)",
+  feedbackSend: "Send feedback",
+  feedbackThanks: "Thank you. Your feedback helps us improve.",
+  feedbackLocal: "In this prototype, feedback stays on your device. Nothing is sent.",
+  footerLimits: "How it works and its limits",
 };
 
 export type MessageKey = keyof typeof en;
@@ -262,7 +330,73 @@ const es: Record<MessageKey, string> = {
 
   networkError: "No pudimos conectar con el servidor.",
   genericError: "Algo salió mal.",
+
+  heroEyebrow: "Para personas en Pensilvania con Medicaid y SNAP",
+  trustFree: "Gratis",
+  trustLangs: "Inglés y español",
+  trustNoSave: "No guardamos sus archivos",
+  previewLabel: "Ejemplo de un resultado",
+  previewName: "James, 51 años",
+  previewReason: "Cuida a su madre, que tiene demencia.",
+  previewProof: "Prueba que debe guardar: una nota de su médico",
+  previewDecided: "Revisado con las reglas escritas",
+  personaDocs: "{n} documentos de muestra",
+  personaDoc: "1 documento de muestra",
+
+  consentTitle: "Antes de agregar documentos",
+  consentBody:
+    "Para leer sus documentos, enviamos las fotos a un modelo de inteligencia artificial (IA). CoverageKeeper no guarda sus documentos, fotos ni respuestas. Cuando cierre esta página, se borran.",
+  consentLink: "Lo que la IA puede y no puede hacer",
+
+  confirmTitle: "Revise lo que leímos",
+  confirmIntro: "Mire los datos marcados con \"Revíselo\". Toque \"Está bien\" o corrija el dato.",
+  confirmNeeded: "Revíselo",
+  confirmBtn: "Está bien",
+  editBtn: "Corregir",
+  saveBtn: "Guardar",
+  cancelBtn: "Cancelar",
+  confirmedLabel: "Usted lo confirmó",
+  editedLabel: "Usted lo corrigió",
+  sourceQuote: "Dónde lo leímos",
+  fieldConfHigh: "Claro",
+  fieldConfMed: "Probablemente bien",
+  fieldConfLow: "Difícil de leer",
+  confirmRemaining: "Revise {n} datos más para continuar.",
+  confirmRemainingOne: "Revise 1 dato más para continuar.",
+  couldntRead:
+    "Partes de este documento fueron difíciles de leer. Revise los datos de abajo o agregue una foto más clara.",
+  editFieldLabel: "Valor correcto de {field}",
+  fieldSaved: "Guardado. {field} ahora es {value}.",
+  fieldConfirmed: "{field} confirmado.",
+
+  guardChecked: "{n} números revisados con sus documentos",
+  guardCheckedOne: "1 número revisado con sus documentos",
+  guardCaught: "Detectado y quitado, no coincidía con sus documentos: {list}",
+  guardFallback: "Revisamos esta respuesta dos veces",
+  guardFallbackHelp:
+    "Un número de la primera respuesta no coincidía con sus documentos, así que la cambiamos por una respuesta que pudimos revisar.",
+  chatStarting: "Empezando la conversación…",
+
+  decidedBadge: "Lo decidieron las reglas, no la IA",
+  decidedWhat: "¿Qué significa esto?",
+  decidedHelp:
+    "Este resultado viene de reglas fijas escritas a partir de la ley. Las mismas respuestas siempre dan el mismo resultado. La IA solo ayuda a leer sus documentos y hacer preguntas. Nunca decide su resultado.",
+  decidedSource: "Fuente: {v}",
+
+  feedbackTitle: "¿Fue correcto?",
+  feedbackPrototype: "Prototipo",
+  feedbackIntro: "Díganos si esto coincide con su situación. Nos ayuda a mejorar CoverageKeeper.",
+  feedbackYes: "Sí, se ve bien",
+  feedbackNo: "No, algo está mal",
+  feedbackNoteLabel: "¿Algo que debamos saber? (opcional)",
+  feedbackSend: "Enviar comentario",
+  feedbackThanks: "Gracias. Sus comentarios nos ayudan a mejorar.",
+  feedbackLocal: "En este prototipo, los comentarios se quedan en su dispositivo. No se envía nada.",
+  footerLimits: "Cómo funciona y sus límites",
 };
+
+export const MODEL_CARD_URL =
+  "https://github.com/DevSingh05/nittany-ai-project/blob/coveragekeeper/prototype/docs/model-card.md";
 
 const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, es };
 

@@ -19,8 +19,11 @@ export function formatFact(key: FactKey, facts: Facts, lang: Lang): string {
 export function FactsPanel({ facts, lang }: { facts: Facts; lang: Lang }) {
   const keys = knownFactKeys(facts);
   return (
-    <section aria-labelledby="facts-heading" className="rounded-2xl border border-line bg-white p-4">
-      <h2 id="facts-heading" className="mb-3 flex items-center gap-2 font-bold text-ink">
+    <section
+      aria-labelledby="facts-heading"
+      className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+    >
+      <h2 id="facts-heading" className="mb-3 flex items-center gap-2 font-semibold text-ink">
         <ListChecks aria-hidden className="size-5 text-brand" />
         {t(lang, "knownTitle")}
       </h2>
