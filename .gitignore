@@ -1,0 +1,28 @@
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# data (keep small samples only; large data goes elsewhere)
+data/raw/
+data/*.parquet
+data/*.zip
+ml/models/
+*.ckpt
+
+# misc
+.DS_Store
+.vercel

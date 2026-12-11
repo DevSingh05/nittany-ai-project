@@ -1,0 +1,22 @@
+name: Idea
+description: Propose a project idea
+labels: ["idea"]
+body:
+  - type: input
+    id: pitch
+    attributes:
+      label: One-line pitch
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem, user and evidence
+  - type: textarea
+    id: ai
+    attributes:
+      label: AI core and data
+  - type: textarea
+    id: scope
+    attributes:
+      label: Prototype scope / MVP scope
