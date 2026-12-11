@@ -12,7 +12,7 @@ This page says what the AI in CoverageKeeper does, what it doesn't do, what we h
 |---|---|---|---|---|
 | **Document extraction** | Yes (vision model) | Reads one photo or PDF. Classifies it (DHS notice, paystub, school enrollment, medical note, other), writes a one-sentence summary, pulls out fields (dates, amounts, employer, enrollment level), and gives one confidence score for the whole document. Paystub hours and pay are converted to monthly figures **in Python**, not by the model. | Decide anything about eligibility. Store the document. Read more than one document per call. | `backend/app/extract.py` |
 | **Interviewer** | Yes (text model) | Asks one plain-language question at a time about facts the rules engine still needs, in English or Spanish, and turns answers into structured facts. A regex check throws out any reply where the model states an eligibility outcome and swaps in a scripted line. | Decide eligibility. Give legal advice. Ask about anything the rules don't need. | `backend/app/interview.py` |
-| **Rules engine** | **No** | Takes the facts and returns exempt / compliant / needs info / at risk for Medicaid and SNAP, rule by rule. Each rule has an ID, a met / not met / unknown result, an explanation, a source link (CFR, U.S. Code or PA DHS) and the proof that would back it. Missing facts give "needs info", never a guess. | Use any model. Change its answer based on wording. | `backend/app/rules/` (27 rules, version `2026-12-10`) |
+| **Rules engine** | **No** | Takes the facts and returns exempt / compliant / needs info / at risk for Medicaid and SNAP, rule by rule. Each rule has an ID, a met / not met / unknown result, an explanation, a source link (CFR, U.S. Code or PA DHS) and the proof that would back it. Missing facts give "needs info", never a guess. | Use any model. Change its answer based on wording. | `backend/app/rules/` (37 rules, version `2026-12-11`) |
 | **Proof packet** | No | Builds the PDF from templates and the rules engine's output. | Call any model. | `backend/app/packet.py` |
 | **Student SNAP-gap model** | Yes (logistic regression we trained) | Offline analysis of public Census data (ACS 2023 PUMS): estimates how many PA college students look SNAP-eligible and which regions and groups are most often not in SNAP households. Results are a precomputed JSON served at `/api/insights`. | Run on any user. Score, rank or screen any person. Touch eligibility. | `ml/student_snap_gap/`, `backend/app/insights.py` |
 
@@ -26,7 +26,7 @@ This page says what the AI in CoverageKeeper does, what it doesn't do, what we h
 | Refusal fallback | Chosen by Anthropic (`fallbacks: "default"`) | If Sonnet 5.5 declines a request, Anthropic's server-side fallback may answer with another Claude model in the same call. We don't log which model answered. |
 | Free option | **Gemini** (`gemini-flash-latest`, an alias Google moves to its newest Flash model) via the Gemini API | `LLM_PROVIDER=gemini`, or `auto` with only `GEMINI_API_KEY` set. Added Dec 11 so the team can demo without paying. **See §7 before using the free tier with real people.** |
 | Configured, unused | Claude Opus 5.5 (`claude_model_heavy`) | No current code path calls it. |
-| No model | `DEMO_MODE=true` | Extraction returns canned results for the 7 sample documents; the interviewer is a deterministic script. |
+| No model | `DEMO_MODE=true` | Extraction returns canned results for the 9 sample documents; the interviewer is a deterministic script. |
 
 All LLM calls go through `backend/app/llm.py`. No LLM is fine-tuned or trained by us. The only model we train is the student SNAP-gap logistic regression (§8a), which runs offline on public survey data and never on a user.
 
@@ -48,7 +48,7 @@ Each of these is expected, not observed: we haven't tested any of them.
 | **Multi-page letters** | Photos are one page per upload. A notice whose deadline is on page 2 may be read as having no deadline. PDFs go to the model whole, but we've never tested a multi-page PDF. | Nothing specific. | Let users group pages into one document; test on real multi-page DHS notices. |
 | **Non-English documents** (Spanish, Nepali, Arabic, others common in PA) | The model can probably read Spanish; other languages are unknown. Field names and summaries come back in English. | Nothing specific. The UI and packet have Spanish text, but extraction summaries are English. | Measure per language (see §5). |
 | **Unusual payroll formats** (ADP, Paychex, small-employer handwritten stubs, year-to-date columns) | Picking the year-to-date total instead of the period amount; wrong pay frequency, which multiplies the monthly figure by the wrong factor. | The prompt says "gross pay for the period (not year-to-date)". Monthly math is in Python, and the summary shows the formula used ("period amount × 26 / 12"). | A test set of real, redacted payroll formats. |
-| **Gig-income screenshots** (DoorDash, Uber, Instacart weekly summaries) | No hours on the screen, so hours come back empty; tips vs. pay confusion; weekly vs. monthly mix-ups. None of our 7 samples is a gig-app screenshot. | Missing hours become "unknown", so the interview asks for them. | Add gig-app screenshots to the test set. |
+| **Gig-income screenshots** (DoorDash, Uber, Instacart weekly summaries) | No hours on the screen, so hours come back empty; tips vs. pay confusion; weekly vs. monthly mix-ups. None of our 9 samples is a gig-app screenshot. | Missing hours become "unknown", so the interview asks for them. | Add gig-app screenshots to the test set. |
 | **Prompt injection** (text in a document telling the model what to do) | Model follows embedded instructions. | The system prompt says to treat document text as data; output is forced into a JSON schema; the rules engine ignores anything that isn't a typed fact. | Red-team set of adversarial documents. |
 | **Model numbers in chat replies** | The interviewer could state a wrong date or dollar amount. | A regex blocks eligibility claims, not numbers. | Provenance guard on every number (issue #26). |
 | **Silent fallback** | If the live model call fails, the interviewer quietly switches to the scripted version. Users aren't told. | Logged server-side only. | Show a small "offline mode" note when this happens. |
@@ -128,8 +128,8 @@ As of Dec 11 2026.
 
 | Piece | Status | Detail |
 |---|---|---|
-| Rules engine, 27 rules with sources | **Real** | Runs on every request. Deterministic, unit-tested. |
-| 51/51 policy scenarios | **Real, but self-graded** | Our team wrote both the rules and the expected answers from the same reading of the policy. It shows the code matches our reading, not that our reading is right. |
+| Rules engine, 37 rules with sources | **Real** | Runs on every request. Deterministic, unit-tested. |
+| 68/68 policy scenarios | **Real, but self-graded** | Our team wrote both the rules and the expected answers from the same reading of the policy. It shows the code matches our reading, not that our reading is right. |
 | Proof packet PDF (English and Spanish) | **Real** | Generated from templates and rule output. Rule explanations inside the Spanish packet are still in English. |
 | Web app: upload → interview → results → packet | **Real** | Runs against the API. If the API is unreachable, the frontend falls back to built-in mock data and shows a "demo" badge. |
 | Spanish UI and packet text | **Real, unreviewed** | Written by the team and AI. No native speaker has reviewed it. |

@@ -36,10 +36,10 @@ Every number we use in public (documentation, one-pager, video, README, pitch) c
 
 | # | Fact | Value | Source | As of |
 |---|---|---|---|---|
-| E1 | Rules engine on labeled policy scenarios | **51 of 51** correct; **27 of 27** rules fire at least once | [eval-results.md](submission/eval-results.md); `backend/evals/run_rules.py` | Dec 10 2026, rules version `2026-12-10` |
+| E1 | Rules engine on labeled policy scenarios | **68 of 68** correct; **37 of 37** rules fire at least once | [eval-results.md](submission/eval-results.md); `backend/evals/run_rules.py` | Dec 11 2026, rules version `2026-12-11` |
 | E2 | Who wrote the 51 scenarios | Our team, the same people who wrote the rules. Not independently reviewed. | [eval-results.md](submission/eval-results.md) | Dec 10 2026 |
 | E3 | Extraction accuracy | **Not measured.** The harness exists (16 fields across 7 synthetic documents) but has not been run with an API key. | [eval-results.md](submission/eval-results.md) | Dec 11 2026 |
-| E4 | Sample documents extraction was built against | **7** synthetic PNGs rendered from our own persona records | `frontend/public/demo-docs/`, `backend/scripts/make_demo_docs.py` | Dec 11 2026 |
+| E4 | Sample documents extraction was built against | **9** synthetic PNGs rendered from our own persona records (2 added for the Jordan student persona; the extraction eval still scores the original 7) | `frontend/public/demo-docs/`, `backend/scripts/make_demo_docs.py` | Dec 11 2026 |
 | E5 | Model API cost per session, Claude Sonnet 5.5 | **about $0.09** (estimate, not measured; thinking tokens could push it to about $0.12) | [model-card.md § Cost](model-card.md#8-cost-per-completed-packet) | Dec 11 2026 prices |
 | E6 | Model API cost per session, Gemini paid tier | **about $0.03** at Dec 2026 prices, **about $0.06** after Google's Jan 1 2027 price change (estimate) | [model-card.md § Cost](model-card.md#8-cost-per-completed-packet) | Dec 11 2026 prices |
 | E7 | Model prices used | Claude Sonnet 5.5: $2 / $10 per million input / output tokens. Gemini 3.8 Flash (paid): $0.75 / $3.75 through Dec 31 2026, $1.50 / $7.50 from Jan 1 2027. | [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing); [Gemini API pricing](https://aistudio.google.com/docs/pricing) | Dec 11 2026 |

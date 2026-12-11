@@ -1,18 +1,18 @@
 # CoverageKeeper evaluation results
 
-Generated 2026-12-10 by `backend/evals/` (branch `17-rubric-gaps`). Rerun:
+Rules section regenerated 2026-12-11; first generated 2026-12-10 by `backend/evals/` (branch `17-rubric-gaps`). Rerun:
 
 ```bash
 cd backend
 uv run python -m evals.run_rules
-uv run python -m evals.run_extraction   # needs ANTHROPIC_API_KEY, DEMO_MODE=false
+uv run python -m evals.run_extraction   # needs ANTHROPIC_API_KEY or GEMINI_API_KEY, DEMO_MODE=false
 ```
 
 **How the rules scenarios were labeled.** Each expected result was written from the policy text (H.R. 1; 42 CFR 435.551-558; 7 U.S.C. 2015; 7 CFR 273.5, 273.7, 273.24; PA DHS guidance), starting from a fully described person who meets nothing and changing one or two facts. **Limitation:** our team wrote both the rules and the labels from the same reading of the policy, so this checks that the code does what we believe the policy says, not that our reading is right. That second check is the 50-case set to be reviewed by a legal aid partner for the MVP.
 
-## Rules engine: 51/51 scenarios correct
+## Rules engine: 68/68 scenarios correct
 
-Rules version `2026-12-10`. 27 of 27 rules fired at least once.
+Rules version `2026-12-11`. 37 of 37 rules fired at least once.
 
 | | Case | Expected | Engine | Rules met | Policy reason |
 |---|---|---|---|---|---|
@@ -62,12 +62,28 @@ Rules version `2026-12-10`. 27 of 27 rules fired at least once.
 | ✅ | `snap-tribal` | exempt | exempt | SNAP-EX-TRIBAL, SNAP-STUDENT-ELIG | Tribal member exemption added by H.R. 1. |
 | ✅ | `snap-veteran` | at_risk | at_risk | SNAP-STUDENT-ELIG | H.R. 1 removed the veteran exemption. |
 | ✅ | `snap-homeless` | at_risk | at_risk | SNAP-STUDENT-ELIG | H.R. 1 removed homelessness (statute; PA page still lists it). |
-| ✅ | `snap-student-no-exemption` | at_risk | at_risk | SNAP-EX-STUDENT | College student 18-49, half-time, 10 hrs work, no work-study: fails the student rule. |
-| ✅ | `snap-student-work-study` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG | Student with work-study meets a 273.5 exemption; half-time students are exempt from ABAWD (273.7(b)(1)(viii)). |
-| ✅ | `snap-student-works-20` | exempt | exempt | SNAP-EX-STUDENT, SNAP-CE-HOURS, SNAP-STUDENT-ELIG | Student working 20 hrs/week (80/month) meets a 273.5 exemption. |
-| ✅ | `snap-student-unknown-ws` | needs_info | needs_info | SNAP-EX-STUDENT | Student; work-study status unknown. |
-| ✅ | `snap-student-age-55` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG | Student rule is only for ages 18-49; half-time school exempts from ABAWD. |
-
+| ✅ | `snap-student-no-exemption` | at_risk | at_risk | SNAP-EX-STUDENT, SNAP-STUDENT-MEALPLAN | College student 18-49, half-time, 10 hrs work, no work-study: fails the student rule. |
+| ✅ | `snap-student-work-study` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-WORKSTUDY | Student with work-study meets a 273.5 exemption; half-time students are exempt from ABAWD (273.7(b)(1)(viii)). |
+| ✅ | `snap-student-works-20` | exempt | exempt | SNAP-EX-STUDENT, SNAP-CE-HOURS, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-WORK20 | Student working 20 hrs/week (80/month) meets a 273.5 exemption. |
+| ✅ | `snap-student-unknown-ws` | needs_info | needs_info | SNAP-EX-STUDENT, SNAP-STUDENT-MEALPLAN | Student; work-study status unknown. |
+| ✅ | `snap-student-age-55` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-AGE | Student rule is only for ages 18-49; half-time school exempts from ABAWD. |
+| ✅ | `snap-stu-work-study-8h` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-WORKSTUDY | Jordan: work-study counts regardless of hours (PA; 273.5(b)(6)); 8 hrs/week. |
+| ✅ | `snap-stu-work-19h` | at_risk | at_risk | SNAP-EX-STUDENT, SNAP-STUDENT-MEALPLAN | 19 hrs/week (76/month) is under the 20-hour exemption. |
+| ✅ | `snap-stu-child-under-6` | exempt | exempt | SNAP-EX-CHILD, SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-CHILD-UNDER-6 | Caring for a child under 6 (273.5(b)(8)). |
+| ✅ | `snap-stu-child-6-11-no-care` | exempt | exempt | SNAP-EX-CHILD, SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-CHILD-6-11 | Child 6-11 and adequate child care unavailable (273.5(b)(9)). |
+| ✅ | `snap-stu-child-6-11-has-care` | at_risk | at_risk | SNAP-EX-CHILD, SNAP-EX-STUDENT, SNAP-STUDENT-MEALPLAN | Child 6-11 with child care, not single full-time: no student exemption (ABAWD child exemption alone doesn't pass the student rule). |
+| ✅ | `snap-stu-single-parent-ft` | exempt | exempt | SNAP-EX-CHILD, SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-SINGLE-PARENT | Single parent, full-time, child under 12 (273.5(b)(10)). |
+| ✅ | `snap-stu-single-parent-half` | at_risk | at_risk | SNAP-EX-CHILD, SNAP-EX-STUDENT, SNAP-STUDENT-MEALPLAN | Single-parent exemption needs full-time enrollment; this student is half-time. |
+| ✅ | `snap-stu-child-ages-unknown` | needs_info | needs_info | SNAP-EX-CHILD, SNAP-EX-STUDENT, SNAP-STUDENT-MEALPLAN | Has a child under 14 but the age band (under 6 / 6-11) is unknown. |
+| ✅ | `snap-stu-act101` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-ET-PROGRAM | Enrolled through a DHS-approved program such as Act 101 (273.5(b)(11); PA list). |
+| ✅ | `snap-stu-tanf` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-TANF | Receiving TANF (273.5(b)(3)). |
+| ✅ | `snap-stu-tanf-unknown` | at_risk | at_risk | SNAP-EX-STUDENT, SNAP-STUDENT-MEALPLAN | TANF/approved program unknown and nothing else met: still no exemption (documented choice; the interview asks). |
+| ✅ | `snap-stu-age-50` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-AGE | Student aged 50 is outside 18-49 (273.5(b)(1)); half-time school covers ABAWD. |
+| ✅ | `snap-stu-unfit` | exempt | exempt | SNAP-EX-UNFIT, SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-UNFIT | Physically or mentally unfit (273.5(b)(2)). |
+| ✅ | `snap-stu-meal-plan-10` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-WORKSTUDY | PA: a meal plan of 10 or fewer meals a week doesn't block SNAP. |
+| ✅ | `snap-stu-meal-plan-14` | at_risk | at_risk | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STU-WORKSTUDY | PA: more than 10 meals a week on a meal plan means not eligible, even with work-study. |
+| ✅ | `snap-stu-meal-plan-unknown` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STU-WORKSTUDY | Meal plan unknown is not held against the student (soft gate). |
+| ✅ | `ma-jordan-school` | compliant | compliant | MA-CE-SCHOOL | Jordan: half-time school meets Medicaid; SNAP is exempt (not compliant), so MA-EX-SNAP does not apply. |
 
 ## Extraction (Claude vision on the 7 sample documents)
 
