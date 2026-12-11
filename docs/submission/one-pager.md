@@ -20,10 +20,14 @@ Nittany AI Challenge 2026-27 · Team: Dev Singh, Rishit [last name], Deekshith [
 
 **Who it's for.** Medicaid expansion adults with irregular work or unrecognized exemptions; SNAP adults under the new rules; Penn State students, whose half-time enrollment counts but has to be reported, and of whom many miss SNAP (59% of potentially eligible college students nationally didn't get it, [GAO-24-107074](https://www.gao.gov/products/gao-24-107074)); and the legal aid, health center and campus staff who help them.
 
+**Example: Jordan** (fictional), a Penn State Altoona sophomore with a $2,500 Federal Work-Study job at 8 hours a week, was denied SNAP because "college students are not eligible." Work-study is a student exemption regardless of hours, so CoverageKeeper finds Jordan SNAP-exempt (citing [7 CFR 273.5](https://www.ecfr.gov/current/title-7/section-273.5) and [PA DHS](https://www.pa.gov/agencies/dhs/resources/snap/snap-college-students.html)), flags that the denial may be wrong, and puts the fair-hearing deadline (Mar 1 2027, 90 days from the notice) in the packet.
+
+**The student gap in PA.** From Census ACS 2023 survey data, we estimate about 50,900 Pennsylvania college students (±6,000) look SNAP-eligible under the student rules but live in households not receiving SNAP. It's a proxy (no work-study data; the survey under-reports SNAP), and our model on it (AUC 0.76) is for planning outreach, never for scoring individuals ([write-up](../student-snap-gap.md)).
+
 **Trust by design.** Our server doesn't store documents; each one is sent to the AI provider to be read, and Anthropic's terms bar training on it. Nothing is submitted for you. Every result is labeled information, not legal advice, and uncertain cases go to a human navigator. Limits and what we haven't measured yet: [model card](../model-card.md).
 
 **Different from what exists.** COMPASS takes documents but doesn't tell you which ones you need. State vendor tools verify income for the agency. Propel and generic screeners explain the rules but don't check your case. CoverageKeeper works for the enrollee, on exemptions and proof.
 
 **Organizations we are reaching out to (no partner has signed on yet).** Pennsylvania Health Law Project, MidPenn Legal Services, Centre County Assistance Office partners, Penn State Student Affairs and the Lion's Pantry, Penn State Office of Rural Health, and FQHCs.
 
-**Roadmap.** Prototype (Dec 11): three personas, end to end, English and Spanish (Spanish not yet reviewed by a native speaker). MVP (Mar 16 2027): reviewed Spanish, SMS renewal reminders, a navigator view, and accuracy measured on a 50-case set reviewed by legal aid. Pitch: Apr 15 2027, eleven weeks before enforcement.
+**Roadmap.** Prototype (Dec 11): four personas, end to end, English and Spanish (Spanish not yet reviewed by a native speaker). MVP (Mar 16 2027): reviewed Spanish, SMS renewal reminders, a navigator view, and accuracy measured on a 50-case set reviewed by legal aid. Pitch: Apr 15 2027, eleven weeks before enforcement.
