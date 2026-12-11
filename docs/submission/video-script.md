@@ -85,7 +85,11 @@ Chat ───► Claude asks questions ──┘
 Label on the rules box: **No AI here. Every rule cites DHS.**
 
 **Narration:**
-> "Here's the design choice that matters most. Claude does two things: it reads documents and it asks questions. It never decides eligibility. That's done by a rules engine in plain code, where every rule links to its DHS or federal source and has tests behind it. If the state changes a number, we change one line."
+> "Here's the design choice that matters most. Claude does two things: it reads documents and it asks questions. It never decides eligibility. That's done by a rules engine in plain code, where every rule links to its DHS or federal source. We tested it on fifty-one policy scenarios covering every exemption, and it got all fifty-one right. If the state changes a number, we change one line."
+
+**On screen, under the diagram:** *Rules engine: 51/51 labeled policy scenarios correct, all 27 rules covered.* If the extraction eval has been run with a key, add its line too (e.g. *Extraction: N/16 fields on sample documents*), using the real number only.
+
+> **Why this segment matters for scoring.** The Phase 2 page says teams "will score higher if you demonstrate how [the LLM] is being used". Segments 4 and 5 should therefore show Claude's raw output on screen, meaning the extracted fields with their confidence and the interview question it chose, not just the final verdict.
 
 If recording in DEMO_MODE, add on screen: *"Demo recorded with cached AI responses for reliability; the same pipeline runs live."* (Only use this wording if it's true.)
 
