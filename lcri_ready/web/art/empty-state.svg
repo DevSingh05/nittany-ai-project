@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" role="img" fill="none">
+<title>Nothing loaded yet</title>
+<desc>An empty open tray with a single water drop above it, showing that no inventory has been loaded yet.</desc>
+<style>
+.l{fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:var(--n) 9999;stroke-dashoffset:var(--n);animation:lcri-draw var(--t,1.1s) cubic-bezier(.45,0,.2,1) forwards;animation-delay:calc(var(--d,0)*1s)}
+.a{stroke:var(--art-accent,#c2570c)}
+@keyframes lcri-draw{99%{stroke-dasharray:var(--n) 9999;stroke-dashoffset:0}100%{stroke-dasharray:none;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.l,.loop{animation:none!important;stroke-dasharray:none;stroke-dashoffset:0}}
+.loop{animation:lcri-bob 3.4s ease-in-out 2s infinite}@keyframes lcri-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}</style>
+<path class="l" style="--n:330px;--d:0;--t:1.2s" d="M40 119.8Q55.9 134.3 70.3 150.2Q120.2 150.6 170.1 149.8Q184.6 134.7 199.7 120.3"/>
+<path class="l" style="--n:70px;--d:0.8;--t:.5s" d="M40.2 120.2Q58.2 119.7 76.3 120.3"/>
+<path class="l" style="--n:70px;--d:0.8;--t:.5s" d="M163.8 119.9Q182 118.7 200.1 119.8"/>
+<path class="l" style="--n:174px;--d:1.0;--t:.8s" d="M76.1 120.2Q79.1 124 82.2 127.8Q120 127.2 157.8 128.1Q161.1 124.2 164.1 120.2"/>
+<path class="l" style="--n:32px;--d:1.3;--t:.3s" d="M70.1 150Q70 157 70 164.1"/>
+<path class="l" style="--n:31px;--d:1.3;--t:.3s" d="M170.1 150Q170.2 157 170.1 164"/>
+<path class="l a loop" style="--n:231px;--d:1.5;--t:1.2s" d="M115 44Q120.1 33.8 125.1 43.8Q130 53.8 133.9 60Q137.8 66.3 136.9 73.3Q135.9 80.3 131.9 85.2Q127.9 90.1 123.8 91.1Q119.7 92.1 116 91.2Q112.3 90.3 108.1 85.3Q103.9 80.3 102.9 73Q102 65.8 106 60Q110 54.2 115 44"/>
+<path class="l" style="--n:20px;--d:2.2;--t:.25s" d="M91.9 140Q95.5 140.1 99.1 140"/>
+<path class="l" style="--n:19px;--d:2.3;--t:.25s" d="M110 140Q113.5 140 117.1 139.9"/>
+<path class="l" style="--n:19px;--d:2.4;--t:.25s" d="M128 140Q131.5 140 135 140"/>
+<path class="l" style="--n:19px;--d:2.5;--t:.25s" d="M146 140Q149.5 140.1 153 140"/>
+</svg>
