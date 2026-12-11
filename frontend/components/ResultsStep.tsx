@@ -23,6 +23,7 @@ import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } f
 import type { EvaluateResponse, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
 import { FactsPanel } from "./FactsPanel";
 import { InsightsCard } from "./InsightsPanel";
+import { WhyPanel } from "./WhyPanel";
 import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "./ui";
 
 export function ResultsStep({
@@ -104,6 +105,8 @@ export function ResultsStep({
               </li>
             ))}
           </ul>
+
+          <WhyPanel lang={lang} facts={facts} />
 
           {missing.length > 0 && (
             <section
