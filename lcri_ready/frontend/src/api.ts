@@ -11,7 +11,7 @@ import type {
 
 const BASE = '/api/lcri'
 
-/** An error whose message is safe to show to a person. */
+/** An error whose message is written for a person to read. */
 export class ApiError extends Error {
   status: number
   constructor(message: string, status: number) {

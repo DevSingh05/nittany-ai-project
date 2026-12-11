@@ -67,7 +67,7 @@ export function LineMap({
 
   useEffect(() => {
     if (!el.current) return
-    const mp = L.map(el.current, { zoomControl: true, attributionControl: true })
+    const mp = L.map(el.current, { zoomControl: true, attributionControl: true, maxZoom: 19, minZoom: 2 })
     mp.attributionControl.setPrefix(false)
     map.current = mp
     return () => {

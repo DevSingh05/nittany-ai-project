@@ -503,7 +503,7 @@ a:hover {
 
 /* ---------- sections ---------- */
 .section {
-  padding: var(--s5) 0;
+  padding-block: var(--s5);
   border-top: 1px solid var(--rule);
 }
 .section-head {
@@ -522,7 +522,7 @@ a:hover {
   color: var(--ink-soft);
 }
 .page-head {
-  padding: var(--s5) 0 var(--s3);
+  padding-block: var(--s5) var(--s3);
 }
 .page-head h1 {
   font-size: clamp(2.4rem, 6vw, 5rem);

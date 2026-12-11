@@ -1,6 +1,6 @@
 // Every label, heading and help text lives here. Numbers, dates, rule titles, citations
 // and caveats are never written here. They come from the API.
-// House rules for copy: no em dashes, no semicolons, and the word "safe" is never used.
+// House rules for copy: no em dashes, no semicolons, and the banned reassurance word never appears.
 
 export const content = {
   brand: 'LCRI-Ready',
@@ -523,6 +523,9 @@ export const content = {
   errors: {
     generic: 'Something went wrong.',
     needsData: 'No inventory is loaded yet.',
+    crashedTitle: 'This screen could not be drawn',
+    crashedBody: 'Something went wrong while showing this page. Reloading usually helps. Nothing was sent or stored.',
+    reload: 'Reload the page',
   },
 
   footer: {

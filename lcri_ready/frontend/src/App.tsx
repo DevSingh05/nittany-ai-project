@@ -1,4 +1,5 @@
 import { HashRouter, Route, Routes } from 'react-router-dom'
+import { Boundary } from './Boundary'
 import { About } from './pages/About'
 import { How } from './pages/How'
 import { Layout } from './Layout'
@@ -18,6 +19,7 @@ export function App() {
   const data = useData()
   return (
     <HashRouter>
+      <Boundary>
       <Routes>
         <Route element={<Layout data={data} />}>
           <Route index element={<Story />} />
@@ -34,6 +36,7 @@ export function App() {
           <Route path="*" element={<Missing />} />
         </Route>
       </Routes>
+      </Boundary>
     </HashRouter>
   )
 }
