@@ -373,6 +373,13 @@ const en = {
   aboutEstimate: "About this estimate",
   insightsSourceShort: "Census ACS 2023, estimate",
   insightsSimple: "About 3 in 4 likely-eligible Pennsylvania college students live in a household that does not get SNAP.",
+  scriptHeading: "For {program}, say:",
+  scriptBring: "Bring or keep: {items}.",
+  scriptAnswerBy: "Answer DHS by {date}.",
+  scriptEmpty: "Answer the last questions and we will fill this in.",
+  scriptGoQuestions: "Go to the questions",
+  scriptCopyAll: "Copy what to say",
+  scriptSource: "Source",
 };
 
 export type MessageKey = keyof typeof en;
@@ -739,6 +746,13 @@ const es: Record<MessageKey, string> = {
   aboutEstimate: "Sobre esta estimación",
   insightsSourceShort: "Census ACS 2023, estimación",
   insightsSimple: "Cerca de 3 de cada 4 universitarios de Pensilvania que probablemente califican viven en un hogar que no recibe SNAP.",
+  scriptHeading: "Para {program}, diga:",
+  scriptBring: "Lleve o guarde: {items}.",
+  scriptAnswerBy: "Responda al DHS antes del {date}.",
+  scriptEmpty: "Conteste las últimas preguntas y lo llenaremos por usted.",
+  scriptGoQuestions: "Ir a las preguntas",
+  scriptCopyAll: "Copiar lo que debe decir",
+  scriptSource: "Fuente",
 };
 
 /** Region names as they appear in GET /api/insights `regions`. */

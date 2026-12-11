@@ -195,7 +195,13 @@ function ResultBody({
 
         {showScript && script && (
           <Disclosure title={t(lang, "discTell")} icon={MessageSquareQuote}>
-            <ScriptCard script={script} lang={lang} />
+            <ScriptCard
+              script={script}
+              lang={lang}
+              results={result.results}
+              name={packet.name}
+              onAnswer={onMoreQuestions}
+            />
           </Disclosure>
         )}
 
