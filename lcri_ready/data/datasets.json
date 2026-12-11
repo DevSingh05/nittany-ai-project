@@ -2,6 +2,7 @@
   "datasets": [
     {
       "id": "norfolk-va-lcri-inventory",
+      "aliases": ["norfolk"],
       "title": "City of Norfolk (VA) LCRI Water Service Line Inventory",
       "publisher": "City of Norfolk Department of Utilities",
       "state": "VA",

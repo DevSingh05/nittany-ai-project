@@ -19,8 +19,9 @@ def _registry() -> list[dict[str, Any]]:
 
 
 def get_dataset(dataset_id: str) -> dict[str, Any]:
+    """Look up by id or by a short alias such as "norfolk". Raises KeyError."""
     for d in _registry():
-        if d["id"] == dataset_id:
+        if d["id"] == dataset_id or dataset_id in d.get("aliases", []):
             return d
     raise KeyError(dataset_id)
 

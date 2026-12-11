@@ -38,6 +38,13 @@ def _hosts() -> list[dict]:
            "sent": ["a fixed query naming the dataset's own columns", "a fixed User-Agent string"],
            "not_sent": ["uploaded inventories", "search text", "anything typed by the user"],
            "file": "data/datasets.py"} for h in socrata],
+        *[{"host": h, "used_for": "GET /api/lcri/lookup (address lookup in the public inventory)",
+           "sent": ["the street address text the user typed, cleaned to letters, digits and a few marks and cut into "
+                    "at most 6 words, inside a server-side filter on the address column", "a row limit of 10",
+                    "a fixed User-Agent string"],
+           "not_sent": ["uploaded inventories", "the visitor's address or browser details"],
+           "not_cached": "These requests skip the disk cache, so the typed address is not written to the cache folder.",
+           "file": "data/lookup.py"} for h in socrata],
     ]
 
 
@@ -66,7 +73,7 @@ def facts() -> dict:
             {"id": "disk_cache", "topic": "disk cache",
              "fact": "Responses from the public data hosts are cached on disk, under the folder below, and are "
                      "reused for a time limit. Files are never deleted automatically. The cache never holds "
-                     "uploads. It does hold the results of system searches, so the folder can reveal what "
+                     "uploads or address lookups, which skip it. It does hold the results of system searches, so the folder can reveal what "
                      "system names were searched for, because the file name is a hash of the full request URL "
                      "and the file holds the matching results. It does not store the URL itself.",
              "cache_dir": str(settings.cache_dir()),
@@ -77,7 +84,7 @@ def facts() -> dict:
              "fact": "The server calls only the public hosts below, from the server, not from the browser. "
                      "Their operators see the server's address, not the visitor's.",
              "hosts": _hosts(),
-             "evidence": ["data/http.py (the only outbound HTTP code)", "data/systems.py", "data/datasets.json"]},
+             "evidence": ["data/http.py (the only outbound HTTP code)", "data/systems.py", "data/datasets.json", "data/lookup.py"]},
             {"id": "no_cookies_or_sessions", "topic": "cookies",
              "fact": "The server sets no cookies, has no session or login, and has no user accounts.",
              "evidence": ["api/main.py (no middleware, no Set-Cookie)"]},
@@ -90,6 +97,11 @@ def facts() -> dict:
                      "use cookies, localStorage or sessionStorage, so closing the tab discards it.",
              "outside_server_code": True,
              "evidence": ["web/app.js"]},
+            {"id": "lookup_and_letter_not_kept", "topic": "address lookup",
+             "fact": "An address lookup sends the typed text to the City's public inventory service from the server, "
+                     "without caching it on disk, and the answer is returned and forgotten. The request letter is built "
+                     "in memory from the typed address and is returned as text. Neither route stores or logs the address.",
+             "evidence": ["api/lookup.py", "data/lookup.py", "data/http.py (use_cache=False skips the cache)"]},
             {"id": "what_if_not_kept", "topic": "what-if",
              "fact": "A what-if request is scored in memory and the hypothetical line is not stored or logged.",
              "evidence": ["api/main.py", "model/whatif.py"]},
