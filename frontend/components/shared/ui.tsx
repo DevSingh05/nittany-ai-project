@@ -1,19 +1,17 @@
 "use client";
 
-import { CircleCheck, CircleHelp, LoaderCircle, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
-import { useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { ChevronDown, CircleCheck, CircleHelp, LoaderCircle, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
+import { useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Status } from "@/lib/types";
 
 type Variant = "primary" | "secondary" | "ghost" | "quiet";
 type Size = "md" | "sm";
 
 const variants: Record<Variant, string> = {
-  primary:
-    "bg-brand text-white shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_1px_2px_rgb(15_94_87/0.35)] hover:bg-brand-dark active:translate-y-px disabled:bg-brand/55 disabled:shadow-none",
-  secondary:
-    "border-2 border-brand/80 bg-surface text-brand hover:border-brand hover:bg-brand-tint active:translate-y-px disabled:opacity-60",
+  primary: "border border-brand bg-brand text-white hover:bg-brand-dark active:translate-y-px disabled:opacity-55",
+  secondary: "border border-brand bg-transparent text-brand hover:bg-brand-tint active:translate-y-px disabled:opacity-60",
   ghost: "text-brand underline-offset-4 hover:underline disabled:opacity-60",
-  quiet: "border border-line-strong bg-surface text-ink hover:bg-sand active:translate-y-px disabled:opacity-60",
+  quiet: "border border-line-strong bg-transparent text-ink hover:bg-sand active:translate-y-px disabled:opacity-60",
 };
 
 const sizes: Record<Size, string> = {
@@ -30,7 +28,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,border-color,transform,box-shadow] duration-150 disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,transform] duration-150 disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${className}`}
       {...props}
     />
   );
@@ -44,8 +42,8 @@ export function Spinner({ className = "size-5" }: { className?: string }) {
 export function PageHeader({ eyebrow, title, intro }: { eyebrow?: string; title: string; intro?: ReactNode }) {
   return (
     <div className="flex animate-rise flex-col gap-2">
-      {eyebrow && <p className="text-sm font-semibold tracking-wide text-clay uppercase">{eyebrow}</p>}
-      <h1 id="step-heading" tabIndex={-1} className="font-display text-3xl leading-tight font-semibold text-ink sm:text-4xl">
+      {eyebrow && <p className="text-sm font-medium tracking-wide text-muted uppercase">{eyebrow}</p>}
+      <h1 id="step-heading" tabIndex={-1} className="font-display text-3xl leading-tight font-normal text-ink sm:text-4xl">
         {title}
       </h1>
       {intro && <p className="max-w-2xl text-lg leading-relaxed text-muted">{intro}</p>}
@@ -66,15 +64,15 @@ export function Tag({
   className?: string;
 }) {
   const tones = {
-    neutral: "bg-sand text-ink",
-    ok: "bg-ok-soft text-ok",
-    warn: "bg-warn-soft text-warn",
-    danger: "bg-danger-soft text-danger",
-    brand: "bg-brand-soft text-brand-dark",
+    neutral: "bg-transparent text-ink",
+    ok: "bg-transparent text-ok",
+    warn: "bg-transparent text-warn",
+    danger: "bg-transparent text-danger",
+    brand: "bg-transparent text-brand-dark",
   };
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-1 rounded-2xl px-2.5 py-1 text-xs leading-snug font-semibold ${tones[tone]} ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 rounded-md border border-current/25 px-2 py-0.5 text-xs leading-snug font-medium ${tones[tone]} ${className}`}
     >
       {Icon && <Icon aria-hidden className="size-3.5 shrink-0" />}
       {children}
@@ -88,33 +86,95 @@ export const STATUS_STYLE: Record<
 > = {
   exempt: {
     icon: ShieldCheck,
-    card: "border-indigo-200",
-    band: "bg-gradient-to-br from-indigo-50 to-white text-indigo-950",
-    chip: "bg-indigo-700 text-white",
-    iconColor: "text-indigo-700",
+    card: "border-teal-800",
+    band: "text-teal-950",
+    chip: "bg-teal-800 text-white",
+    iconColor: "text-teal-800",
   },
   compliant: {
     icon: CircleCheck,
-    card: "border-emerald-200",
-    band: "bg-gradient-to-br from-emerald-50 to-white text-emerald-950",
-    chip: "bg-emerald-700 text-white",
-    iconColor: "text-emerald-700",
+    card: "border-green-800",
+    band: "text-green-950",
+    chip: "bg-green-800 text-white",
+    iconColor: "text-green-800",
   },
   at_risk: {
     icon: TriangleAlert,
-    card: "border-rose-200",
-    band: "bg-gradient-to-br from-rose-50 to-white text-rose-950",
-    chip: "bg-rose-700 text-white",
-    iconColor: "text-rose-700",
+    card: "border-rose-800",
+    band: "text-rose-950",
+    chip: "bg-rose-800 text-white",
+    iconColor: "text-rose-800",
   },
   needs_info: {
     icon: CircleHelp,
-    card: "border-amber-200",
-    band: "bg-gradient-to-br from-amber-50 to-white text-amber-950",
+    card: "border-amber-700",
+    band: "text-amber-950",
     chip: "bg-amber-800 text-white",
     iconColor: "text-amber-800",
   },
 };
+
+/**
+ * Closed-by-default disclosure with a clear control. Uses native details/summary so it works
+ * with the keyboard and screen readers without extra script.
+ */
+export function Disclosure({
+  title,
+  hint,
+  icon: Icon,
+  children,
+  defaultOpen = false,
+}: {
+  title: string;
+  hint?: string;
+  icon?: LucideIcon;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
+  return (
+    <details open={defaultOpen || undefined} className="group border-t border-line first:border-t-0">
+      <summary className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg py-3 hover:bg-sand/60">
+        {Icon && <Icon aria-hidden className="size-5 shrink-0 text-brand" />}
+        <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
+          <span className="text-lg font-semibold text-ink">{title}</span>
+          {hint && <span className="text-sm text-muted">{hint}</span>}
+        </span>
+        <ChevronDown aria-hidden className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="flex flex-col gap-4 pt-1 pb-6">{children}</div>
+    </details>
+  );
+}
+
+/** Shows the first few items and hides the rest behind a "Show more" button. */
+export function ShowMore<T>({
+  items,
+  limit = 3,
+  render,
+  moreLabel,
+  lessLabel,
+  className = "flex flex-col gap-2",
+}: {
+  items: T[];
+  limit?: number;
+  render: (item: T, index: number) => ReactNode;
+  moreLabel: string;
+  lessLabel: string;
+  className?: string;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, limit);
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className={className}>{shown.map((it, i) => render(it, i))}</ul>
+      {items.length > limit && (
+        <Button variant="ghost" size="sm" className="self-start px-0" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? lessLabel : moreLabel.replace("{n}", String(items.length - limit))}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 const noopSubscribe = () => () => {};
 

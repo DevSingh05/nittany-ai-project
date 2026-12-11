@@ -111,7 +111,7 @@ export function InsightsPanel({ lang }: { lang: Lang }) {
     <section
       aria-labelledby="insights-heading"
       aria-busy={!data}
-      className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8"
+      className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6 sm:p-8"
     >
       <div className="flex flex-col gap-2">
         <p className="text-sm font-semibold tracking-wide text-clay uppercase">{t(lang, "insightsEyebrow")}</p>
@@ -361,7 +361,7 @@ export function InsightsCard({ lang }: { lang: Lang }) {
   return (
     <section
       aria-labelledby="insights-card-heading"
-      className="flex animate-fade flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+      className="flex animate-fade flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6"
     >
       <h2 id="insights-card-heading" className="flex items-center gap-3 font-display text-xl font-semibold text-ink">
         <span className="flex size-10 items-center justify-center rounded-2xl bg-brand-soft">

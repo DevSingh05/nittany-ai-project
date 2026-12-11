@@ -18,7 +18,7 @@ import { Button, PageHeader } from "@/components/shared/ui";
 const noopSubscribe = () => () => {};
 
 const inputClass =
-  "min-h-11 w-full rounded-xl border-2 border-line-strong bg-surface px-3 py-2 text-base text-ink focus:border-brand";
+  "min-h-11 w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-base text-ink focus:border-brand";
 
 /**
  * Printable one-page QR poster. The code is drawn in the browser from the form below. Nothing is
@@ -90,12 +90,12 @@ export function IntakePoster() {
           </label>
         </div>
         {!origin && (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-danger-soft p-3 text-danger">
+          <p role="alert" className="rounded-xl border border-danger bg-danger-soft p-3 text-danger">
             {it(ui, "posterBadOrigin")}
           </p>
         )}
         {origin && tooLong && (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-danger-soft p-3 text-danger">
+          <p role="alert" className="rounded-xl border border-danger bg-danger-soft p-3 text-danger">
             {it(ui, "posterTooLong")}
           </p>
         )}
@@ -110,7 +110,7 @@ export function IntakePoster() {
       {origin && !tooLong && (
         <article
           aria-label={it(lang, "posterTitle")}
-          className="mx-auto flex w-full max-w-[8.5in] flex-col items-center gap-6 rounded-3xl border-2 border-ink bg-white p-8 text-center text-black print:min-h-[9.4in] print:max-w-none print:justify-between print:rounded-none print:border-0 print:p-6"
+          className="mx-auto flex w-full max-w-[8.5in] flex-col items-center gap-6 rounded-2xl border border-ink bg-white p-8 text-center text-black print:min-h-[9.4in] print:max-w-none print:justify-between print:rounded-none print:border-0 print:p-6"
         >
           <header className="flex flex-col items-center gap-3">
             <p className="flex items-center gap-2 text-xl font-bold">
