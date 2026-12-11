@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import insights, llm
 from .config import get_settings
-from .routers import core, coverage, ring2
+from .routers import core, coverage, policy, ring2
 
 app = FastAPI(title="CoverageKeeper API", version="0.1.0")
 
@@ -16,7 +16,11 @@ app.add_middleware(
 
 app.include_router(core.router)
 app.include_router(coverage.router)
+<<<<<<< HEAD
 app.include_router(ring2.router)
+=======
+app.include_router(policy.router)
+>>>>>>> origin/coveragekeeper/53-network
 app.include_router(insights.router)
 
 

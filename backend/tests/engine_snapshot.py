@@ -1,0 +1,96 @@
+"""Builds a snapshot of every rule result for every demo persona plus boundary probes.
+
+The golden file tests/golden/engine_before_policy_pack.json was generated from the engine
+as it was before its constants moved into the state policy pack. test_policy_pack.py
+compares the engine against it, so moving constants cannot change an answer.
+"""
+
+import hashlib
+import json
+from datetime import date
+from typing import Any
+
+from app.demo.personas import PERSONAS
+from app.rules.engine import evaluate
+from app.schemas import Facts, Program
+
+BOTH = [Program.medicaid, Program.snap]
+
+
+def _merged(persona) -> Facts:
+    data = persona.facts.model_dump()
+    for doc in persona.documents:
+        for key, value in doc.facts_update.model_dump(exclude_unset=True).items():
+            if value is not None:
+                data[key] = value
+    data["programs"] = BOTH
+    return Facts.model_validate(data)
+
+
+def _probes() -> dict[str, Facts]:
+    out: dict[str, Facts] = {}
+    for age in (17, 18, 19, 49, 50, 64, 65):
+        out[f"age-{age}"] = Facts(age=age, programs=BOTH, higher_education_student=True)
+    for hours in (0, 79, 80, 128, 129, 130):
+        out[f"hours-{hours}"] = Facts(
+            age=30,
+            programs=BOTH,
+            monthly_work_hours=hours,
+            monthly_volunteer_hours=0,
+            monthly_job_training_hours=0,
+            monthly_earned_income=0,
+            enrolled_in_school=False,
+        )
+    for income in (579, 580, 935, 935.25, 936):
+        out[f"income-{income}"] = Facts(
+            age=30,
+            programs=BOTH,
+            monthly_work_hours=10,
+            monthly_earned_income=income,
+            enrolled_in_school=False,
+        )
+    for meals in (10, 11):
+        out[f"meals-{meals}"] = Facts(
+            age=20,
+            programs=BOTH,
+            higher_education_student=True,
+            school_enrollment_level="full_time",
+            meal_plan_meals_per_week=meals,
+        )
+    out["dates"] = Facts(
+        age=30,
+        programs=BOTH,
+        notice_date=date(2027, 3, 1),
+        renewal_date=date(2027, 9, 1),
+        snap_denied=True,
+        snap_denial_date=date(2027, 2, 1),
+    )
+    return out
+
+
+def _summary(dump: dict[str, Any]) -> dict[str, Any]:
+    """Readable per-rule view plus a hash of the whole response (text, citations, everything)."""
+    digest = hashlib.sha256(json.dumps(dump, sort_keys=True).encode()).hexdigest()
+    programs = {
+        r["program"]: {
+            "status": r["status"],
+            "deadline": r["deadline"],
+            "missing_facts": r["missing_facts"],
+            "rules": {h["rule_id"]: h["met"] for h in r["hits"]},
+        }
+        for r in dump["results"]
+    }
+    return {"sha256": digest, "programs": programs}
+
+
+def snapshot() -> dict[str, Any]:
+    cases: dict[str, Facts] = {}
+    for p in PERSONAS:
+        cases[f"persona:{p.id}:base"] = p.facts
+        cases[f"persona:{p.id}:merged"] = _merged(p)
+    cases |= {f"probe:{k}": v for k, v in _probes().items()}
+    out = {}
+    for name, facts in cases.items():
+        dump = evaluate(facts).model_dump(mode="json", exclude={"unverified_fields"})
+        out[name] = _summary(dump)
+    return out
