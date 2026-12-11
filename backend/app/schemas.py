@@ -6,7 +6,7 @@ Change this file only with a note on the Message Board: frontend and backend bot
 from datetime import date
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Lang(StrEnum):
@@ -80,6 +80,9 @@ class DocType(StrEnum):
     other = "other"
 
 
+CONFIRM_BELOW = 0.8  # fields under this confidence go to needs_confirmation
+
+
 class ExtractedDocument(BaseModel):
     doc_type: DocType
     summary: str  # one plain-language sentence
@@ -87,6 +90,20 @@ class ExtractedDocument(BaseModel):
     facts_update: Facts  # facts this document supports (merge into session facts)
     confidence: float = Field(ge=0, le=1)
     filename: str | None = None
+    # Per-field confidence (0..1) and the exact text on the document that supports each field.
+    field_confidence: dict[str, float] = Field(default_factory=dict)
+    field_quotes: dict[str, str] = Field(default_factory=dict)
+    # Field names the person should confirm (confidence below CONFIRM_BELOW). Filled automatically
+    # from field_confidence when left empty.
+    needs_confirmation: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _fill_needs_confirmation(self) -> "ExtractedDocument":
+        if not self.needs_confirmation and self.field_confidence:
+            self.needs_confirmation = [
+                k for k, v in self.field_confidence.items() if v < CONFIRM_BELOW
+            ]
+        return self
 
 
 # ---------- Eligibility (deterministic rules engine; no LLM) ----------
@@ -124,6 +141,10 @@ class EvaluateResponse(BaseModel):
     results: list[ProgramResult]
     rules_version: str
     disclaimer: str
+    # Who decided: always the deterministic rules engine, never the model.
+    decided_by: str = "rules-engine"
+    # e.g. "Decision made by CoverageKeeper rules engine v2026-12-10 (MA-EX-CAREGIVER), not by AI."
+    decision_note: str = ""
 
 
 # ---------- Interview (Claude) ----------
@@ -140,12 +161,28 @@ class InterviewRequest(BaseModel):
     lang: Lang = Lang.en
     # Facts field names (from ProgramResult.missing_facts) to ask about first.
     missing_facts: list[str] = Field(default_factory=list)
+    # Extracted documents, so the provenance guard can accept numbers that come from them.
+    documents: list[ExtractedDocument] = Field(default_factory=list)
+    # Demo switch: corrupt one number in the draft reply so the guard visibly catches it.
+    tamper: bool = False
+
+
+class GuardReport(BaseModel):
+    """What the provenance guard did to this reply (app/guard.py)."""
+
+    checked: int = 0  # quantities checked, across every draft
+    verified: int = 0  # quantities in the delivered reply, all traced to a source
+    rejected: list[str] = Field(default_factory=list)  # quantities with no source, as written
+    repaired: bool = False  # the model fixed it on the second try
+    fallback_used: bool = False  # both drafts failed, so a template question was sent
+    tampered: bool = False  # the demo tamper switch was on
 
 
 class InterviewResponse(BaseModel):
     reply: str
     facts: Facts  # updated facts
     done: bool  # true when the rules engine has what it needs
+    guard: GuardReport | None = None
 
 
 # ---------- Packet ----------
@@ -168,4 +205,6 @@ class Persona(BaseModel):
     tagline: str
     facts: Facts
     documents: list[ExtractedDocument]
-    sample_files: list[str] = Field(default_factory=list)  # paths under /demo-docs/ in frontend public/
+    sample_files: list[str] = Field(
+        default_factory=list
+    )  # paths under /demo-docs/ in frontend public/

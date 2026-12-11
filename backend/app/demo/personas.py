@@ -34,6 +34,26 @@ MARIA_STUB_1 = ExtractedDocument(
     },
     facts_update=Facts(monthly_work_hours=61.75, monthly_earned_income=1144.00),
     confidence=0.93,
+    # Demo values. Hours set below 0.8 on purpose so the confirm step has something to show.
+    field_confidence={
+        "employer": 0.97,
+        "employee": 0.98,
+        "pay_frequency": 0.95,
+        "period_start": 0.94,
+        "period_end": 0.94,
+        "period_hours": 0.72,
+        "period_gross_pay": 0.96,
+        "monthly_hours_estimate": 0.72,
+        "monthly_income_estimate": 0.94,
+    },
+    field_quotes={
+        "employee": "Maria Delgado",
+        "pay_frequency": "Pay frequency: Biweekly",
+        "period_start": "12/14/2026 - 12/27/2026",
+        "period_end": "12/14/2026 - 12/27/2026",
+        "period_hours": "Total gross pay  28.50",
+        "period_gross_pay": "Total gross pay  $528.00",
+    },
 )
 
 MARIA_STUB_2 = ExtractedDocument(
@@ -57,6 +77,25 @@ MARIA_STUB_2 = ExtractedDocument(
     },
     facts_update=Facts(monthly_work_hours=62.29, monthly_earned_income=1155.92),
     confidence=0.94,
+    field_confidence={
+        "employer": 0.97,
+        "employee": 0.98,
+        "pay_frequency": 0.95,
+        "period_start": 0.95,
+        "period_end": 0.95,
+        "period_hours": 0.93,
+        "period_gross_pay": 0.96,
+        "monthly_hours_estimate": 0.93,
+        "monthly_income_estimate": 0.95,
+    },
+    field_quotes={
+        "employee": "Maria Delgado",
+        "pay_frequency": "Pay frequency: Biweekly",
+        "period_start": "12/28/2026 - 01/10/2027",
+        "period_end": "12/28/2026 - 01/10/2027",
+        "period_hours": "Total gross pay  28.75",
+        "period_gross_pay": "Total gross pay  $533.50",
+    },
 )
 
 MARIA = Persona(
@@ -119,6 +158,25 @@ JAMES_NOTICE = ExtractedDocument(
         renewal_date=date(2027, 3, 31),
     ),
     confidence=0.95,
+    # Demo values. Case number set below 0.8 on purpose so the confirm step has something to show.
+    field_confidence={
+        "agency": 0.97,
+        "recipient": 0.98,
+        "case_number": 0.68,
+        "program": 0.95,
+        "notice_date": 0.96,
+        "response_due": 0.93,
+        "renewal_date": 0.92,
+        "county": 0.95,
+    },
+    field_quotes={
+        "recipient": "James Carter",
+        "case_number": "Case number: SAMPLE-0042-7781",
+        "notice_date": "Notice date: January 8, 2027",
+        "response_due": "What you need to do by February 8, 2027",
+        "renewal_date": "March 31, 2027",
+        "county": "Clinton County Assistance Office (sample)",
+    },
 )
 
 JAMES_DOCTOR = ExtractedDocument(
@@ -139,6 +197,16 @@ JAMES_DOCTOR = ExtractedDocument(
     },
     facts_update=Facts(caregiver_of_disabled_person=True),
     confidence=0.9,
+    field_confidence={
+        "clinician": 0.9,
+        "practice": 0.93,
+        "patient": 0.95,
+        "condition": 0.88,
+        "caregiver": 0.91,
+        "care_needed": 0.85,
+        "note_date": 0.9,
+    },
+    field_quotes={"patient": "Eleanor Carter", "caregiver": "James Carter (son)"},
 )
 
 JAMES = Persona(
@@ -201,6 +269,23 @@ PRIYA_NOTICE = ExtractedDocument(
         renewal_date=date(2027, 4, 30),
     ),
     confidence=0.95,
+    field_confidence={
+        "agency": 0.97,
+        "recipient": 0.98,
+        "case_number": 0.9,
+        "program": 0.94,
+        "notice_date": 0.96,
+        "response_due": 0.94,
+        "renewal_date": 0.93,
+        "county": 0.95,
+    },
+    field_quotes={
+        "recipient": "Priya Raman",
+        "case_number": "Case number: SAMPLE-0091-3304",
+        "notice_date": "Notice date: January 11, 2027",
+        "response_due": "What you need to do by February 10, 2027",
+        "renewal_date": "April 30, 2027",
+    },
 )
 
 PRIYA_ENROLLMENT = ExtractedDocument(
@@ -222,6 +307,17 @@ PRIYA_ENROLLMENT = ExtractedDocument(
     },
     facts_update=Facts(enrolled_in_school=True, school_enrollment_level="half_time"),
     confidence=0.94,
+    field_confidence={
+        "school": 0.96,
+        "student": 0.98,
+        "term": 0.95,
+        "credits": 0.93,
+        "enrollment_level": 0.92,
+        "term_start": 0.9,
+        "term_end": 0.9,
+        "letter_date": 0.91,
+    },
+    field_quotes={"student": "Priya Raman", "term": "Spring 2027"},
 )
 
 PRIYA_STUB = ExtractedDocument(
@@ -244,6 +340,24 @@ PRIYA_STUB = ExtractedDocument(
     },
     facts_update=Facts(monthly_work_hours=9.97, monthly_earned_income=119.60),
     confidence=0.92,
+    field_confidence={
+        "employer": 0.94,
+        "employee": 0.97,
+        "pay_frequency": 0.93,
+        "period_start": 0.93,
+        "period_end": 0.93,
+        "period_hours": 0.9,
+        "period_gross_pay": 0.94,
+        "monthly_hours_estimate": 0.9,
+        "monthly_income_estimate": 0.93,
+    },
+    field_quotes={
+        "employee": "Priya Raman",
+        "period_start": "12/27/2026 - 01/09/2027",
+        "period_end": "12/27/2026 - 01/09/2027",
+        "period_hours": "Total gross pay  4.60",
+        "period_gross_pay": "Total gross pay  $55.20",
+    },
 )
 
 PRIYA = Persona(

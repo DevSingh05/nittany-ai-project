@@ -71,6 +71,9 @@ export interface ExtractedDocument {
   facts_update: Facts; // facts this document supports (merge into session facts)
   confidence: number; // 0..1
   filename?: string | null;
+  field_confidence?: Record<string, number>; // per-field confidence, 0..1
+  field_quotes?: Record<string, string>; // exact text on the document behind each field
+  needs_confirmation?: string[]; // field names under 0.8 confidence: ask the person to confirm
 }
 
 // ---------- Eligibility (deterministic rules engine; no LLM) ----------
@@ -102,6 +105,8 @@ export interface EvaluateResponse {
   results: ProgramResult[];
   rules_version: string;
   disclaimer: string;
+  decided_by?: string; // always "rules-engine"
+  decision_note?: string; // "Decision made by CoverageKeeper rules engine vX (...), not by AI."
 }
 
 // ---------- Interview (Claude) ----------
@@ -116,12 +121,24 @@ export interface InterviewRequest {
   facts: Facts;
   lang: Lang;
   missing_facts?: string[]; // Facts field names (from ProgramResult.missing_facts) to ask first
+  documents?: ExtractedDocument[]; // lets the provenance guard accept numbers from documents
+  tamper?: boolean; // demo: corrupt one number so the guard visibly catches it
+}
+
+export interface GuardReport {
+  checked: number; // quantities checked, across every draft
+  verified: number; // quantities in the delivered reply, all traced to a source
+  rejected: string[]; // quantities with no source, as written
+  repaired: boolean; // the model fixed it on the second try
+  fallback_used: boolean; // both drafts failed, so a template question was sent
+  tampered: boolean; // the demo tamper switch was on
 }
 
 export interface InterviewResponse {
   reply: string;
   facts: Facts; // updated facts
   done: boolean; // true when the rules engine has what it needs
+  guard?: GuardReport | null; // provenance guard result
 }
 
 // ---------- Packet ----------

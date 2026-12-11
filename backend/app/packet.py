@@ -1,7 +1,8 @@
 """POST /api/packet: the proof packet PDF (fpdf2). Template-based, EN and ES, works offline.
 
 No model calls here: every sentence comes from the templates below or from the rules engine's
-results, so the packet is the same with or without DEMO_MODE.
+results, so the packet is the same with or without DEMO_MODE. The one piece of model prose that
+can reach the packet, each uploaded document's summary, goes through the provenance guard first.
 
 Fonts: fpdf2's core Helvetica covers Latin-1, which includes every Spanish letter (á é í ó ú ñ ü
 ¿ ¡). `_t()` maps the few common characters outside Latin-1 (dashes, curly quotes, ≥) to ASCII so
@@ -15,6 +16,8 @@ from fastapi.responses import Response
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
+from . import guard
+from .rules.engine import decision_note
 from .schemas import (
     DocType,
     ExtractedDocument,
@@ -79,6 +82,12 @@ S: dict[str, dict[Lang, str]] = {
     "prepared_for": {Lang.en: "Prepared for", Lang.es: "Preparado para"},
     "county": {Lang.en: "County", Lang.es: "Condado"},
     "made_on": {Lang.en: "Made on", Lang.es: "Fecha"},
+    "summary_unverified": {
+        Lang.en: "Automatic summary left out: it had a number or date we could not match to the "
+        "document. Check the document itself.",
+        Lang.es: "Se omitió el resumen automático: tenía un número o una fecha que no pudimos "
+        "comprobar en el documento. Revise el documento.",
+    },
     "summary": {Lang.en: "1. Summary", Lang.es: "1. Resumen"},
     "summary_intro": {
         Lang.en: "This is what the rules check found, based on the facts and documents you gave "
@@ -472,6 +481,16 @@ def _hit_line(h: RuleHit, lang: Lang) -> str:
     return S["unknown"][lang]
 
 
+def safe_summary(doc: ExtractedDocument, req: PacketRequest, lang: Lang) -> str:
+    """The document's model-written summary, if every quantity in it traces to a source."""
+    allowed = guard.build_allowed(req.facts, documents=req.documents, results=req.results)
+    result = guard.check(doc.summary, allowed)
+    if result.ok:
+        return doc.summary
+    guard.log_rejection("packet.document_summary", result.rejected, filename=doc.filename)
+    return S["summary_unverified"][lang]
+
+
 def render_packet(req: PacketRequest, today: date | None = None) -> bytes:
     lang = req.lang
     today = today or date.today()
@@ -491,6 +510,8 @@ def render_packet(req: PacketRequest, today: date | None = None) -> bytes:
     if facts.county:
         pdf.para(f"{S['county'][lang]}: {facts.county}")
     pdf.para(f"{S['made_on'][lang]}: {_fmt_date(today, lang)}")
+    pdf.ln(1)
+    pdf.para(decision_note(req.results, lang), size=10, style="B")
 
     # ---- 1. summary ----
     pdf.h2(S["summary"][lang])
@@ -547,7 +568,7 @@ def render_packet(req: PacketRequest, today: date | None = None) -> bytes:
         for d in req.documents:
             label = DOC_LABEL[d.doc_type][lang]
             fname = f" - {d.filename}" if d.filename else ""
-            pdf.bullet(f"{label}{fname}: {d.summary}", size=10)
+            pdf.bullet(f"{label}{fname}: {safe_summary(d, req, lang)}", size=10)
 
     # ---- 4. dates ----
     pdf.h2(S["dates"][lang])

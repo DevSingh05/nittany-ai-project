@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     # When true, /api/analyze returns canned output so the demo works without a key.
     demo_mode: bool = False
+    # Demo only: corrupt one number in every interview draft so the provenance guard catches it.
+    guard_tamper: bool = False
 
 
 @lru_cache
