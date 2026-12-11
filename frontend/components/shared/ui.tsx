@@ -8,7 +8,7 @@ type Variant = "primary" | "secondary" | "ghost" | "quiet";
 type Size = "md" | "sm";
 
 const variants: Record<Variant, string> = {
-  primary: "border border-brand bg-brand text-white hover:bg-brand-dark active:translate-y-px disabled:opacity-55",
+  primary: "border border-brand bg-brand text-white hover:bg-transparent hover:text-brand active:translate-y-px disabled:opacity-55 disabled:hover:bg-brand disabled:hover:text-white",
   secondary: "border border-brand bg-transparent text-brand hover:bg-brand-tint active:translate-y-px disabled:opacity-60",
   ghost: "text-brand underline-offset-4 hover:underline disabled:opacity-60",
   quiet: "border border-line-strong bg-transparent text-ink hover:bg-sand active:translate-y-px disabled:opacity-60",
@@ -28,7 +28,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,transform] duration-150 disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,color,transform] duration-200 ease-out disabled:cursor-not-allowed ${sizes[size]} ${variants[variant]} ${className}`}
       {...props}
     />
   );

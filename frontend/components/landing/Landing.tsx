@@ -192,16 +192,15 @@ export function Landing({
                   {p.docs === 0 ? t(lang, "personaNoDocs") : p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
                 </p>
                 <Button
-                  variant="secondary"
                   size="sm"
-                  className="px-3"
+                  className="group px-3"
                   onClick={() => onPersona(p.id)}
                   disabled={loadingPersona !== null}
                   aria-busy={busy}
                 >
                   {busy ? <Spinner /> : null}
                   {busy ? t(lang, "loadingPersona") : t(lang, "demoStart", { name: p.name })}
-                  {!busy && <ArrowRight aria-hidden className="size-4" />}
+                  {!busy && <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />}
                 </Button>
               </li>
             );
