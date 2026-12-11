@@ -218,7 +218,6 @@ Live extraction and interview behavior needs an API key and was not exercised in
 
 ```
 .
-.
 ├── AGENTS.md                  team coordination rules
 ├── Makefile                   setup, dev, test, lint
 ├── backend/
