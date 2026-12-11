@@ -188,3 +188,69 @@ export interface Persona {
   documents: ExtractedDocument[];
   sample_files: string[]; // paths under /demo-docs/ in frontend public/
 }
+
+// ---------- Insights (GET /api/insights, backend/app/insights.py) ----------
+// Precomputed from ACS 2023 PUMS by ml/student_snap_gap. For outreach planning, never for scoring people.
+
+/** A survey-weighted estimate with 90% margins of error from replicate weights. */
+export interface GapEstimate {
+  n_unweighted: number;
+  eligible: number | null;
+  eligible_moe90: number | null;
+  not_snap: number | null; // students in households not receiving SNAP
+  not_snap_moe90: number | null;
+  pct_not_snap: number | null; // 0..1
+  pct_not_snap_moe90: number | null; // 0..1
+}
+
+export interface InsightsCoefficient {
+  feature: string; // e.g. "school_type=Private"
+  coef: number;
+  odds_ratio: number; // > 1 means more likely to be missing SNAP
+}
+
+export interface InsightsModel {
+  type: string;
+  target: string;
+  n_train: number;
+  n_test: number;
+  holdout_auc: number;
+  baseline_auc: number;
+  cv_auc_mean?: number;
+  cv_auc_min?: number;
+  cv_auc_max?: number;
+  holdout_accuracy: number;
+  baseline_accuracy: number;
+  baseline_rule?: string;
+  holdout_brier?: number;
+  baseline_brier?: number;
+  calibration?: { bin: number; n_unweighted: number; mean_predicted: number; observed: number }[];
+  reference_levels?: string;
+  coefficients: InsightsCoefficient[];
+}
+
+export interface InsightsPuma extends GapEstimate {
+  puma: string;
+  name: string;
+  region: string;
+  status: string; // "suppressed", "unreliable", ...
+}
+
+export interface InsightsResponse {
+  title: string;
+  as_of: string; // ISO date
+  issue?: number;
+  headline: string;
+  estimate: GapEstimate;
+  context_all_low_income_students?: GapEstimate;
+  by_exemption_proxy?: Record<string, GapEstimate>;
+  definition?: string[];
+  method?: string;
+  caveats?: string[];
+  use: string;
+  model: InsightsModel;
+  regions: Record<string, GapEstimate>;
+  pumas?: InsightsPuma[];
+  suppression?: { suppress_below_n: number; unreliable_below_n: number };
+  sources?: Record<string, string>;
+}
