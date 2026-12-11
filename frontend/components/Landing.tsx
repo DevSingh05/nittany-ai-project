@@ -68,11 +68,11 @@ export function Landing({
   ];
 
   return (
-    <div className="flex flex-col gap-14 sm:gap-20">
+    <div className="flex flex-col gap-14 sm:gap-24">
       {/* Hero */}
       <section
         aria-labelledby="step-heading"
-        className="grid items-center gap-10 pt-2 sm:pt-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12"
+        className="grid items-center gap-10 pt-2 sm:pt-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14"
       >
         <div className="flex animate-rise flex-col gap-6">
           <p className="inline-flex items-center gap-2 self-start rounded-full bg-clay-soft px-3 py-1 text-sm font-semibold text-clay">
@@ -82,7 +82,7 @@ export function Landing({
           <h1
             id="step-heading"
             tabIndex={-1}
-            className="font-display text-[2.6rem] leading-[1.05] font-semibold text-ink sm:text-6xl"
+            className="font-display text-[2.6rem] leading-[1.04] font-semibold tracking-tight text-ink sm:text-6xl lg:text-[4.25rem]"
           >
             {t(lang, "heroTitle")}
           </h1>
@@ -99,16 +99,16 @@ export function Landing({
               {t(lang, "tryDemoCta")}
             </a>
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+          <ul className="flex flex-wrap gap-2 text-sm font-medium text-ink">
             {trust.map((x) => (
-              <li key={x.key} className="flex items-center gap-1.5">
+              <li key={x.key} className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5">
                 <x.icon aria-hidden className="size-4 text-brand" />
                 {t(lang, x.key)}
               </li>
             ))}
           </ul>
-          <p className="flex items-center gap-2 text-sm text-muted">
-            <ShieldCheck aria-hidden className="size-4 shrink-0" />
+          <p className="flex items-start gap-2 text-sm text-muted">
+            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
             {t(lang, "privacyNote")}
           </p>
         </div>
@@ -122,7 +122,7 @@ export function Landing({
         className="grid gap-6 rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:grid-cols-[1fr_auto] sm:items-center sm:p-8"
       >
         <div className="flex flex-col gap-3">
-          <h2 id="changing-heading" className="font-display text-2xl font-semibold text-ink">
+          <h2 id="changing-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
             {t(lang, "whatsChangingTitle")}
           </h2>
           <p className="max-w-2xl leading-relaxed text-ink">{t(lang, "whatsChanging1")}</p>
@@ -141,7 +141,7 @@ export function Landing({
 
       {/* How it works */}
       <section aria-labelledby="how-heading" className="flex flex-col gap-5">
-        <h2 id="how-heading" className="font-display text-2xl font-semibold text-ink">
+        <h2 id="how-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
           {t(lang, "howTitle")}
         </h2>
         <ol className="grid gap-3 sm:grid-cols-3 sm:gap-4">
@@ -174,7 +174,7 @@ export function Landing({
       {/* Demo personas */}
       <section id="demo" aria-labelledby="demo-heading" className="flex scroll-mt-24 flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h2 id="demo-heading" className="font-display text-2xl font-semibold text-ink">
+          <h2 id="demo-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
             {t(lang, "demoTitle")}
           </h2>
           <p className="text-muted">{t(lang, "demoIntro")}</p>
@@ -185,23 +185,23 @@ export function Landing({
             return (
               <li
                 key={p.id}
-                className="group flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-lift)] sm:p-6"
+                className="group flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] transition-[box-shadow,border-color] hover:border-line-strong hover:shadow-[var(--shadow-lift)]"
               >
                 <div className="flex items-center gap-3">
-                  <span className={`flex size-12 items-center justify-center rounded-2xl ${p.tint}`}>
+                  <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${p.tint}`}>
                     <p.icon aria-hidden className="size-6" />
                   </span>
-                  <div className="flex flex-col">
-                    <h3 className="font-display text-xl font-semibold text-ink">{p.name}</h3>
-                    <span className="flex items-center gap-1 text-xs font-medium text-muted">
-                      <FileText aria-hidden className="size-3.5" />
-                      {p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
-                    </span>
-                  </div>
+                  <h3 className="font-display text-2xl font-semibold text-ink">{p.name}</h3>
                 </div>
-                <p className="flex-1 leading-relaxed text-muted">{t(lang, p.blurb)}</p>
+                <p className="flex-1 leading-relaxed text-ink">{t(lang, p.blurb)}</p>
+                <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <FileText aria-hidden className="size-3.5 shrink-0" />
+                  {p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
+                </p>
                 <Button
                   variant="secondary"
+                  size="sm"
+                  className="px-3"
                   onClick={() => onPersona(p.id)}
                   disabled={loadingPersona !== null}
                   aria-busy={busy}
@@ -227,12 +227,12 @@ export function Landing({
 /** A small, static picture of what a result looks like. Decorative in tone, but readable by screen readers. */
 function HeroPreview({ lang }: { lang: Lang }) {
   return (
-    <figure className="relative mx-auto w-full max-w-md animate-rise [animation-delay:120ms]">
-      <div aria-hidden className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-soft via-sand to-clay-soft opacity-80" />
-      <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-lift)] sm:p-6">
+    <figure className="relative mx-auto w-full max-w-md animate-rise [animation-delay:120ms] lg:mr-2 lg:ml-auto">
+      <div aria-hidden className="absolute -inset-3 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-soft via-sand to-clay-soft sm:-inset-5" />
+      <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-lift)] sm:p-7">
         <figcaption className="text-xs font-semibold tracking-wide text-muted uppercase">{t(lang, "previewLabel")}</figcaption>
         <div className="flex items-center justify-between gap-3">
-          <p className="font-display text-xl font-semibold text-ink">{t(lang, "previewName")}</p>
+          <p className="font-display text-2xl font-semibold text-ink">{t(lang, "previewName")}</p>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-700 px-3 py-1 text-sm font-bold text-white">
             <ShieldCheck aria-hidden className="size-4" />
             {statusLabels[lang].exempt.label}

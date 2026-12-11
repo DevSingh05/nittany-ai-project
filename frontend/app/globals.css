@@ -103,7 +103,17 @@ body {
 :focus-visible {
   outline: 3px solid #0f5e57;
   outline-offset: 2px;
-  border-radius: 8px;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+::selection {
+  background: #cfe6df;
+  color: #1c2321;
 }
 
 [tabindex="-1"]:focus {
