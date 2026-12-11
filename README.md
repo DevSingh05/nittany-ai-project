@@ -14,14 +14,14 @@ Our entry for the 2026-27 [Nittany AI Challenge](https://nittanyai.psu.edu/progr
 |---|---|---|
 | Web app | Next.js (App Router), TypeScript, Tailwind | `frontend/` |
 | API | FastAPI, Python 3.12+, managed with `uv` | `backend/` |
-| AI | Claude API (`claude-sonnet-5-5` by default, `claude-opus-5-5` for heavy reasoning) | `backend/app/llm.py` |
+| AI | Claude API, or Gemini's free tier via `LLM_PROVIDER`; (`claude-sonnet-5-5` by default, `claude-opus-5-5` for heavy reasoning) | `backend/app/llm.py` |
 | Notebooks / models | Python | `ml/` |
 | Datasets | ignored by git, sources logged | `data/` |
 
 ## Quick start
 
 ```bash
-cp .env.example .env        # add your ANTHROPIC_API_KEY
+cp .env.example .env        # add ANTHROPIC_API_KEY, or a free GEMINI_API_KEY
 make setup                  # installs backend + frontend deps
 make dev                    # API on :8000, web on :3000
 ```
