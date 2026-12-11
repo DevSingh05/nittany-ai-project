@@ -73,7 +73,7 @@ Source line at the bottom of the frame: *State estimate, reported by WPSU, Aug 1
 
 ### 7. Demo: Jordan, a student wrongly denied SNAP (2:22 – 2:59)
 
-**Needs the backend running.** Jordan comes from the API's persona list; the frontend's offline mock only has Maria, James and Priya. Check before recording that the Jordan card appears.
+**Jordan is the first demo card on the landing page** and also works offline (the frontend mock mirrors the backend persona). Use the backend anyway so the packet PDF is real.
 
 **On screen:** Click **Jordan** (label: *Fictional example*). Two documents load: the financial aid offer (zoom on "Federal Work-Study $2,500.00" and "Half-time (9 credits)") and the SNAP notice (zoom on "College students are not eligible for SNAP." and the Dec 1 2026 date). Results: the SNAP card says **Exempt**; expand the rule list and point at **Student exemption: approved Work-Study (any hours or earnings)** marked met, with its 7 CFR 273.5 link, and the 20-hour rule marked not met just below it. The Medicaid card says **Compliant** (half-time school). Download the packet and scroll to **"What to do: reapply or request a fair hearing"**: the "denial may be wrong" line and **Ask for a fair hearing by Mar 1, 2027**.
 
@@ -88,7 +88,7 @@ Source line at the bottom of the frame: *State estimate, reported by WPSU, Aug 1
 
 ### 8. How many Jordans: the PA map (2:59 – 3:15)
 
-**On screen:** The static map `ml/student_snap_gap/out/gap_by_puma.png` full screen (it's an image from our analysis, not an app screen; don't present it as one). Overlay text:
+**On screen:** The app's "Why this matters in Pennsylvania" panel on the landing page (below "What's changing"): map, region numbers, then open "How we know". A compact version also appears on SNAP results. Overlay text:
 > ≈50,900 PA college students (±6,000) look SNAP-eligible but live in households not receiving SNAP.
 
 Small type at the bottom: *Our analysis of Census ACS 2023 PUMS. A proxy: no work-study data; household SNAP flag, which the survey under-reports. Model AUC 0.76 (baseline 0.50). For outreach planning, not scoring people.*
@@ -186,7 +186,7 @@ Narration ends about 4:37; total about 4:42. Segment lengths are set from the wo
 - [ ] Use only the synthetic persona documents in `frontend/public/demo-docs/`. Never show a real person's document.
 - [ ] Record narration separately in a quiet room if the live voice-over is shaky; a phone in a closet works.
 - [ ] Check every number on screen against [facts.md](../facts.md): 310,000 (F1); 80 hours (F8); $580 (F9); 30 days (F11); Jan 1 and Jul 1 2027 (D5, D7); **68/68** scenarios and 37 of 37 rules (E1); Jordan's $2,500 work-study, 90 days and **Mar 1 2027** (E10, F12); **≈50,900 (±6,000)** students in households not receiving SNAP (E8); model **AUC 0.76** vs 0.50 (E9).
-- [ ] Start the backend before recording and confirm the **Jordan** card appears and the packet shows the fair-hearing section. Jordan's document cards may show the raw type name (`financial_aid_offer`, `snap_notice`); the frontend has no label for them yet.
+- [ ] Start the backend before recording and confirm the **Jordan** card appears and the packet shows the fair-hearing section. Jordan's document cards read "Financial aid offer" and "SNAP notice".
 - [ ] Don't show partner logos or say anyone has partnered with us unless it's true on recording day.
 - [ ] Add captions (YouTube auto-captions, then fix them). This counts toward accessibility in the rubric.
 - [ ] Upload to YouTube as **Unlisted**, open the link in a logged-out window to confirm it plays, then paste it into the Challenge Portal.
