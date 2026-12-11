@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import insights, llm
+from . import insights, llm, reminders, rollup
 from .config import get_settings
 from .routers import core, coverage
 
@@ -17,6 +17,8 @@ app.add_middleware(
 app.include_router(core.router)
 app.include_router(coverage.router)
 app.include_router(insights.router)
+app.include_router(reminders.router)
+app.include_router(rollup.router)
 
 
 @app.get("/health")
