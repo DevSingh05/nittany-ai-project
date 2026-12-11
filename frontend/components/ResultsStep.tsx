@@ -280,21 +280,96 @@ function ProgramCard({
         {result.deadline && <Deadline iso={result.deadline} lang={lang} />}
         <DecidedBadge lang={lang} decidedBy={decidedBy} note={decisionNote} />
       </div>
-      <div className="flex flex-col gap-2 p-5 sm:p-6">
-        <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">{t(lang, "whyTitle")}</h3>
-        <ul className="flex flex-col gap-2">
-          {sortHits(result.hits).map((h) => (
-            <li key={h.rule_id}>
-              <RuleRow hit={h} lang={lang} />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <WhyList result={result} lang={lang} />
     </article>
   );
 }
 
-function RuleRow({ hit, lang }: { hit: RuleHit; lang: Lang }) {
+/**
+ * Splits the rule trail so the rules that decided the verdict come first.
+ * Uses only what the rules engine returned: met (Yes), not met (No), unknown (null).
+ * Compliance rules ("-CE-": hours, income, school) that are not met or unknown are shown
+ * as "what's holding this up" when the result is at risk or needs more info.
+ * Every other rule stays reachable in a collapsed group, unchanged.
+ */
+function WhyList({ result, lang }: { result: ProgramResult; lang: Lang }) {
+  const decisive = result.hits.filter((h) => h.met === true);
+  const unsettled = result.status === "at_risk" || result.status === "needs_info";
+  const blocking = unsettled ? result.hits.filter((h) => h.met !== true && h.rule_id.includes("-CE-")) : [];
+  const shown = new Set([...decisive, ...blocking].map((h) => h.rule_id));
+  const rest = sortHits(result.hits.filter((h) => !shown.has(h.rule_id)));
+  const notApply = rest.filter((h) => h.met === false).length;
+  const unknown = rest.filter((h) => h.met === null).length;
+
+  return (
+    <div className="flex flex-col gap-5 p-5 sm:p-6">
+      {decisive.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ok uppercase">
+            <CircleCheck aria-hidden className="size-4" />
+            {t(lang, unsettled ? "confirmedSoFar" : "decidedThis")}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {decisive.map((h) => (
+              <li key={h.rule_id}>
+                <RuleRow hit={h} lang={lang} emphasis />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {blocking.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-warn uppercase">
+            <TriangleAlert aria-hidden className="size-4" />
+            {t(lang, "holdingUp")}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {blocking.map((h) => (
+              <li key={h.rule_id}>
+                <RuleRow hit={h} lang={lang} emphasis />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {decisive.length === 0 && blocking.length === 0 && (
+        <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">{t(lang, "whyTitle")}</h3>
+      )}
+
+      {rest.length > 0 && (
+        <details className="group/others rounded-2xl border border-dashed border-line-strong bg-surface-2">
+          <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 hover:bg-sand">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="font-semibold text-ink">{t(lang, "otherRules", { n: rest.length })}</span>
+              <span className="text-sm text-muted">
+                {notApply > 0 && <span className="whitespace-nowrap">{t(lang, "otherNotApply", { n: notApply })}</span>}
+                {notApply > 0 && unknown > 0 && " · "}
+                {unknown > 0 && <span className="whitespace-nowrap">{t(lang, "otherUnknown", { n: unknown })}</span>}
+                {unknown > 0 && <span className="block">{t(lang, "otherUnknownHint")}</span>}
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden
+              className="size-5 shrink-0 text-muted transition-transform group-open/others:rotate-180"
+            />
+          </summary>
+          <ul className="flex flex-col gap-2 border-t border-line p-3">
+            {rest.map((h) => (
+              <li key={h.rule_id}>
+                <RuleRow hit={h} lang={lang} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function RuleRow({ hit, lang, emphasis = false }: { hit: RuleHit; lang: Lang; emphasis?: boolean }) {
   const met =
     hit.met === true
       ? { icon: CircleCheck, text: t(lang, "ruleMet"), cls: "text-emerald-800 bg-emerald-50" }
@@ -303,14 +378,18 @@ function RuleRow({ hit, lang }: { hit: RuleHit; lang: Lang }) {
         : { icon: CircleHelp, text: t(lang, "ruleUnknown"), cls: "text-amber-900 bg-amber-50" };
   const MetIcon = met.icon;
   return (
-    <details className="group rounded-xl border border-line transition-colors open:bg-surface-2">
+    <details
+      className={`group rounded-xl border transition-colors open:bg-surface-2 ${
+        emphasis ? "border-line-strong bg-surface shadow-[var(--shadow-card)]" : "border-line bg-surface"
+      }`}
+    >
       <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-surface-2">
         <span className="flex flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
           <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-bold ${met.cls}`}>
             <MetIcon aria-hidden className="size-4" />
             {met.text}
           </span>
-          <span className="font-medium text-ink">{hit.title}</span>
+          <span className={`text-ink ${emphasis ? "font-semibold" : "font-medium"}`}>{hit.title}</span>
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
       </summary>
