@@ -20,6 +20,8 @@ Endpoints
     GET  /api/lcri/pa/violations?days=365   PA lead and copper violations by county (EPA Envirofacts)
     GET  /api/lcri/pa/counties              PA county outlines as GeoJSON (US Census TIGERweb)
     GET  /api/lcri/pa/headline?days=365     headline figures: computed live or published, each with its source
+    GET  /api/lcri/lookup?dataset=norfolk&q=125+West+Belvedere&lang=en   service line records by street address (not cached, not logged)
+    POST /api/lcri/letter                   body: {address, utility_name?, requester_role, lang} -> {subject, body, cites}
     GET  /api/lcri/data-practices           verified facts about storage, logging, caching, hosts, cookies
 Static UI is served from lcri_ready/web/ at /.
 
@@ -44,7 +46,7 @@ from ..data import systems as real_systems
 from ..data import headline as real_headline
 from ..data import pa_counties, pa_violations
 from ..data.http import SourceUnreachable
-from . import adapters, csv_io, practices, privacy_log
+from . import adapters, csv_io, lookup, practices, privacy_log
 from ..engine import rules as engine_rules
 from .. import settings
 
@@ -52,6 +54,7 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 app = FastAPI(title="LCRI-Ready", description=__doc__)
 privacy_log.install()
+app.include_router(lookup.router)
 
 
 @app.exception_handler(adapters.AdapterError)
