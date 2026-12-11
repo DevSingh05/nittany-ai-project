@@ -8,16 +8,9 @@ Nittany AI Challenge 2026-27, Prototype Phase. Submitted Dec 11 2026.
 
 **Project title:** CoverageKeeper
 
-> Contact details (PSU emails, the primary contact's phone) go **only in the Challenge Portal**, never in this public repo.
+**Team:** Dev Singh, Rishit, Deekshith and Devaj. All four are Penn State students at University Park. The team is registered in the Challenge Portal as "Coverage Keeper", and each member's full name, college and contact details are in their portal profile. We keep contact details out of this public repository.
 
-| Name | Role | Campus | College |
-|---|---|---|---|
-| Dev Singh | [role] | [campus] | [college] |
-| Rishit [last name] | [role] | [campus] | [college] |
-| Deekshith [last name] | [role] | [campus] | [college] |
-| Devaj [last name] | [role] | [campus] | [college] |
-
-**Primary point of contact:** [name] (email and phone in the portal)
+**Primary point of contact:** Dev Singh (email and phone in the portal)
 
 **Faculty/staff adviser (optional):** [name or "none"]
 
