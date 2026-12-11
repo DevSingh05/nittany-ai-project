@@ -337,7 +337,7 @@
     "deadline_iso": "2027-11-01",
     "deadline": "Water systems must submit their service line inventories by {date}. That is {n} days from today.",
     "deadline_past": "The deadline for water systems to submit their service line inventories was {date}, {n} days ago.",
-    "sampling": "Under the same rule, systems must also test the drinking water at at least 20 percent of elementary schools and child care facilities each year, within 5 years of Nov 1 2027.",
+    "sampling": "Under the same rule, systems must also sample elementary schools and child care facilities within 5 years of Nov 1 2027. The exact schedule is not confirmed here, so ask your water utility or PA DEP.",
     "cite": "Sources: 40 CFR 141.80 and 141.84 for the inventory deadline. 40 CFR 141.92(d) for school and child care sampling."
   }
 }
