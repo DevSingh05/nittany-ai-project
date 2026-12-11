@@ -409,9 +409,8 @@ export function CoverageApp({
             className="flex min-h-11 items-center gap-2.5 rounded-lg font-semibold text-ink"
             aria-label={`${t(lang, "appName")}: ${t(lang, "startOver")}`}
           >
-            <span className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-white shadow-sm">
-              <ShieldCheck aria-hidden className="size-5" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-128.png" alt="" aria-hidden width={36} height={36} className="size-9 rounded-[10px] shadow-sm" />
             <span className="font-display text-lg font-semibold tracking-tight">{t(lang, "appName")}</span>
           </button>
 
