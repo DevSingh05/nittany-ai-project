@@ -20,7 +20,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path: string, init?: RequestInit): Promise<Response> {
+export async function request(path: string, init?: RequestInit): Promise<Response> {
   let res: Response
   try {
     res = await fetch(BASE + path, init)
@@ -42,7 +42,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return res
 }
 
-const json = (body: unknown): RequestInit => ({
+export const json = (body: unknown): RequestInit => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),

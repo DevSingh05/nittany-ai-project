@@ -28,6 +28,38 @@ export interface ServiceLine {
   verified: boolean
   is_school_or_childcare: boolean
   source?: string | null
+  /** Optional real coordinates, present for public records that carry them. */
+  lat?: number | null
+  lon?: number | null
+  /** Optional local grid position for synthetic data. Never a real place. */
+  x?: number | null
+  y?: number | null
+}
+
+export interface SweepPoint {
+  value: number
+  p_lead: number
+  p_low: number
+  p_high: number
+}
+
+export interface WhatIf {
+  score: RiskScore
+  sweep: SweepPoint[]
+}
+
+export interface Rule {
+  rule_id: string
+  title: string
+  citation: string
+  text: string | null
+  verified: boolean
+  source_url: string | null
+}
+
+export interface Practice {
+  topic: string
+  facts: string[]
 }
 
 export interface Inventory {
@@ -61,6 +93,8 @@ export interface Finding {
   source_url?: string | null
   verified: boolean
   action?: string | null
+  /** The facts the rule engine used to reach the status. Added by the service, so optional here. */
+  inputs?: Record<string, unknown> | null
 }
 
 export interface ComplianceReport {
