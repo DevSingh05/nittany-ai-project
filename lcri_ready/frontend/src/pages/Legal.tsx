@@ -40,10 +40,14 @@ export function Terms() {
 
 export function Privacy() {
   const [items, setItems] = useState<Practice[] | null>(null)
+  const [scope, setScope] = useState('')
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     getDataPractices()
-      .then(setItems)
+      .then((r) => {
+        setItems(r.groups)
+        setScope(r.scope)
+      })
       .catch(() => setFailed(true))
   }, [])
 
@@ -75,6 +79,7 @@ export function Privacy() {
             <p>{l.serviceMissing}</p>
           </div>
         )}
+        {scope && <p className="muted">{scope}</p>}
         {items?.map((p, i) => (
           <div key={i} className="practice">
             {p.topic && <h3 className="sub">{p.topic}</h3>}

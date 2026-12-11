@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { getRules, whatIf } from '../api-extra'
 import { content as k } from '../content'
 import { useData$ } from '../Layout'
-import { pct } from '../lib'
+import { pct, splitAddress } from '../lib'
 import { FindingCard } from '../FindingCard'
 import type { Finding, Material, Rule, ServiceLine, SweepPoint, WhatIf } from '../types'
 import { Icon, Message, Working } from '../ui'
@@ -130,7 +130,7 @@ export function Playground() {
     let live = true
     setBusy(true)
     const t = setTimeout(() => {
-      whatIf({ inventory: loaded.inventory, line: draft, sweep: sweepKey })
+      whatIf({ line: draft, street: splitAddress(draft.address).street }, sweepKey)
         .then((r) => {
           if (live) {
             setRes(r)

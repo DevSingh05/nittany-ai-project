@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from './api'
+import { getPaViolations, type PaViolations } from './api-extra'
 import type { ComplianceReport, DatasetInfo, Loaded, RiskScore } from './types'
 
 export const SAMPLE_ID = 'sample'
+
+export interface Pa {
+  status: 'working' | 'ready' | 'error'
+  data: PaViolations | null
+  error: string | null
+}
 
 export interface Analysis {
   status: 'idle' | 'working' | 'ready' | 'error'
@@ -22,6 +29,7 @@ export function useData() {
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [analysis, setAnalysis] = useState<Analysis>(idle)
+  const [pa, setPa] = useState<Pa>({ status: 'working', data: null, error: null })
 
   const select = useCallback(async (id: string) => {
     setBusy(true)
@@ -44,6 +52,14 @@ export function useData() {
       .then(setDatasets)
       .catch(() => setDatasets([]))
   }, [select])
+
+  useEffect(() => {
+    getPaViolations()
+      .then((data) => setPa({ status: 'ready', data, error: null }))
+      .catch((e: unknown) =>
+        setPa({ status: 'error', data: null, error: e instanceof Error ? e.message : 'Something went wrong.' }),
+      )
+  }, [])
 
   /** Use an inventory that arrived some other way, such as an upload. */
   const adopt = useCallback((next: Loaded) => {
@@ -72,7 +88,7 @@ export function useData() {
     }
   }, [loaded])
 
-  return { analysis, loaded, datasetId, datasets, busy, error, select, adopt }
+  return { pa, analysis, loaded, datasetId, datasets, busy, error, select, adopt }
 }
 
 export type Data = ReturnType<typeof useData>
