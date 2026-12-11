@@ -60,3 +60,16 @@ def run_evaluate(inv: Inventory, as_of: date) -> ComplianceReport:
         raise AdapterError("The compliance engine is not implemented.", 503) from e
     except Exception as e:
         raise AdapterError(f"The compliance engine failed: {type(e).__name__}: {e}") from e
+
+
+def run_whatif(line, street_rate: float | None = None, street_n: int | None = None) -> dict:
+    try:
+        from ..model.whatif import run_whatif as _run
+    except ImportError as e:
+        raise AdapterError(f"The risk model is not available: {e}", 503) from e
+    try:
+        return _run(line, street_rate, street_n)
+    except FileNotFoundError as e:
+        raise AdapterError(f"The trained risk model file is missing. Train it with python -m lcri_ready.model. {e}", 503) from e
+    except Exception as e:
+        raise AdapterError(f"The what-if scoring failed: {type(e).__name__}: {e}") from e

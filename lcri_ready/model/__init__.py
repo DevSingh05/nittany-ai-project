@@ -18,14 +18,14 @@ import os
 import joblib
 import numpy as np
 
-from ..schemas import Factor, Inventory, RiskScore, RiskTier
+from ..schemas import Factor, Inventory, RiskScore, RiskTier, ServiceLine
 from . import features as F
 from .config import cfg
 from .synthetic import make_synthetic_inventory
 from .. import settings
 from .train import DEFAULT_PATH, Bundle, fit_bundle, train_and_save
 
-__all__ = ["score", "train_and_save", "make_synthetic_inventory", "TIER1_P", "TIER2_P"]
+__all__ = ["score", "score_matrix", "train_and_save", "make_synthetic_inventory", "TIER1_P", "TIER2_P"]
 
 # Tier thresholds, probability limits and interval widening live in model/config.json.
 # Tiers are on the CALIBRATED probability (inspection priority, not a classification). A probability is never
@@ -96,8 +96,18 @@ def score(inventory: Inventory, budget: int | None = None, model_path: str | Non
         return []
     bundle = _load(model_path)
     X = F.build_matrix(lines, bundle.stats, bundle.prior)
+    return score_matrix(lines, X, bundle, budget)
+
+
+def score_matrix(lines: list[ServiceLine], X: np.ndarray, bundle: Bundle, budget: int | None = None,
+                 explain: bool = True) -> list[RiskScore]:
+    """Score prepared feature rows (one row of X per line, columns as in features.FEATURES).
+
+    `score` calls this. The what-if tool calls it too, with rows it has edited, so a hypothetical line is
+    scored by exactly the same trained model, intervals and attribution as a real one.
+    """
     p, lo, hi = bundle.predict(X)
-    contrib = _contributions(bundle, X, p)
+    contrib = _contributions(bundle, X, p) if explain else np.zeros(X.shape)
     raw = bundle.raw_mean(X)
 
     p = np.clip(p, P_FLOOR, P_CEIL)

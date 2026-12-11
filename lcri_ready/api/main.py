@@ -1,7 +1,8 @@
 """FastAPI app for LCRI-Ready.
 
-Privacy: inventories are processed in memory for the length of one request. Nothing is written to disk,
-stored between requests, or logged (request bodies are never logged). The browser keeps the data on the page.
+Privacy: inventories are processed in memory for the length of one request. Nothing is written to disk
+or stored between requests, and request bodies are never logged. Query strings are cut from the access log
+(api/privacy_log.py). GET /api/lcri/data-practices lists what the backend does, with the file that proves each fact.
 
 Endpoints
     GET  /api/lcri/health
@@ -14,6 +15,9 @@ Endpoints
     POST /api/lcri/compliance               body: {inventory, as_of?} or Inventory JSON -> {report}
     POST /api/lcri/export/risk.csv          body: Inventory JSON -> CSV ranking
     POST /api/lcri/export/findings.csv      body: {inventory, as_of?} -> CSV checklist
+    POST /api/lcri/whatif                   body: {line, context?} -> {score, sweep, basis, ...}
+    GET  /api/lcri/rules                    the loaded rule table (ids, titles, citations, dates, notes)
+    GET  /api/lcri/data-practices           verified facts about storage, logging, caching, hosts, cookies
 Static UI is served from lcri_ready/web/ at /.
 
 CSV metadata for uploads can be given as query parameters: pws_id, name, county, population_served.
@@ -29,18 +33,20 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
-from ..schemas import Inventory, Material, Provenance, WaterSystem
+from ..schemas import Inventory, Material, Provenance, ServiceLine, WaterSystem
 from ..data import datasets as real_datasets
 from ..data import systems as real_systems
 from ..data.http import SourceUnreachable
-from . import adapters, csv_io
+from . import adapters, csv_io, practices, privacy_log
+from ..engine import rules as engine_rules
 from .. import settings
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 app = FastAPI(title="LCRI-Ready", description=__doc__)
+privacy_log.install()
 
 
 @app.exception_handler(adapters.AdapterError)
@@ -255,6 +261,49 @@ async def export_findings(request: Request) -> Response:
     report = adapters.run_evaluate(inv, _as_of(data))
     return PlainTextResponse(csv_io.findings_to_csv(report), media_type="text/csv",
                              headers={"Content-Disposition": 'attachment; filename="compliance_checklist.csv"'})
+
+
+class WhatIfContext(BaseModel):
+    street: str | None = None  # street name as in the data, for example "Maple St". Used when the line has no address
+    street_rate: float | None = Field(default=None, ge=0, le=1)  # lead rate among verified lines on the street
+    street_n: int | None = Field(default=None, ge=0, le=100000)  # how many verified lines that rate rests on
+
+
+@app.post("/api/lcri/whatif")
+async def whatif(request: Request) -> dict:
+    """Score one hypothetical line with the real model and sweep each model input. Nothing is stored."""
+    data = _json(await _read_body(request))
+    if not isinstance(data, dict):
+        raise HTTPException(422, "Send an object like {\"line\": {...}, \"context\": {...}}.")
+    raw = dict(data.get("line") or {})
+    try:
+        ctx = WhatIfContext.model_validate(data.get("context") or {})
+    except ValidationError as e:
+        raise HTTPException(422, "context is not valid: " + "; ".join(
+            f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors()[:5])) from None
+    raw.setdefault("line_id", "whatif")
+    raw.setdefault("address", f"1 {ctx.street}" if ctx.street else "1 Hypothetical St")
+    try:
+        line = ServiceLine.model_validate(raw)
+    except ValidationError as e:
+        raise HTTPException(422, "line is not valid: " + "; ".join(
+            f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors()[:5])) from None
+    for col in ("install_year", "year_built"):
+        y = getattr(line, col)
+        if y is not None and not 1700 <= y <= 2100:
+            raise HTTPException(422, f"{col} must be between 1700 and 2100.")
+    return adapters.run_whatif(line, ctx.street_rate, ctx.street_n)
+
+
+@app.get("/api/lcri/rules")
+def rules() -> dict:
+    """The loaded rule table, so a UI never hardcodes rule text. Verified rules were read from a primary source."""
+    return engine_rules.rule_table()
+
+
+@app.get("/api/lcri/data-practices")
+def data_practices() -> dict:
+    return practices.facts()
 
 
 # Static UI last so /api routes win.
