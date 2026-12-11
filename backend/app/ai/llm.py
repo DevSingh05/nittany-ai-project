@@ -13,7 +13,7 @@ import anthropic
 import httpx
 from anthropic import Anthropic
 
-from .config import get_settings
+from app.config import get_settings
 
 # Server-side refusal fallback (routes a declined request to a fallback model in the same call).
 FALLBACK_BETA = "server-side-fallback-2026-07-01"

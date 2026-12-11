@@ -11,9 +11,9 @@ needs_info (gate unknown) or at_risk (gate failed).
 
 from datetime import date, timedelta
 
-from ..schemas import EvaluateResponse, Facts, Lang, Program, ProgramResult, RuleHit, Status
-from . import medicaid, snap
-from .base import Context, Kind, Rule, Tri
+from app.rules import medicaid, snap
+from app.rules.base import Context, Kind, Rule, Tri
+from app.schemas import EvaluateResponse, Facts, Lang, Program, ProgramResult, RuleHit, Status
 
 RULES_VERSION = "2026-12-11"
 

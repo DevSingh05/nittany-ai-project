@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import insights, llm
-from .config import get_settings
-from .routers import core, coverage
+from app.ai import llm
+from app.api import core, coverage
+from app.config import get_settings
+from app.services import insights
 
 app = FastAPI(title="CoverageKeeper API", version="0.1.0")
 

@@ -8,8 +8,7 @@ hold-harmless period through June 30 2027; enforcement (denial / loss of coverag
 July 1 2027. Expansion adults renew every 6 months after their first 2027 renewal.
 """
 
-from ..schemas import Facts, Program, Status
-from .base import (
+from app.rules.base import (
     FEDERAL_MIN_WAGE,
     WORK_HOURS_PER_MONTH,
     Context,
@@ -24,6 +23,7 @@ from .base import (
     hours_total,
     school_half_time_or_more,
 )
+from app.schemas import Facts, Program, Status
 
 P = Program.medicaid
 

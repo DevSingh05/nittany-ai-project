@@ -5,7 +5,7 @@
 Total = 80 points:
   * Official 2026-27 prototype rubric, 5 x 10 = 50 (Phase 2 page, read Dec 10 2026):
     innovation, impact, ux (UX & accessibility), ethics, feasibility.
-  * Winner pattern, 5 checks x 2 = 10 (docs/winners-benchmark.md): real PA/PSU institutional
+  * Winner pattern, 5 checks x 2 = 10 (docs/research/winners-benchmark.md): real PA/PSU institutional
     data with a big number; a model judges can see working (not a chat box); a named partner we
     can reach; a problem judges have lived; an accuracy number against ground truth.
   * "Imagine if" moment, 0-10: how concrete a scene a judge can picture happening to someone they
@@ -14,7 +14,7 @@ Total = 80 points:
     how often (weekly beats once in years), would they tell a friend, and can they get it without
     an institution buying it first. Consumer winners so far: PooPal, SlideSmart, SignLink.
 
-Scores are one reviewer's judgment (agent:research) from the evidence in docs/idea-sprint.md.
+Scores are one reviewer's judgment (agent:research) from the evidence in docs/research/idea-sprint.md.
 Change a number here and rerun; the table in the doc should be regenerated, not hand-edited.
 """
 

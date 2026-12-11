@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from ..schemas import Facts, Program, Status
+from app.schemas import Facts, Program, Status
 
 Tri = bool | None
 
