@@ -66,28 +66,19 @@ export interface Facts {
   snap_denial_date?: string | null;
 }
 
-/** Facts added in #33. Kept out of FactKey until lib/i18n.ts has labels for them (factLabels is
- * a Record<FactKey, string>); fold them in when the labels land. */
-export type StudentFactKey =
-  | "receiving_tanf"
-  | "in_approved_ce_program"
-  | "child_under_6"
-  | "child_6_to_11_without_care"
-  | "single_parent_child_under_12"
-  | "meal_plan_meals_per_week"
-  | "snap_denied"
-  | "snap_denial_date";
-
-export type FactKey = Exclude<keyof Facts, StudentFactKey>;
+export type FactKey = keyof Facts;
 
 // ---------- Document extraction ----------
 
-export type DocType = "dhs_notice" | "paystub" | "school_enrollment" | "medical_note" | "other";
+export type DocType =
+  | "dhs_notice"
+  | "paystub"
+  | "school_enrollment"
+  | "medical_note"
+  | "financial_aid_offer"
+  | "snap_notice"
+  | "other";
 
-/** Doc types added in #33 (backend DocType has them). The API can return these in doc_type.
- * Not yet in DocType because lib/i18n.ts docTypeLabels is a Record<DocType, string>; UploadStep
- * falls back to the raw value. Merge into DocType when the labels land. */
-export type StudentDocType = "financial_aid_offer" | "snap_notice";
 
 export type FieldValue = string | number | boolean | null;
 
