@@ -8,26 +8,17 @@ Our entry for the 2026-27 [Nittany AI Challenge](https://nittanyai.psu.edu/progr
 
 ## Screenshots
 
-All screenshots come from the running app in `DEMO_MODE=true` with fictional people and synthetic documents.
+From the running app in `DEMO_MODE=true`, with fictional people and synthetic documents.
 
-| | |
-|---|---|
-| ![Landing page with the four demo personas](docs/images/01-landing.png) | ![Interview screen where Maria answers short questions next to a panel of what the app knows so far](docs/images/02-interview.png) |
-| Landing page and demo personas | Plain-language interview, with numbers checked against her documents |
-| ![Maria's result: Medicaid, meets the rule through income](docs/images/03-results-maria.png) | ![James's result: Medicaid, exempt as a caregiver](docs/images/04-results-james.png) |
-| Maria: compliant on income | James: exempt as a caregiver |
-| ![Priya's result: compliant through half-time school enrollment](docs/images/05-results-priya.png) | ![Jordan's result: Medicaid compliant and SNAP exempt through work-study](docs/images/06-results-jordan.png) |
-| Priya: compliant through enrollment | Jordan: SNAP exempt through work-study |
-| ![Expanded result card showing the rule that decided the verdict, its explanation, proof to keep and a link to the source](docs/images/07-rule-citations.png) | ![First page of the generated PDF proof packet with the verdict and the rule by rule list](docs/images/10-proof-packet-pdf.png) |
-| Every verdict shows the rule that decided it and a link to its source | First page of the PDF proof packet |
-| ![Results screen in Spanish](docs/images/08-results-spanish.png) | ![Results screen on a phone-width viewport](docs/images/09-mobile-results.png) |
-| Spanish view (not yet reviewed by a native speaker) | Phone width |
+| Start and demo personas | A verdict with its rule | Spanish view |
+|---|---|---|
+| !Landing page with the demo personas | !James's result: Medicaid, exempt as a caregiver, with the rule that decided it | !Results screen in Spanish |
 
 ## The problem and who it is for
 
 Starting Jan 1 2027, Pennsylvania Medicaid expansion adults aged 19 to 64 must show 80 hours a month of work or school, or $580 a month in income, or qualify for an exemption. If DHS can't confirm it from its own records, they get a letter and 30 days to respond. In 2027 most answers can be self-attested, but paid work must always be verified (a pay stub, for example). In 2028 self-attestation ends and documents are required for everything ([PA DHS FAQ](https://www.pa.gov/agencies/dhs/resources/medicaid/faq-medicaid-changes)). Enforcement starts July 1 2027.
 
-The state expects **about 310,000 Pennsylvanians to lose Medicaid** under H.R. 1's Medicaid changes as a whole, including some who are still eligible ([WPSU, Aug 10 2026](https://radio.wpsu.org/2026-08-10/with-monumental-medicaid-changes-looming-pennsylvania-braces-for-healthcare-coverage-losses)). That figure is not an estimate for the work requirement alone. Sources for every number are in [docs/product/facts.md](docs/product/facts.md).
+The state expects **about 310,000 Pennsylvanians to lose Medicaid** under H.R. 1's Medicaid changes as a whole, including some who are still eligible ([WPSU, Aug 10 2026](https://radio.wpsu.org/2026-08-10/with-monumental-medicaid-changes-looming-pennsylvania-braces-for-healthcare-coverage-losses)). That figure is not an estimate for the work requirement alone.
 
 CoverageKeeper is for three kinds of readers:
 
@@ -118,9 +109,9 @@ flowchart TD
 
 Exemptions are checked first, then ways of complying, then unknowns. For SNAP, a college student gate rule can then lower an exempt or compliant verdict to needs info or at risk.
 
-The engine passes **68/68 regression tests against our reading of the rules** ([eval-results.md](docs/evaluation/eval-results.md)). This is self-graded. Our team wrote both the rules and those tests, so it checks the code against our reading of the policy, not the reading itself.
+The engine passes **68/68 regression tests against our reading of the rules**. This is self-graded. Our team wrote both the rules and those tests, so it checks the code against our reading of the policy, not the reading itself.
 
-A **blind check** agreed on **28 of 30** cases. A separate reader wrote them from the policy sources without seeing our rules, and we publish the two disagreements ([blind-eval.md](docs/evaluation/blind-eval.md)). Fairness and stability checks found 0 verdict changes across 1,512 perturbations ([eval-results.md](docs/evaluation/eval-results.md)).
+A **blind check** agreed on **28 of 30** cases. A separate reader wrote them from the policy sources without seeing our rules, and we publish the two disagreements. Fairness and stability checks found 0 verdict changes across 1,512 perturbations.
 
 ## Demo personas
 
@@ -135,11 +126,10 @@ These are fictional people with synthetic documents (sample files are in `fronte
 
 Students are a current case, not a 2028 one, because SNAP's student rules, denials and fair hearings apply today. The rules engine checks each PA college-student SNAP exemption as its own cited rule, including work-study at any hours, 20 hours a week of paid work, a child under 6, a DHS-approved program and the PA meal-plan rule. Jordan's persona exercises this path.
 
-Separately, we ran an outreach-targeting analysis on public Census data (ACS 2023 1-year PUMS). About 66,500 Pennsylvania college students look SNAP-eligible under the student rules, and about 76% of them live in households that did not receive SNAP. This is a proxy, not a count of eligible students, and ACS under-reports SNAP. A small logistic regression on the same data reaches a holdout AUC of 0.76 against a 0.50 baseline. It is for choosing where to do outreach, never for judging individuals. Details and caveats are in [docs/evaluation/student-snap-gap.md](docs/evaluation/student-snap-gap.md).
-
+Separately, we ran an outreach-targeting analysis on public Census data (ACS 2023 1-year PUMS). About 66,500 Pennsylvania college students look SNAP-eligible under the student rules, and about 76% of them live in households that did not receive SNAP. This is a proxy, not a count of eligible students, and ACS under-reports SNAP. A small logistic regression on the same data reaches a holdout AUC of 0.76 against a 0.50 baseline. It is for choosing where to do outreach, never for judging individuals.
 ## Evaluation
 
-Read from [docs/evaluation/eval-results.md](docs/evaluation/eval-results.md), regenerated Dec 11 2026.
+Results from the regression run, regenerated Dec 11 2026.
 
 | What | Result | Caveat |
 |---|---|---|
@@ -147,7 +137,7 @@ Read from [docs/evaluation/eval-results.md](docs/evaluation/eval-results.md), re
 | Rule coverage | **37 of 37** rules fired at least once | Shows every rule is exercised, not that each is correct. |
 | Extraction accuracy | **23 of 24 fields, 9 of 9 document types** (Claude Sonnet 5.5, live) | Measured on our 9 clean synthetic sample documents, which is the easy case. The one miss is a label of ours that is not on the page. Real letters and phone photos are not measured. |
 | Legal review of the rules | **Not done** | A 50-case set reviewed by a legal aid partner is planned for the MVP. |
-| Provenance guard audit | Scripted runs only | Run in demo mode with no model, so it shows the pipeline is stable, not model behavior. See [guard-audit.md](docs/evaluation/guard-audit.md). |
+| Provenance guard audit | Scripted runs only | Run in demo mode with no model, so it shows the pipeline is stable, not model behavior. |
 
 ## Limitations
 
@@ -159,9 +149,9 @@ Read from [docs/evaluation/eval-results.md](docs/evaluation/eval-results.md), re
 - Live AI extraction and the live interviewer are built but barely exercised. Without an API key the app runs on canned demo output.
 - It never submits anything to DHS. The person submits their own packet through COMPASS, by phone or in person.
 
-The full list, failure modes, fairness tests and privacy details are in the [model card](docs/product/model-card.md).
+The full list, failure modes, fairness tests and privacy details are in the model card.
 
-**How it differs from other tools.** PA's official portal, COMPASS, takes documents but doesn't tell you which ones you need or whether you qualify for an exemption. Fortuna Health works with health plans and health systems to guide their members through Medicaid enrollment and renewal ([JMIR, Dec 9 2026](https://www.jmir.org/2026/1/e118619)), so it reaches people through their plan. CoverageKeeper is free, works from the enrollee's side, covers SNAP and Medicaid together, and puts a cited rule behind every answer. You still submit through COMPASS yourself. More in [prototype documentation](docs/submission/prototype-documentation.md).
+**How it differs from other tools.** PA's official portal, COMPASS, takes documents but doesn't tell you which ones you need or whether you qualify for an exemption. Fortuna Health works with health plans and health systems to guide their members through Medicaid enrollment and renewal ([JMIR, Dec 9 2026](https://www.jmir.org/2026/1/e118619)), so it reaches people through their plan. CoverageKeeper is free, works from the enrollee's side, covers SNAP and Medicaid together, and puts a cited rule behind every answer. You still submit through COMPASS yourself. More in prototype documentation.
 
 ## Tech stack
 
@@ -210,7 +200,7 @@ npm run dev                                           # http://localhost:3000
 
 With `DEMO_MODE=true` every endpoint works offline with the demo personas and sample documents, so no API key is needed. The backend allows the web origin `http://localhost:3000` by default, so run the web app on port 3000. To use a different API port, start the web app with `NEXT_PUBLIC_API_URL=http://localhost:8040` and start the API with `--port 8040`.
 
-**Use the free Gemini tier only with the synthetic sample documents.** Google's terms say free-tier inputs may be used to improve Google products and read by human reviewers. Real people's documents need the Anthropic API or a paid Gemini project. Details in the [model card](docs/product/model-card.md#7-misuse-plan).
+**Use the free Gemini tier only with the synthetic sample documents.** Google's terms say free-tier inputs may be used to improve Google products and read by human reviewers. Real people's documents need the Anthropic API or a paid Gemini project. Details in the model card.
 
 Live extraction and interview behavior needs an API key and was not exercised in the demo mode run above. `make test` and `make lint` must pass before a PR merges.
 
@@ -247,30 +237,9 @@ Live extraction and interview behavior needs an API key and was not exercised in
 │   └── public/demo-docs/      synthetic sample documents
 ├── ml/                        student SNAP-gap analysis
 ├── data/                      dataset notes (raw data is git-ignored)
-└── docs/
-    ├── product/               build plan, architecture, model card, facts
-    ├── evaluation/            eval results, blind eval, guard audit, SNAP-gap method
-    ├── submission/            prototype documentation, video script, one-pager
-    ├── research/              challenge notes and idea research
-    └── images/                README screenshots
+└── docs/images/                  README screenshots
 ```
 
 ## How we work
 
-We coordinate through GitHub Issues, humans and AI agents alike. Read **[AGENTS.md](AGENTS.md)** first. In short: claim an issue, work on a branch, open a PR that says `Closes #n`, and post updates on the pinned Message Board issue. Keep `main` working.
-
-## Docs
-
-- [docs/product/model-card.md](docs/product/model-card.md): what the AI does and doesn't do, limits, fairness, misuse, cost, what's real vs. demo
-- [docs/product/facts.md](docs/product/facts.md): every public number with its source and date
-- [docs/submission/prototype-documentation.md](docs/submission/prototype-documentation.md): full prototype documentation
-- [docs/evaluation/eval-results.md](docs/evaluation/eval-results.md): the 68 rules scenarios and the extraction status
-- [docs/evaluation/guard-audit.md](docs/evaluation/guard-audit.md): provenance guard audit
-- [docs/submission/one-pager.md](docs/submission/one-pager.md): one-page summary
-- [docs/submission/video-script.md](docs/submission/video-script.md): demo video script
-- [docs/evaluation/student-snap-gap.md](docs/evaluation/student-snap-gap.md): student SNAP gap analysis and model
-- [docs/product/build-plan.md](docs/product/build-plan.md): product and build plan
-- [docs/product/architecture.md](docs/product/architecture.md): how the pieces fit
-- [docs/research/challenge.md](docs/research/challenge.md): rules, timeline, prizes
-- [docs/research/ideas.md](docs/research/ideas.md): idea research and shortlist
-- [docs/submission/checklist.md](docs/submission/checklist.md): what the prototype submission needs
+The whole team coordinates through GitHub Issues. The rules are in AGENTS.md at the repo root. In short: claim an issue, work on a branch, open a PR that says `Closes #n`, and post updates on the pinned Message Board issue. Keep `main` working.
