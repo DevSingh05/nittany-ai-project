@@ -39,8 +39,8 @@
     },
     "school_sampling_deadline": {
       "date": "2032-11-01",
-      "citation": "40 CFR 141.92(d)(1)",
-      "note": "First five years following the compliance date."
+      "citation": "40 CFR 141.92(d), (h)",
+      "note": "OUTER BOUND ONLY, not a confirmed schedule. Sources agree sampling is due within five years of the Nov 1 2027 compliance date, and some facilities may get a waiver or a later date up to Nov 1 2032 under 141.92(h)."
     }
   },
   "program_years": {
@@ -58,11 +58,6 @@
       "value": 0.10,
       "citation": "40 CFR 141.84(d)(5)",
       "note": "10 percent cumulative average annual replacement rate."
-    },
-    "school_annual_fraction": {
-      "value": 0.20,
-      "citation": "40 CFR 141.92(d)(1)",
-      "note": "At least 20 percent of facilities per year."
     }
   },
   "validation_sample": {
@@ -148,11 +143,11 @@
     {
       "rule_id": "LCRI-SCHOOLS",
       "title": "Tap-sample elementary schools and child care facilities",
-      "citation": "40 CFR 141.92(d)(1)",
+      "citation": "40 CFR 141.92(d), (h)",
       "source_url": "https://www.ecfr.gov/current/title-40/part-141/section-141.92",
-      "verified": true,
+      "verified": false,
       "due": "school_sampling_deadline",
-      "note": "At least 20 percent of facilities per year within five years of the compliance date, or a State-approved schedule."
+      "note": "The sampling duty for elementary schools and child care facilities applies to community water systems. Sources agree it falls within five years of the Nov 1 2027 compliance date (outer bound Nov 1 2032), with some facilities allowed a waiver or later date under 141.92(h), and no facility sampled more than once in any five-year period. The exact schedule and per-year pace are not confirmed. Confirm with PA DEP."
     },
     {
       "rule_id": "PA-CH109-LCRI",

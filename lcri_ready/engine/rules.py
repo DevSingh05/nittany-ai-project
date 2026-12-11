@@ -51,7 +51,6 @@ class _Number(_Strict):
 class _Constants(_Strict):
     lead_ban_year: _Number
     annual_replacement_fraction: _Number
-    school_annual_fraction: _Number
 
 
 class _TableRow(_Strict):
@@ -157,7 +156,6 @@ class RuleSet:
     validation_small_pool_fraction: float
     lead_ban_year: int
     annual_replacement_fraction: float
-    school_annual_fraction: float
     replacement_years: int
 
 
@@ -185,7 +183,6 @@ def load_rules(path: str | Path | None = None) -> RuleSet:
         validation_small_pool_limit=vs.small_pool_limit, validation_small_pool_fraction=vs.small_pool_fraction,
         lead_ban_year=int(f.constants.lead_ban_year.value),
         annual_replacement_fraction=f.constants.annual_replacement_fraction.value,
-        school_annual_fraction=f.constants.school_annual_fraction.value,
         replacement_years=f.program_years.replacement_program_years)
 
 
@@ -206,6 +203,5 @@ VALIDATION_SMALL_POOL_LIMIT = _LOADED.validation_small_pool_limit
 VALIDATION_SMALL_POOL_FRACTION = _LOADED.validation_small_pool_fraction
 REPLACEMENT_YEARS = _LOADED.replacement_years
 ANNUAL_REPLACEMENT_FRACTION = _LOADED.annual_replacement_fraction
-SCHOOL_ANNUAL_FRACTION = _LOADED.school_annual_fraction
 RULES: tuple[Rule, ...] = _LOADED.rules
 RULES_BY_ID: dict[str, Rule] = {r.rule_id: r for r in RULES}
