@@ -88,10 +88,10 @@ export const STATUS_STYLE: Record<
 > = {
   exempt: {
     icon: ShieldCheck,
-    card: "border-indigo-200",
-    band: "bg-gradient-to-br from-indigo-50 to-white text-indigo-950",
-    chip: "bg-indigo-700 text-white",
-    iconColor: "text-indigo-700",
+    card: "border-teal-200",
+    band: "bg-gradient-to-br from-teal-50 to-white text-teal-950",
+    chip: "bg-teal-700 text-white",
+    iconColor: "text-teal-700",
   },
   compliant: {
     icon: CircleCheck,
