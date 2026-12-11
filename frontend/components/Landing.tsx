@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { statusLabels, t, type MessageKey } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
+import { InsightsPanel } from "./InsightsPanel";
 import { Button, Spinner, daysBetween, useToday } from "./ui";
 
 export const DEMO_PERSONAS: {
@@ -132,6 +133,9 @@ export function Landing({
           <span className="max-w-36 text-sm font-medium text-ink">{t(lang, "enforcementIn")}</span>
         </div>
       </section>
+
+      {/* Why this matters in Pennsylvania (student SNAP gap model) */}
+      <InsightsPanel lang={lang} />
 
       {/* How it works */}
       <section aria-labelledby="how-heading" className="flex flex-col gap-5">
