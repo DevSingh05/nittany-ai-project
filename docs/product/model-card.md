@@ -34,7 +34,7 @@ All LLM calls go through `backend/app/ai/llm.py`. No LLM is fine-tuned or traine
 
 - **9 synthetic PNG documents** in `frontend/public/demo-docs/`: two paystubs for Maria, a DHS notice and doctor's note for James, a DHS notice, enrollment letter and paystub for Priya, and a financial aid offer and SNAP denial notice for Jordan. The extraction eval scores the original 7 (Jordan's 2 aren't in it yet).
 - They were **rendered by our own script** (`backend/scripts/make_demo_docs.py`) from the same records the eval uses as ground truth. They are clean, flat, typed, English, single-page images. No camera, no glare, no handwriting.
-- The harness (`backend/evals/run_extraction.py`) checks 16 fields across those 7 documents. **As of this commit it has not been run with an API key**, so we have no extraction accuracy number at all, even on these easy documents. It also only runs against Claude; there is no Gemini path in the eval.
+- The harness (`backend/evals/run_extraction.py`) checks 24 fields across the 9 sample documents. **Live result, Dec 11 2026: Claude Sonnet 5.5 read 23 of 24 fields correctly and identified 9 of 9 document types.** The one miss is a label of ours that is not on the page. The harness runs on Claude or Gemini. One Gemini free-tier run read 20 of 24, with one document lost to a server error, and we do not have a clean Gemini run yet. This is still the easy case, because the documents are clean renders of the same records used as ground truth.
 - No real DHS letter, real paystub or real user photo has ever been sent through the system.
 
 ## 4. Known failure modes
@@ -147,7 +147,7 @@ As of Dec 11 2026.
 
 ## 10. Not yet measured
 
-- **Extraction accuracy** on any documents, including our 9 synthetic ones. On real letters and photos: not measured and not possible until we have redacted real documents.
+- **Extraction accuracy on real documents.** On our 9 clean synthetic documents Claude read 23 of 24 fields and 9 of 9 document types ([eval-results.md](../evaluation/eval-results.md)). On real letters and phone photos it is not measured, and cannot be until we have redacted real documents.
 - **Extraction accuracy by language, document type and photo quality** (§5).
 - **Whether our reading of the policy is right.** Needs review of the 68 scenarios (or a new 50-case set) by a legal aid partner.
 - **Interviewer quality:** whether it asks the right questions, whether it parses answers correctly, how often the eligibility-claim filter fires.

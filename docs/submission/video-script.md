@@ -123,10 +123,10 @@ Chat ───► AI asks questions ──┘
 
 Label on the rules box: **No AI here. Every rule cites its source.**
 
-Under the diagram: *Rules engine: 68/68 of our own regression tests. Blind check: an independent reading of the policy agreed on 28 of 30 cases, and we publish the 2 it didn't. Next: review by legal aid. Extraction accuracy on real documents: not yet measured.* If the extraction eval has been run by recording time, add the real line from eval-results.md (e.g. *Extraction: N/16 fields on 7 synthetic documents*).
+Under the diagram: *Rules engine: 68/68 of our own regression tests. Blind check: an independent reading of the policy agreed on 28 of 30 cases, and we publish the 2 it didn't. Document reading: 23 of 24 fields correct on our 9 sample documents (live, Claude). Real letters: not yet measured. Next: review by legal aid.*
 
 **Narration:**
-> "The AI reads documents and asks questions; it never decides eligibility. Plain code does, and every rule links to its source. It passes our own sixty-eight tests, and a blind second reading of the policy agreed on twenty-eight of thirty cases; legal aid review is next. And we haven't measured how well the AI reads real letters yet."
+> "The AI reads documents and asks questions; it never decides eligibility. Plain code does, and every rule links to its source. It passes our own sixty-eight tests, and a blind second reading of the policy agreed on twenty-eight of thirty cases; legal aid review is next. On our sample documents the AI read twenty-three of twenty-four fields correctly. Real letters and phone photos are the next test."
 
 If recording in DEMO_MODE, add on screen: *"Recorded with saved AI responses for reliability; the same pipeline runs live with an API key."* Only use this if it's true.
 

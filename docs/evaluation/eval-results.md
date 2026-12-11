@@ -157,8 +157,40 @@ The rule code reads 35 of the 37 fields. It does not read: `county`, `homeless`.
 
 The engine does read some personal attributes because the statute names them: `age`, `has_disability`, `medically_frail`, `pregnant`, `pregnant_or_postpartum`, `veteran`, `va_total_disability`, `tribal_member`. Age sets who each rule covers. The others are read only to decide exemptions.
 
-## Extraction (Claude vision on the 7 sample documents)
+## Extraction: 23 of 24 fields correct, 9 of 9 document types (Claude, live)
 
-**Not run yet**: needs an API key. 16 ground-truth fields across 7 documents (paystub hours and income, notice dates, county, caregiver status, enrollment level). Paste the output of `uv run python -m evals.run_extraction` here.
+Run on Dec 11 2026 with `claude-sonnet-5-5` through the same `extract_bytes` code path the app uses, on the 9 sample documents. Numbers count as correct within 2% or $1. No API call needed a retry. Rerun with `cd backend && DEMO_MODE=false uv run python -m evals.run_extraction` and an API key in `.env`.
 
-Even when it runs, this is a weak test: the 7 documents are clean PNGs rendered by `backend/scripts/make_demo_docs.py` from the same records used as ground truth, and the harness only runs against Claude (it skips without `ANTHROPIC_API_KEY`, so the Gemini path isn't scored). What it doesn't cover is listed in the [model card](../product/model-card.md#10-not-yet-measured).
+**The one miss.** On Jordan's SNAP denial notice the model returned `programs = [snap]`, and our label says `[medicaid, snap]`. The notice only mentions SNAP, so the model read the page correctly and our label carries a fact from the persona that is not on the document. We count it as a miss anyway and have not changed the label.
+
+**What this does and does not show.** It shows the model reads our own clean, synthetic sample documents almost perfectly. These PNGs are rendered by `backend/scripts/make_demo_docs.py` from the same records used as ground truth, so this is the easiest case there is. It says nothing yet about phone photos, real DHS letters, handwriting or Spanish documents. Those are listed in the [model card](../product/model-card.md#10-not-yet-measured).
+
+**Gemini (free tier).** One live run on `gemini-flash-latest` read 20 of 24 fields. The 4 misses were 3 fields from one document whose API call failed with a 503 server error, plus the same `programs` label as above. Later runs hit the free tier's rate limit, so the harness now retries failed calls and reports how many it retried. We do not have a clean Gemini run to report yet.
+
+| | Document | Field | Expected | Extracted |
+|---|---|---|---|---|
+| ✅ | maria-paystub-1.png | `monthly_work_hours` | 61.75 | 61.75 |
+| ✅ | maria-paystub-1.png | `monthly_earned_income` | 1144.0 | 1144.0 |
+| ✅ | maria-paystub-2.png | `monthly_work_hours` | 62.29 | 62.29 |
+| ✅ | maria-paystub-2.png | `monthly_earned_income` | 1155.92 | 1155.92 |
+| ✅ | james-dhs-notice.png | `county` | Clinton | Clinton |
+| ✅ | james-dhs-notice.png | `renewal_date` | 2027-03-31 | 2027-03-31 |
+| ✅ | james-dhs-notice.png | `notice_date` | 2027-01-08 | 2027-01-08 |
+| ✅ | james-doctor-note.png | `caregiver_of_disabled_person` | True | True |
+| ✅ | priya-dhs-notice.png | `programs` | [<Program.medicaid: 'medicaid'>, <Program.snap: 'snap'>] | [<Program.medicaid: 'medicaid'>, <Program.snap: 'snap'>] |
+| ✅ | priya-dhs-notice.png | `county` | Blair | Blair |
+| ✅ | priya-dhs-notice.png | `renewal_date` | 2027-04-30 | 2027-04-30 |
+| ✅ | priya-dhs-notice.png | `notice_date` | 2027-01-11 | 2027-01-11 |
+| ✅ | priya-enrollment-letter.png | `enrolled_in_school` | True | True |
+| ✅ | priya-enrollment-letter.png | `school_enrollment_level` | half_time | half_time |
+| ✅ | priya-paystub.png | `monthly_work_hours` | 9.97 | 9.97 |
+| ✅ | priya-paystub.png | `monthly_earned_income` | 119.6 | 119.6 |
+| ✅ | jordan-aid-offer.png | `enrolled_in_school` | True | True |
+| ✅ | jordan-aid-offer.png | `school_enrollment_level` | half_time | half_time |
+| ✅ | jordan-aid-offer.png | `higher_education_student` | True | True |
+| ✅ | jordan-aid-offer.png | `work_study` | True | True |
+| ❌ | jordan-snap-denial.png | `programs` | [<Program.medicaid: 'medicaid'>, <Program.snap: 'snap'>] | [<Program.snap: 'snap'>] |
+| ✅ | jordan-snap-denial.png | `county` | Blair | Blair |
+| ✅ | jordan-snap-denial.png | `snap_denied` | True | True |
+| ✅ | jordan-snap-denial.png | `snap_denial_date` | 2026-12-01 | 2026-12-01 |
+
