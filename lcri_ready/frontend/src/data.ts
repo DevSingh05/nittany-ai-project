@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from './api'
-import { getPaViolations, type PaViolations } from './api-extra'
+import { getPaHeadline, getPaViolations, type Figure, type PaViolations } from './api-extra'
 import type { ComplianceReport, DatasetInfo, Loaded, RiskScore } from './types'
 
 export const SAMPLE_ID = 'sample'
@@ -29,6 +29,7 @@ export function useData() {
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [analysis, setAnalysis] = useState<Analysis>(idle)
+  const [headline, setHeadline] = useState<{ status: 'working' | 'ready' | 'error'; figures: Figure[]; error: string | null }>({ status: 'working', figures: [], error: null })
   const [pa, setPa] = useState<Pa>({ status: 'working', data: null, error: null })
 
   const select = useCallback(async (id: string) => {
@@ -54,6 +55,11 @@ export function useData() {
   }, [select])
 
   useEffect(() => {
+    getPaHeadline()
+      .then((h) => setHeadline({ status: 'ready', figures: h.figures, error: null }))
+      .catch((e: unknown) =>
+        setHeadline({ status: 'error', figures: [], error: e instanceof Error ? e.message : 'Something went wrong.' }),
+      )
     getPaViolations()
       .then((data) => setPa({ status: 'ready', data, error: null }))
       .catch((e: unknown) =>
@@ -88,7 +94,7 @@ export function useData() {
     }
   }, [loaded])
 
-  return { pa, analysis, loaded, datasetId, datasets, busy, error, select, adopt }
+  return { headline, pa, analysis, loaded, datasetId, datasets, busy, error, select, adopt }
 }
 
 export type Data = ReturnType<typeof useData>

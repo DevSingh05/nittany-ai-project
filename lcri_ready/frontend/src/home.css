@@ -160,3 +160,96 @@
 .leaflet-host.far .county-count {
   display: none;
 }
+
+/* Headline figures */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.figure {
+  background: var(--paper);
+  padding: 1rem 1.1rem;
+}
+.figure .n {
+  font-size: 2.2rem;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.figure .unit {
+  margin-left: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* Address check */
+.check {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-deep);
+  padding: 1.1rem 1.2rem;
+  margin-block: 1rem;
+}
+.check-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.lang {
+  display: flex;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.check-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+}
+.check-input {
+  flex: 1 1 18rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.check .result {
+  margin-top: 1rem;
+}
+.mini-h {
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin: 1rem 0 0.3rem;
+}
+textarea.letter {
+  width: 100%;
+  min-height: 12rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Accuracy */
+.acc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.acc-item {
+  border-left: 2px solid var(--rule-strong);
+  padding-left: 0.8rem;
+}
+

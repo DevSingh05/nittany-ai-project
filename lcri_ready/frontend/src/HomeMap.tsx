@@ -34,6 +34,7 @@ export function HomeMap({
   depth,
   stops,
   crewsOn,
+  fly,
 }: {
   values: Map<string, number>
   selectedCounty: string | null
@@ -49,6 +50,8 @@ export function HomeMap({
   /** Ranked lines the simulated crews travel between, in ranking order. */
   stops: Pt[]
   crewsOn: boolean
+  /** Fly to a point, for example the address the visitor checked. */
+  fly: { lat: number; lon: number; tick: number } | null
 }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -165,6 +168,11 @@ export function HomeMap({
       tiles.current = null
     }
   }, [basemap])
+
+  useEffect(() => {
+    const mp = map.current
+    if (mp && fly) mp.flyTo([fly.lat, fly.lon], 17, { duration: 1.4 })
+  }, [fly])
 
   // Fly down to a county when one is chosen.
   useEffect(() => {

@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Accuracy } from '../Accuracy'
+import { AddressCheck } from '../AddressCheck'
+import { HeadlineStrip } from '../HeadlineStrip'
+import type { LookupMatch } from '../api-extra'
 import { content as k } from '../content'
 import { DatasetPicker } from '../DatasetPicker'
 import { Drawer } from '../Drawer'
@@ -26,6 +30,9 @@ export function Home() {
   const [system, setSystem] = useState<string | null>(null)
   const [crewsOn, setCrewsOn] = useState(false)
   const want = useRef<'lines' | null>(null)
+  const [fly, setFly] = useState<{ lat: number; lon: number; tick: number } | null>(null)
+  const [pending, setPending] = useState<{ lineId: string | null; lat: number | null; lon: number | null } | null>(null)
+  const [params, setParams] = useSearchParams()
   const [tick, setTick] = useState(0)
   const ask = (v: View) => {
     setView(v)
@@ -34,11 +41,11 @@ export function Home() {
 
   const d = pa.data
   const values = useMemo(() => new Map((d?.counties ?? []).map((c) => [countyKey(c.county), c.violations])), [d])
-  const total = (d?.counties ?? []).reduce((a, c) => a + c.violations, 0)
+  const total = d?.totals?.violations ?? (d?.counties ?? []).reduce((a, c) => a + c.violations, 0)
   const shaded = (d?.counties ?? []).filter((c) => c.violations > 0)
-  const systems = new Set((d?.items ?? []).map((i) => i.pwsid)).size
-  const health = (d?.items ?? []).filter((i) => i.is_health_based === true).length
-  const notHealth = (d?.items ?? []).filter((i) => i.is_health_based === false).length
+  const systems = d?.totals?.systems ?? new Set((d?.items ?? []).map((i) => i.pwsid)).size
+  const health = d?.totals?.health_based_violations ?? (d?.items ?? []).filter((i) => i.is_health_based === true).length
+  const notHealth = Math.max(0, total - health)
 
   const all = useMemo<Pt[]>(() => {
     if (!loaded) return []
@@ -57,6 +64,40 @@ export function Home() {
       ask('lines')
     }
   }, [points])
+
+  // A match from the address check, or a shared link: go down to that line once its dataset is loaded.
+  useEffect(() => {
+    if (!pending || !points.length) return
+    const pt = pending.lineId ? points.find((p) => p.line.line_id === pending.lineId) : undefined
+    const lat = pt ? (pt.line.lat as number) : pending.lat
+    const lon = pt ? (pt.line.lon as number) : pending.lon
+    if (lat === null || lon === null) return
+    setPending(null)
+    setCounty(null)
+    setSystem(null)
+    if (pt) {
+      setLine(pt.line.line_id)
+      setDepth('line')
+    } else setDepth('lines')
+    setFly({ lat, lon, tick: Date.now() })
+  }, [pending, points])
+
+  const onMatch = (m: LookupMatch, dataset: string) => {
+    setPending({ lineId: m.line_id, lat: m.lat, lon: m.lon })
+    if (dataset && dataset !== data.datasetId) void data.select(dataset)
+  }
+
+  useEffect(() => {
+    const ds = params.get('dataset')
+    const ln = params.get('line')
+    if (ds && ln) {
+      setPending({ lineId: ln, lat: null, lon: null })
+      if (ds !== data.datasetId) void data.select(ds)
+      setParams({}, { replace: true })
+    }
+    // run once for a shared link
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const inLines = depth === 'lines' || depth === 'line'
   const stops = useMemo(
@@ -158,6 +199,10 @@ export function Home() {
         </div>
       </section>
 
+      <div className="wrap">
+        <AddressCheck data={data} onMatch={onMatch} />
+      </div>
+
       <section className="wrap" aria-labelledby="map-h">
         <h2 id="map-h" className="sub">
           {h.mapHeading}
@@ -252,6 +297,7 @@ export function Home() {
               depth={depth}
               stops={stops}
               crewsOn={crewsOn}
+              fly={fly}
             />
             {inLines && <Legend />}
             {inLines && outside && <p className="muted cite">{h.linesFar}</p>}
@@ -441,6 +487,8 @@ export function Home() {
         )}
       </section>
 
+      <HeadlineStrip data={data} />
+
       <section className="wrap section split" aria-labelledby="what-h">
         <Reveal>
           <h2 id="what-h" className="q">
@@ -453,6 +501,8 @@ export function Home() {
           <Scene name="pipe" caption={k.captions.pipe} label={k.sceneNames.pipe} />
         </Reveal>
       </section>
+
+      <Accuracy />
 
       <section className="wrap section" aria-labelledby="lines-h">
         <h2 id="lines-h" className="sub">
