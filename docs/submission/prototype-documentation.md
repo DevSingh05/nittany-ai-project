@@ -8,14 +8,16 @@ Nittany AI Challenge 2026-27, Prototype Phase. Submitted Dec 11 2026.
 
 **Project title:** CoverageKeeper
 
-| Name | Role | Email | Campus | College |
-|---|---|---|---|---|
-| Dev Singh | [role] | [email]@psu.edu | [campus] | [college] |
-| Rishit [last name] | [role] | [email]@psu.edu | [campus] | [college] |
-| Deekshith [last name] | [role] | [email]@psu.edu | [campus] | [college] |
-| Devaj [last name] | [role] | [email]@psu.edu | [campus] | [college] |
+> Contact details (PSU emails, the primary contact's phone) go **only in the Challenge Portal**, never in this public repo.
 
-**Primary point of contact:** [name], [email]@psu.edu, [phone]
+| Name | Role | Campus | College |
+|---|---|---|---|
+| Dev Singh | [role] | [campus] | [college] |
+| Rishit [last name] | [role] | [campus] | [college] |
+| Deekshith [last name] | [role] | [campus] | [college] |
+| Devaj [last name] | [role] | [campus] | [college] |
+
+**Primary point of contact:** [name] (email and phone in the portal)
 
 **Faculty/staff adviser (optional):** [name or "none"]
 
