@@ -28,7 +28,7 @@ LEAD_SLOPE_PER_YEAR = 0.12
 # ASSUMED: each street has a hidden lead-propensity offset (logit units). This is the
 # "neighbourhood pattern" the model can learn only from verified neighbours.
 N_STREETS = 40
-STREET_OFFSET_SD = 0.9
+STREET_OFFSET_SD = 1.6
 
 # ASSUMED: building era differs by street. Year built ~ Normal(street era, sd).
 STREET_ERA_RANGE = (1900, 1990)
