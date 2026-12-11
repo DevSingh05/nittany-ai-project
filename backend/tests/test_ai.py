@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from app import llm
 from app.config import get_settings
 from app.demo.personas import PERSONAS
-from app.interview import open_questions
+from app.interview import open_questions, parse_answer
 from app.main import app
 from app.schemas import Facts, Program, ProgramResult, RuleHit, Status
 
@@ -420,3 +420,104 @@ def test_demo_packet_and_personas(demo):
     assert client.get("/api/personas").status_code == 200
     res = client.post("/api/packet", json={"facts": {}, "results": _results(), "lang": "en"})
     assert res.status_code == 200 and res.content.startswith(b"%PDF")
+
+
+# ---------- targeted interview (missing_facts from /api/evaluate) ----------
+
+
+def _priya_facts() -> dict:
+    priya = next(p for p in PERSONAS if p.id == "priya")
+    return priya.facts.model_dump(mode="json")
+
+
+@pytest.mark.parametrize(
+    "answer,expected",
+    [
+        ("yes", True),
+        ("Yes, it's federal work-study", True),
+        ("yes, work-study, not a regular job", True),
+        ("Sí", True),
+        ("¡Sí! Es estudio y trabajo", True),
+        ("It's a work study job", True),
+        ("no, just a regular job", False),
+        ("No", False),
+        ("not sure", None),
+    ],
+)
+def test_parse_work_study(answer, expected):
+    assert parse_answer("work_study", answer) is expected
+
+
+def test_open_questions_missing_facts_first():
+    q = open_questions(Facts(), priority=["work_study", "veteran", "medically_frail"])
+    assert q[:2] == ["work_study", "medically_frail"]  # no question for veteran: skipped
+    assert q.count("medically_frail") == 1
+    # Asked first even when an exemption seems settled.
+    assert open_questions(Facts(age=40, monthly_work_hours=90), priority=["work_study"]) == [
+        "work_study"
+    ]
+
+
+@pytest.mark.parametrize("lang,answer", [("en", "yes"), ("es", "sí")])
+def test_demo_interview_asks_missing_facts_first(demo, lang, answer):
+    facts = _priya_facts()
+    first = client.post(
+        "/api/interview",
+        json={"messages": [], "facts": facts, "lang": lang, "missing_facts": ["work_study"]},
+    ).json()
+    assert "Work-Study" in first["reply"] and first["done"] is False
+    second = client.post(
+        "/api/interview",
+        json={
+            "messages": [
+                {"role": "assistant", "content": first["reply"]},
+                {"role": "user", "content": answer},
+            ],
+            "facts": first["facts"],
+            "lang": lang,
+            "missing_facts": ["work_study"],
+        },
+    ).json()
+    assert second["facts"]["work_study"] is True
+    assert second["done"] is True
+
+
+def test_demo_interview_without_missing_facts_still_asks_work_study_for_priya(demo):
+    body = client.post("/api/interview", json={"messages": [], "facts": _priya_facts()}).json()
+    assert "Work-Study" in body["reply"]
+
+
+def test_live_interview_prompt_lists_missing_facts(live, monkeypatch):
+    calls: list = []
+    mock_structured(
+        monkeypatch,
+        {"reply": "Is your campus job Work-Study?", "facts_update": {}, "done": False},
+        calls,
+    )
+    body = client.post(
+        "/api/interview",
+        json={"messages": [], "facts": _priya_facts(), "missing_facts": ["work_study"]},
+    ).json()
+    system = calls[0][1]["system"]
+    assert "FIRST" in system and "work_study" in system
+    assert body["done"] is False
+    # The model reports the answer: work_study is accepted as a fact update.
+    mock_structured(
+        monkeypatch, {"reply": "Thanks!", "facts_update": {"work_study": True}, "done": True}
+    )
+    body = client.post(
+        "/api/interview",
+        json={
+            "messages": [{"role": "user", "content": "yes it is"}],
+            "facts": _priya_facts(),
+            "missing_facts": ["work_study"],
+        },
+    ).json()
+    assert body["facts"]["work_study"] is True and body["done"] is True
+
+
+def test_live_interview_prompt_without_missing_facts_has_no_priority_note(live, monkeypatch):
+    calls: list = []
+    mock_structured(monkeypatch, {"reply": "Hi?", "facts_update": {}, "done": False}, calls)
+    client.post("/api/interview", json={"messages": [], "facts": {}})
+    assert "could not decide yet" not in calls[0][1]["system"]
