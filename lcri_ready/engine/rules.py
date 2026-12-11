@@ -186,6 +186,28 @@ def load_rules(path: str | Path | None = None) -> RuleSet:
         replacement_years=f.program_years.replacement_program_years)
 
 
+def rule_table(path: str | Path | None = None) -> dict:
+    """The loaded rule table as plain JSON data for a UI: rules, named dates, sources and constants.
+
+    Read from the same file and validated the same way as `load_rules`, so a UI never hardcodes rule text.
+    """
+    p = Path(path or os.environ.get("LCRI_RULES_PATH") or DEFAULT_PATH)
+    rs = load_rules(p)
+    f = _RulesFile.model_validate(json.loads(p.read_text(encoding="utf-8")))
+    rules = [{"rule_id": r.rule_id, "title": r.title, "citation": r.citation, "source_url": r.source_url,
+              "verified": r.verified, "date_checked": r.date_checked.isoformat(),
+              "due_date": r.due_date.isoformat() if r.due_date else None,
+              "due_key": raw.due, "note": r.note}
+             for r, raw in zip(rs.rules, f.rules)]
+    return {
+        "date_checked": f.date_checked.isoformat(),
+        "rules": rules,
+        "dates": {k: {"date": v.date.isoformat(), "citation": v.citation, "note": v.note} for k, v in f.dates.items()},
+        "constants": f.constants.model_dump(),
+        "sources": dict(f.sources),
+    }
+
+
 _LOADED = load_rules()
 
 # Names the engine and tests read. All values come from rules.json.

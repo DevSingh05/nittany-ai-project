@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 from enum import Enum
+from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -106,6 +107,9 @@ class Finding(BaseModel):
     source_url: str | None = None
     verified: bool  # True only if the rule text was read from a primary source
     action: str | None = None
+    # What the engine used to reach `status`: counts, as_of, due date, days remaining, verified flag and
+    # rule specific numbers. Optional so older JSON still validates. Lets a UI show "why this status".
+    inputs: dict[str, Any] | None = None
 
 
 class ComplianceReport(BaseModel):

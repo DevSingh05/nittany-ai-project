@@ -104,7 +104,19 @@ class _Ctx:
         detail: str,
         action: str | None,
         due: date | None = None,
+        **extra: object,
     ) -> Finding:
+        shown_due = due if due is not None else rule.due_date
+        inputs: dict[str, object] = {
+            "as_of": self.as_of.isoformat(),
+            "due_date": shown_due.isoformat() if shown_due else None,
+            "days_remaining": (shown_due - self.as_of).days if shown_due else None,
+            "rule_verified": rule.verified,
+            "rule_date_checked": rule.date_checked.isoformat(),
+            "counts": dict(self.counts),
+            "replacement_pool": self.pool,
+            **extra,
+        }
         return Finding(
             rule_id=rule.rule_id,
             title=rule.title,
@@ -115,6 +127,7 @@ class _Ctx:
             source_url=rule.source_url,
             verified=rule.verified,
             action=action,
+            inputs=inputs,
         )
 
 
@@ -191,6 +204,7 @@ def _unknown(rule: Rule, c: _Ctx) -> Finding:
         _by_date(due, c.as_of),
         f"{n} of {c.counts['total']} lines ({pct}%) are unknown. Identification {_when(due, c.as_of)}, unless the State sets an earlier deadline.",
         f"Inspect and document the material of {n} unknown lines, highest inspection priority first.",
+        unknown_lines=n, percent_unknown=pct,
     )
 
 
@@ -229,12 +243,14 @@ def _rate(rule: Rule, c: _Ctx) -> Finding:
             FindingStatus.NEEDS_INFO,
             base + " The inventory has no replacement history, so the cumulative rate cannot be computed.",
             "Supply counts of full replacements by program year to assess the cumulative average rate.",
+            annual_replacement_fraction=R.ANNUAL_REPLACEMENT_FRACTION, replacements_per_year=per_year,
         )
     return c.finding(
         rule,
         FindingStatus.DUE,
         base + " Pool is taken from the current inventory; the rule uses the baseline inventory.",
         f"Plan for at least {per_year} full replacements per year.",
+        annual_replacement_fraction=R.ANNUAL_REPLACEMENT_FRACTION, replacements_per_year=per_year,
     )
 
 
@@ -258,6 +274,7 @@ def _validation(rule: Rule, c: _Ctx) -> Finding:
         f"two-point inspection status is not tracked, so none are excluded for it). Minimum {need} random validations. "
         f"Validation {_when(due, c.as_of)}.",
         f"Randomly select {need} non-lead lines and confirm material by visual inspection at two points.",
+        validation_pool=pool, minimum_validations=need, lead_ban_year=R.LEAD_BAN_YEAR,
     )
 
 
@@ -271,6 +288,7 @@ def _schools(rule: Rule, c: _Ctx) -> Finding:
             FindingStatus.NEEDS_INFO,
             "No lines are flagged as a school or child care facility. The rule covers elementary schools and child care facilities served by the system.",
             "Identify elementary schools and child care facilities served and flag their lines.",
+            flagged_lines=0,
         )
     ids = ", ".join(line.line_id for line in flagged)
     return c.finding(
@@ -279,6 +297,7 @@ def _schools(rule: Rule, c: _Ctx) -> Finding:
         f"{len(flagged)} flagged lines (queue: {ids}). Sampling {_when(due, c.as_of)}. "
         "The flag does not separate elementary schools from other schools, so confirm which qualify.",
         "Schedule tap sampling for the flagged facilities.",
+        flagged_lines=len(flagged),
     )
 
 
@@ -293,6 +312,9 @@ def _unverified(rule: Rule, c: _Ctx) -> Finding:
         source_url=rule.source_url,
         verified=False,
         action="Check the current rule text with PA DEP before relying on this.",
+        inputs={"as_of": c.as_of.isoformat(), "due_date": None, "days_remaining": None, "rule_verified": False,
+                "rule_date_checked": rule.date_checked.isoformat(), "counts": dict(c.counts),
+                "replacement_pool": c.pool, "reason": "rule text not confirmed from a primary source"},
     )
 
 
