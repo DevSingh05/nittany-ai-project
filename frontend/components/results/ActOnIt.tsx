@@ -4,11 +4,10 @@
 // and the "What to tell DHS" script. Nothing here calls a model. The script comes from
 // POST /api/script (fixed templates) and the card is hidden if that call fails.
 
-import { CalendarPlus, CircleCheck, Copy, ExternalLink, MessageSquareQuote, Square, Volume2 } from "lucide-react";
+import { Copy, ExternalLink, MessageSquareQuote, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getScript } from "@/lib/api";
 import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
-import { buildIcs, downloadIcs } from "@/lib/ics";
 import type { EvaluateResponse, Facts, Lang, ProgramResult, ProgramScript, ScriptResponse } from "@/lib/types";
 import { Button, Tag } from "@/components/shared/ui";
 
@@ -86,37 +85,6 @@ export function ListenButton({ text, lang, label }: { text: string; lang: Lang; 
   );
 }
 
-/** Downloads an .ics file for one program deadline, with a reminder 7 days before. */
-function CalendarButton({ result, lang, onDone }: { result: ProgramResult; lang: Lang; onDone: () => void }) {
-  const iso = result.deadline;
-  if (!iso) return null;
-  const program = programLabels[lang][result.program] ?? result.program;
-  return (
-    <Button
-      variant="quiet"
-      size="sm"
-      className="text-left"
-      onClick={() => {
-        const ics = buildIcs({
-          uid: `${result.program}-${iso}@coveragekeeper`,
-          dateIso: iso,
-          title: t(lang, "calendarEventTitle", { program }),
-          description: t(lang, "calendarEventBody", { program, date: formatDate(iso, lang) }),
-          alarm: t(lang, "calendarAlarm", { program }),
-        });
-        downloadIcs(`coveragekeeper-${result.program}-deadline.ics`, ics);
-        onDone();
-      }}
-    >
-      <CalendarPlus aria-hidden className="size-4 shrink-0" />
-      <span>
-        {t(lang, "calendarAdd", { program })}
-        <span className="block text-xs font-normal text-muted">{formatDate(iso, lang)}</span>
-      </span>
-    </Button>
-  );
-}
-
 function summaryText(results: ProgramResult[], lang: Lang): string {
   return results
     .map((r) => {
@@ -150,8 +118,6 @@ function useScript(lang: Lang, facts: Facts, results: ProgramResult[]): ScriptRe
 
 export function ActOnIt({ lang, facts, result }: { lang: Lang; facts: Facts; result: EvaluateResponse }) {
   const script = useScript(lang, facts, result.results);
-  const [calendarDone, setCalendarDone] = useState(false);
-  const withDeadline = result.results.filter((r) => r.deadline);
   const summary = summaryText(result.results, lang);
 
   return (
@@ -165,24 +131,6 @@ export function ActOnIt({ lang, facts, result }: { lang: Lang; facts: Facts; res
             {t(lang, "actTitle")}
           </h2>
           <ListenButton text={summary} lang={lang} label={t(lang, "listenSummary")} />
-        </div>
-        {withDeadline.length > 0 && (
-          <>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {withDeadline.map((r) => (
-                <CalendarButton key={r.program} result={r} lang={lang} onDone={() => setCalendarDone(true)} />
-              ))}
-            </div>
-            <p className="text-sm text-muted">{t(lang, "calendarHelp")}</p>
-          </>
-        )}
-        <div aria-live="polite">
-          {calendarDone && (
-            <p className="flex animate-fade items-center gap-2 rounded-xl bg-ok-soft p-3 text-sm font-medium text-ok">
-              <CircleCheck aria-hidden className="size-5" />
-              {t(lang, "calendarDone")}
-            </p>
-          )}
         </div>
       </section>
 

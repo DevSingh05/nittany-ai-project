@@ -348,9 +348,27 @@ def test_personas(live):
     res = client.get("/api/personas")
     assert res.status_code == 200
     body = res.json()
-    assert [p["id"] for p in body] == ["maria", "james", "priya", "jordan"]
+    assert [p["id"] for p in body] == [
+        "maria",
+        "james",
+        "priya",
+        "jordan",
+        "keisha",
+        "marcus",
+        "luis",
+        "sam",
+    ]
     counts = {p["id"]: len(p["documents"]) for p in body}
-    assert counts == {"maria": 2, "james": 2, "priya": 3, "jordan": 2}
+    assert counts == {
+        "maria": 2,
+        "james": 2,
+        "priya": 3,
+        "jordan": 2,
+        "keisha": 0,
+        "marcus": 0,
+        "luis": 0,
+        "sam": 0,
+    }
     for p in body:
         assert p["facts"]["renewal_date"].startswith("2027")
         assert len(p["sample_files"]) == len(p["documents"])
@@ -381,7 +399,8 @@ def test_demo_extract_generic(demo):
 def test_demo_interview_scripted_conversation(demo):
     messages: list[dict] = []
     facts: dict = {"age": 34}
-    answers = iter(["no", "no", "no", "no", "no", "nope", "no", "62", "1150", "0"])
+    answers = iter(["62", "1150", "no", "no", "no", "no", "no", "no", "no", "no"])
+    asked = 0
     for _ in range(15):
         body = client.post(
             "/api/interview", json={"messages": messages, "facts": facts, "lang": "en"}
@@ -390,30 +409,43 @@ def test_demo_interview_scripted_conversation(demo):
         messages.append({"role": "assistant", "content": body["reply"]})
         if body["done"]:
             break
+        asked += 1
         messages.append({"role": "user", "content": next(answers)})
     assert body["done"] is True
-    assert facts["caregiver_of_disabled_person"] is False
     assert facts["monthly_work_hours"] == 62
-    assert facts["monthly_earned_income"] == 1150
+    assert facts["monthly_earned_income"] == 1150  # 1,150 is over $580, so the engine can decide
+    assert asked == 2
     assert messages[0]["content"].startswith("Hi!")
 
 
 def test_demo_interview_spanish_and_early_stop(demo):
     first = client.post("/api/interview", json={"messages": [], "facts": {}, "lang": "es"}).json()
-    assert first["reply"].startswith("¡Hola!") and "cuida" in first["reply"]
+    assert first["reply"].startswith("¡Hola!") and first["field"] == "age"
     second = client.post(
         "/api/interview",
         json={
             "messages": [
                 {"role": "assistant", "content": first["reply"]},
-                {"role": "user", "content": "Sí, cuido a mi mamá"},
+                {"role": "user", "content": "51"},
             ],
-            "facts": {"age": 51},
+            "facts": {},
             "lang": "es",
         },
     ).json()
-    assert second["facts"]["caregiver_of_disabled_person"] is True
-    assert second["done"] is True
+    assert second["facts"]["age"] == 51 and second["field"] == "monthly_work_hours"
+    third = client.post(
+        "/api/interview",
+        json={
+            "messages": [
+                {"role": "assistant", "content": second["reply"]},
+                {"role": "user", "content": "Cuido a mi mamá que tiene demencia"},
+            ],
+            "facts": second["facts"],
+            "lang": "es",
+        },
+    ).json()
+    assert third["facts"]["caregiver_of_disabled_person"] is True
+    assert third["done"] is True
 
 
 def test_demo_packet_and_personas(demo):

@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   BookOpen,
+  Baby,
   Briefcase,
   Camera,
   CircleCheck,
@@ -11,11 +12,14 @@ import {
   GraduationCap,
   HeartHandshake,
   Languages,
+  Leaf,
   Lock,
   MessageCircle,
   Scale,
   ShieldCheck,
   Sparkles,
+  Stethoscope,
+  HelpCircle,
   type LucideIcon,
 } from "lucide-react";
 import { statusLabels, t, type MessageKey } from "@/lib/i18n";
@@ -34,7 +38,11 @@ export const DEMO_PERSONAS: {
   { id: "jordan", name: "Jordan", blurb: "personaJordan", icon: BookOpen, tint: "bg-emerald-100 text-emerald-900", docs: 2 },
   { id: "maria", name: "Maria", blurb: "personaMaria", icon: Briefcase, tint: "bg-clay-soft text-clay", docs: 2 },
   { id: "james", name: "James", blurb: "personaJames", icon: HeartHandshake, tint: "bg-sky-100 text-sky-900", docs: 2 },
-  { id: "priya", name: "Priya", blurb: "personaPriya", icon: GraduationCap, tint: "bg-teal-100 text-teal-900", docs: 3 },
+  { id: "priya", name: "Priya", blurb: "personaPriya", icon: GraduationCap, tint: "bg-amber-100 text-amber-900", docs: 3 },
+  { id: "keisha", name: "Keisha", blurb: "personaKeisha", icon: Baby, tint: "bg-rose-100 text-rose-900", docs: 0 },
+  { id: "marcus", name: "Marcus", blurb: "personaMarcus", icon: Stethoscope, tint: "bg-teal-100 text-teal-900", docs: 0 },
+  { id: "luis", name: "Luis", blurb: "personaLuis", icon: Leaf, tint: "bg-lime-100 text-lime-900", docs: 0 },
+  { id: "sam", name: "Sam", blurb: "personaSam", icon: HelpCircle, tint: "bg-stone-200 text-stone-900", docs: 0 },
 ];
 
 const ENFORCEMENT = "2027-07-01";
@@ -196,7 +204,7 @@ export function Landing({
                 <p className="flex-1 leading-relaxed text-ink">{t(lang, p.blurb)}</p>
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
                   <FileText aria-hidden className="size-3.5 shrink-0" />
-                  {p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
+                  {p.docs === 0 ? t(lang, "personaNoDocs") : p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
                 </p>
                 <Button
                   variant="secondary"
