@@ -32,6 +32,8 @@ FREQ_LABEL = {
     "monthly": "once a month",
 }
 
+PAYSTUB_INPUTS = ("pay_frequency", "period_start", "period_end", "period_hours", "period_gross_pay")
+
 # Facts a document can support. Interview-only facts (veteran, etc.) are left out on purpose.
 _DOC_FACTS: dict[str, dict[str, Any]] = {
     "age": {"type": "integer"},
@@ -64,8 +66,16 @@ EXTRACT_SCHEMA: dict[str, Any] = {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {"name": {"type": "string"}, "value": {"type": "string"}},
-                "required": ["name", "value"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "value": {"type": "string"},
+                    "confidence": {"type": "number", "description": "0 to 1, for this field"},
+                    "quote": {
+                        "type": "string",
+                        "description": "Exact text on the document that shows this value",
+                    },
+                },
+                "required": ["name", "value", "confidence"],
                 "additionalProperties": False,
             },
         },
@@ -105,7 +115,10 @@ Office (renewal, work requirement, verification request).
 Rules:
 - summary: ONE plain-language sentence (6th-grade reading level) about what the document shows.
 - fields: the key facts as name/value pairs (snake_case names, values as text). Include names, \
-dates (YYYY-MM-DD), employer or agency, case numbers, due dates, amounts.
+dates (YYYY-MM-DD), employer or agency, case numbers, due dates, amounts. For each field also \
+give confidence (0 to 1: how sure you are you read THIS value right; under 0.8 if it is blurry, \
+handwritten, cut off or guessed) and quote (the exact words or numbers printed on the document \
+that show it, copied as written; leave empty if there is no single place).
 - facts_update: only facts the document actually supports. Leave out anything not shown. Do not \
 put monthly hours or income here for paystubs; use the paystub object instead.
 - paystub (only for paystubs): the pay frequency, period dates, hours worked in the period and \
@@ -183,12 +196,21 @@ def parse_model_output(raw: Any, filename: str | None) -> ExtractedDocument:
         raw_fields = raw.get("fields") or []
         if isinstance(raw_fields, dict):
             raw_fields = [{"name": k, "value": v} for k, v in raw_fields.items()]
+        field_conf: dict[str, float] = {}
+        field_quotes: dict[str, str] = {}
         for item in raw_fields:
             if isinstance(item, dict) and item.get("name"):
+                name = str(item["name"])
                 val = item.get("value")
                 if not isinstance(val, (str, float, int, bool)) and val is not None:
                     val = str(val)
-                fields[str(item["name"])] = val
+                fields[name] = val
+                conf = _num(item.get("confidence"))
+                if conf is not None:
+                    field_conf[name] = max(0.0, min(1.0, conf))
+                quote = str(item.get("quote") or "").strip()
+                if quote:
+                    field_quotes[name] = quote
 
         fu = raw.get("facts_update") or {}
         fu = {k: v for k, v in fu.items() if k in _DOC_FACTS and v is not None}
@@ -206,6 +228,11 @@ def parse_model_output(raw: Any, filename: str | None) -> ExtractedDocument:
                 fu["monthly_earned_income"] = m_pay
                 fields["monthly_hours_estimate"] = m_hours
                 fields["monthly_income_estimate"] = m_pay
+                # A computed value is only as sure as the inputs it came from.
+                inputs = [field_conf[k] for k in PAYSTUB_INPUTS if k in field_conf]
+                if inputs:
+                    field_conf["monthly_hours_estimate"] = min(inputs)
+                    field_conf["monthly_income_estimate"] = min(inputs)
                 summary = (
                     f"{summary.rstrip('.')}. About {m_hours:g} hours and ${m_pay:,.2f} a month "
                     f"({how})."
@@ -220,6 +247,8 @@ def parse_model_output(raw: Any, filename: str | None) -> ExtractedDocument:
             facts_update=facts_update,
             confidence=confidence,
             filename=filename,
+            field_confidence=field_conf,
+            field_quotes=field_quotes,
         )
     except (ValidationError, ValueError, TypeError, AttributeError) as e:
         log.warning("extract: bad model output: %s", e)
