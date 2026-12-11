@@ -1,0 +1,46 @@
+≈66,500 PA college students look SNAP-eligible under student rules (±6,700); ≈76% (±4 pts) live in households not receiving SNAP.
+
+unweighted n = 490
+context: all low-income students in housing units: {'n_unweighted': 923, 'eligible': 128953, 'eligible_moe90': 9537, 'not_snap': 100166, 'not_snap_moe90': 8414, 'pct_not_snap': 0.777, 'pct_not_snap_moe90': 0.032}
+by proxy: {'works_20plus_hours': {'n_unweighted': 452, 'eligible': 62196, 'eligible_moe90': 6629, 'not_snap': 49805, 'not_snap_moe90': 6045, 'pct_not_snap': 0.801, 'pct_not_snap_moe90': 0.041}, 'parent_of_young_child': {'n_unweighted': 96, 'eligible': 12531, 'eligible_moe90': 3053, 'not_snap': 5239, 'not_snap_moe90': 2341, 'pct_not_snap': 0.418, 'pct_not_snap_moe90': 0.125}}
+
+MODEL
+  type: logistic regression (scikit-learn, L2, C=1.0), survey-weighted
+  target: household not receiving SNAP (FS=2), among likely-eligible students
+  n_train: 367
+  n_test: 123
+  holdout_auc: 0.759
+  baseline_auc: 0.5
+  cv_auc_mean: 0.755
+  cv_auc_min: 0.694
+  cv_auc_max: 0.802
+  holdout_accuracy: 0.737
+  baseline_accuracy: 0.722
+  baseline_rule: always predict 'not receiving SNAP'
+  holdout_brier: 0.1775
+  baseline_brier: 0.2041
+  calibration: [{'bin': 1, 'n_unweighted': 25, 'mean_predicted': 0.421, 'observed': 0.419}, {'bin': 2, 'n_unweighted': 24, 'mean_predicted': 0.732, 'observed': 0.537}, {'bin': 3, 'n_unweighted': 21, 'mean_predicted': 0.885, 'observed': 0.812}, {'bin': 4, 'n_unweighted': 28, 'mean_predicted': 0.925, 'observed': 0.765}, {'bin': 5, 'n_unweighted': 25, 'mean_predicted': 0.96, 'observed': 0.954}]
+  reference_levels: age 18-21, Male, White non-Hispanic, Philadelphia, works 35+ hrs, not a parent, undergraduate, public school, no disability, not living in a parent's household
+  top coefficients:
+    race_eth=Black                           coef -1.68  OR 0.19
+    lives_with_parent=Yes                    coef -1.57  OR 0.21
+    work_hours=0                             coef -1.05  OR 0.35
+    parent=Yes                               coef -1.00  OR 0.37
+    race_eth=Hispanic                        coef -0.93  OR 0.39
+    school_type=Private                      coef +0.92  OR 2.50
+    sex=Female                               coef -0.82  OR 0.44
+    age=25-29                                coef -0.57  OR 0.57
+    age=30-49                                coef -0.57  OR 0.57
+    region=Southwest                         coef -0.56  OR 0.57
+
+REGIONS
+  Allegheny County             n=  75  elig   11554  not SNAP 86% ±7%
+  Central                      n=  76  elig    9375  not SNAP 85% ±10%
+  Northeast & Lehigh Valley    n=  86  elig    9916  not SNAP 74% ±8%
+  Northwest                    n=  24  elig    1671  not SNAP 71% ±18%
+  Philadelphia                 n=  74  elig   15032  not SNAP 68% ±13%
+  South Central                n=  37  elig    4671  not SNAP 77% ±13%
+  Southeast suburbs            n=  62  elig    9719  not SNAP 78% ±12%
+  Southwest                    n=  56  elig    4607  not SNAP 67% ±15%
+
+PUMA status counts: {'suppressed': 85, 'unreliable': 8, 'ok': 2}
