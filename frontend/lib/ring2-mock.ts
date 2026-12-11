@@ -21,7 +21,7 @@ const MONTHS_EN = [
   "September", "October", "November", "December",
 ]; // prettier-ignore
 
-function fmtDate(iso: string, lang: Lang): string {
+export function fmtDate(iso: string, lang: Lang): string {
   const [y, m, d] = iso.split("-").map(Number);
   return lang === "es" ? `${d} de ${MONTHS_ES[m - 1]} de ${y}` : `${MONTHS_EN[m - 1]} ${d}, ${y}`;
 }
@@ -44,7 +44,7 @@ function metHits(results: ProgramResult[], programs: Set<string>) {
   return results.filter((r) => programs.has(r.program)).flatMap((r) => r.hits.filter((h) => h.met === true));
 }
 
-function statedFacts(f: Facts, lang: Lang): string[] {
+export function statedFacts(f: Facts, lang: Lang): string[] {
   const out: string[] = [];
   const add = (en: string, es: string) => out.push(pick(lang, en, es));
   if (f.higher_education_student) add("I am a college or university student.", "Soy estudiante universitario.");
@@ -62,7 +62,7 @@ function statedFacts(f: Facts, lang: Lang): string[] {
   return out;
 }
 
-function appealBlocks(req: DraftRequest): { blocks: DraftBlock[]; deadline: string | null; suggested: boolean } {
+export function appealBlocks(req: DraftRequest): { blocks: DraftBlock[]; deadline: string | null; suggested: boolean } {
   const { facts: f, results, lang } = req;
   const { deadline, action } = appealDeadline(f);
   const programs = new Set<string>(f.snap_denied || f.snap_denial_date ? ["snap"] : results.map((r) => r.program));
@@ -217,7 +217,7 @@ const CLIN_LIMITS = (lang: Lang) =>
         `other: ${BLANK}`,
       ];
 
-function clinicianBlocks(req: DraftRequest): { blocks: DraftBlock[]; suggested: boolean } {
+export function clinicianBlocks(req: DraftRequest): { blocks: DraftBlock[]; suggested: boolean } {
   const { facts: f, results, lang } = req;
   const b: DraftBlock[] = [
     ["box", pick(lang, "Draft letter for a clinician, not an official DHS form", "Borrador de carta para un profesional de salud, no es un formulario oficial del DHS")],
@@ -261,7 +261,7 @@ function clinicianBlocks(req: DraftRequest): { blocks: DraftBlock[]; suggested: 
   return { blocks: b, suggested };
 }
 
-function toLines(blocks: DraftBlock[]) {
+export function toLines(blocks: DraftBlock[]) {
   return blocks
     .filter(([k]) => k !== "page")
     .map(([k, text]) => {
