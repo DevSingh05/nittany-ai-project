@@ -145,7 +145,7 @@ Read from [docs/evaluation/eval-results.md](docs/evaluation/eval-results.md), re
 |---|---|---|
 | Rules engine scenarios | **68 of 68** correct, rules version `2026-12-11` | Regression tests against our reading of the rules. Self-graded. Our team wrote the rules and the expected answers from the same reading of the policy. |
 | Rule coverage | **37 of 37** rules fired at least once | Shows every rule is exercised, not that each is correct. |
-| Extraction accuracy | **Not measured** | The harness covers 16 fields across 7 synthetic documents and needs an API key. It has not been run. Even when run, the documents are clean PNGs made from the same records used as ground truth. |
+| Extraction accuracy | **23 of 24 fields, 9 of 9 document types** (Claude Sonnet 5.5, live) | Measured on our 9 clean synthetic sample documents, which is the easy case. The one miss is a label of ours that is not on the page. Real letters and phone photos are not measured. |
 | Legal review of the rules | **Not done** | A 50-case set reviewed by a legal aid partner is planned for the MVP. |
 | Provenance guard audit | Scripted runs only | Run in demo mode with no model, so it shows the pipeline is stable, not model behavior. See [guard-audit.md](docs/evaluation/guard-audit.md). |
 
