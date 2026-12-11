@@ -107,7 +107,7 @@ def test_outbound_hosts_match_the_code():
         if re.search(r"^\s*(import|from) (urllib\.request|requests|httpx|http\.client|socket|aiohttp)", text, re.M):
             assert p.relative_to(PKG).as_posix() == "data/http.py"
     hosts = {h["host"] for h in _facts()["external_calls"]["hosts"]}
-    assert hosts == {"data.epa.gov", "data.norfolk.gov"}
+    assert hosts == {"data.epa.gov", "data.norfolk.gov", "tigerweb.geo.census.gov"}
     registry = json.loads((PKG / "data" / "datasets.json").read_text(encoding="utf-8"))["datasets"]
     assert {re.sub(r"^https://([^/]+)/.*", r"\1", d["api_url"]) for d in registry} <= hosts
     assert "uploaded inventories" in _facts()["external_calls"]["hosts"][0]["not_sent"]
