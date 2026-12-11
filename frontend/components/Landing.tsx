@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  BookOpen,
   Briefcase,
   Camera,
   CircleCheck,
@@ -30,6 +31,7 @@ export const DEMO_PERSONAS: {
   tint: string;
   docs: number;
 }[] = [
+  { id: "jordan", name: "Jordan", blurb: "personaJordan", icon: BookOpen, tint: "bg-emerald-100 text-emerald-900", docs: 2 },
   { id: "maria", name: "Maria", blurb: "personaMaria", icon: Briefcase, tint: "bg-clay-soft text-clay", docs: 2 },
   { id: "james", name: "James", blurb: "personaJames", icon: HeartHandshake, tint: "bg-sky-100 text-sky-900", docs: 2 },
   { id: "priya", name: "Priya", blurb: "personaPriya", icon: GraduationCap, tint: "bg-violet-100 text-violet-900", docs: 3 },
@@ -177,7 +179,7 @@ export function Landing({
           </h2>
           <p className="text-muted">{t(lang, "demoIntro")}</p>
         </div>
-        <ul className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
           {DEMO_PERSONAS.map((p) => {
             const busy = loadingPersona === p.id;
             return (

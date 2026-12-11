@@ -35,6 +35,7 @@ const en = {
   personaMaria: "34, Altoona. Delivers food and cleans homes.",
   personaJames: "51, Lock Haven. Cares for his mother, who has dementia.",
   personaPriya: "22, Penn State Altoona student with a campus job.",
+  personaJordan: "20, Penn State Altoona sophomore with Work-Study. Told students can't get SNAP.",
   loadingPersona: "Loading the demo…",
 
   // Steps
@@ -277,6 +278,7 @@ const es: Record<MessageKey, string> = {
   personaMaria: "34 años, Altoona. Reparte comida y limpia casas.",
   personaJames: "51 años, Lock Haven. Cuida a su madre, que tiene demencia.",
   personaPriya: "22 años, estudiante de Penn State Altoona con trabajo en el campus.",
+  personaJordan: "20 años, estudiante de segundo año en Penn State Altoona con Work-Study. Le dijeron que los estudiantes no reciben SNAP.",
   loadingPersona: "Cargando el ejemplo…",
 
   stepLabel: "Paso {n} de {total}",
@@ -528,6 +530,8 @@ export const docTypeLabels: Record<Lang, Record<DocType, string>> = {
     paystub: "Pay stub",
     school_enrollment: "School enrollment letter",
     medical_note: "Doctor's note",
+    financial_aid_offer: "Financial aid offer",
+    snap_notice: "SNAP notice",
     other: "Other document",
   },
   es: {
@@ -535,6 +539,8 @@ export const docTypeLabels: Record<Lang, Record<DocType, string>> = {
     paystub: "Talón de pago",
     school_enrollment: "Carta de inscripción escolar",
     medical_note: "Nota del médico",
+    financial_aid_offer: "Oferta de ayuda financiera",
+    snap_notice: "Aviso de SNAP",
     other: "Otro documento",
   },
 };
@@ -570,6 +576,14 @@ export const factLabels: Record<Lang, Record<FactKey, string>> = {
     former_foster_youth_under_26: "Former foster youth under 26",
     renewal_date: "Renewal date",
     notice_date: "Letter date",
+    receiving_tanf: "Gets TANF cash assistance",
+    in_approved_ce_program: "In a DHS-approved college program (Act 101, TRIO, Chafee…)",
+    child_under_6: "Cares for a child under 6",
+    child_6_to_11_without_care: "Child 6–11 without child care",
+    single_parent_child_under_12: "Single parent of a child under 12",
+    meal_plan_meals_per_week: "Meal plan meals per week",
+    snap_denied: "SNAP was denied",
+    snap_denial_date: "SNAP denial date",
   },
   es: {
     age: "Edad",
@@ -601,6 +615,14 @@ export const factLabels: Record<Lang, Record<FactKey, string>> = {
     former_foster_youth_under_26: "Joven de crianza temporal menor de 26",
     renewal_date: "Fecha de renovación",
     notice_date: "Fecha de la carta",
+    receiving_tanf: "Recibe asistencia en efectivo TANF",
+    in_approved_ce_program: "En un programa universitario aprobado por el DHS (Act 101, TRIO, Chafee…)",
+    child_under_6: "Cuida a un niño menor de 6 años",
+    child_6_to_11_without_care: "Niño de 6 a 11 años sin cuidado infantil",
+    single_parent_child_under_12: "Padre/madre soltero/a de un niño menor de 12",
+    meal_plan_meals_per_week: "Comidas por semana del plan de comidas",
+    snap_denied: "Le negaron SNAP",
+    snap_denial_date: "Fecha de la negación de SNAP",
   },
 };
 
