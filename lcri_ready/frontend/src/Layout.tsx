@@ -10,6 +10,8 @@ const links = [
   { to: '/', label: c.nav.home, end: true },
   { to: '/lookup', label: c.nav.lookup },
   { to: '/system', label: c.nav.system },
+  { to: '/map', label: c.nav.map },
+  { to: '/playground', label: c.nav.playground },
   { to: '/timeline', label: c.nav.timeline },
   { to: '/how-it-works', label: c.nav.how },
   { to: '/about', label: c.nav.about },
@@ -19,6 +21,10 @@ const titleFor: Record<string, string> = {
   '/': c.titles.home,
   '/lookup': c.titles.lookup,
   '/system': c.titles.system,
+  '/map': c.titles.map,
+  '/playground': c.titles.playground,
+  '/terms': c.titles.terms,
+  '/privacy': c.titles.privacy,
   '/timeline': c.titles.timeline,
   '/how-it-works': c.titles.how,
   '/about': c.titles.about,
@@ -87,21 +93,18 @@ export function Layout({ data }: { data: Data }) {
       <footer>
         <div className="wrap foot-grid">
           <div>
-            <p className="eyebrow">{c.brand}</p>
-            <p>{c.footer.line1}</p>
+            <p className="foot-brand">{c.footerNav.product}</p>
+            <p>{c.footerNav.disclaimer}</p>
             <p>{c.footer.line2}</p>
-            <p>{c.how.notWaterTest}</p>
           </div>
           <nav aria-label="Footer">
             <ul className="foot-links">
-              {links.map((l) => (
-                <li key={l.to}>
-                  <Link to={l.to}>{l.label}</Link>
-                </li>
-              ))}
-              <li>
-                <Link to="/upload">{c.nav.upload}</Link>
-              </li>
+              <li><Link to="/terms">{c.footerNav.terms}</Link></li>
+              <li><Link to="/privacy">{c.footerNav.privacy}</Link></li>
+              <li><Link to="/how-it-works">{c.footerNav.how}</Link></li>
+              <li><Link to="/about">{c.footerNav.about}</Link></li>
+              <li><Link to="/about">{c.footerNav.sources}</Link></li>
+              <li><Link to="/upload">{c.nav.upload}</Link></li>
             </ul>
           </nav>
         </div>
