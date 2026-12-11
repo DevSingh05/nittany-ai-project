@@ -1,0 +1,397 @@
+// All UI strings live here. Aim for a 6th-grade reading level in both languages.
+import type { DocType, FactKey, Lang, Program, Status } from "./types";
+
+const en = {
+  appName: "CoverageKeeper",
+  skipToContent: "Skip to main content",
+  langToggleLabel: "Language",
+  demoBadge: "Demo data",
+  demoBadgeShort: "Demo",
+  demoBadgeHelp: "Our server isn't connected right now, so you're seeing sample answers.",
+  notGov: "CoverageKeeper is a student project. It is not a government website and is not part of PA DHS.",
+
+  // Landing
+  heroTitle: "Keep your Medicaid and SNAP.",
+  heroValue: "Take photos of your letters and pay stubs. We'll tell you where you stand and help you build your proof.",
+  startCta: "Start with my documents",
+  tryDemoCta: "Or try a demo first",
+  whatsChangingTitle: "What's changing",
+  whatsChanging1:
+    "New federal rules say many adults on Medicaid and SNAP must work, go to school, train or volunteer about 80 hours a month. Some people don't have to, because they qualify for an exemption.",
+  whatsChanging2:
+    "Pennsylvania plans to start checking for Medicaid on July 1, 2027. Many people who qualify could still lose coverage because of missing paperwork.",
+  enforcementIn: "days until July 1, 2027",
+  howTitle: "How it works",
+  how1Title: "Take photos",
+  how1Body: "Your DHS letter, pay stubs or school letter.",
+  how2Title: "Answer a few questions",
+  how2Body: "Simple questions about work, school, health and family.",
+  how3Title: "Get your results",
+  how3Body: "See where you stand and download a proof packet.",
+  privacyNote: "We don't send anything to DHS. You decide what to share.",
+  demoTitle: "Try a demo",
+  demoIntro: "See how it works with a sample person. No uploads needed.",
+  demoStart: "Try {name}'s case",
+  personaMaria: "34, Altoona. Delivers food and cleans homes.",
+  personaJames: "51, Lock Haven. Cares for his mother, who has dementia.",
+  personaPriya: "22, Penn State Altoona student with a campus job.",
+  loadingPersona: "Loading the demo…",
+
+  // Steps
+  stepLabel: "Step {n} of {total}",
+  stepDocs: "Documents",
+  stepQuestions: "Questions",
+  stepResults: "Results",
+  back: "Back",
+  startOver: "Start over",
+
+  // Upload
+  uploadTitle: "Add your documents",
+  uploadIntro:
+    "Add your DHS letter, recent pay stubs, or a school enrollment letter. A clear photo from your phone is fine.",
+  dropHere: "Drag files here",
+  dropOr: "or",
+  chooseFiles: "Choose files",
+  takePhoto: "Take a photo",
+  fileTypes: "Photos or PDF files",
+  dropActive: "Drop to add",
+  reading: "Reading {file}…",
+  readingDone: "Finished reading {file}.",
+  readFailed: "We couldn't read this file.",
+  tryAgain: "Try again",
+  remove: "Remove",
+  removeDoc: "Remove {file}",
+  confidence: "How sure we are",
+  confHigh: "Very sure",
+  confMed: "Fairly sure",
+  confLow: "Not sure. Please check.",
+  keyFields: "What we found",
+  noDocsYet: "No documents yet. You can also skip this and just answer questions.",
+  continueToQuestions: "Continue",
+  skipDocs: "Skip, I'll answer questions",
+  docsAdded: "{n} documents added",
+  docAdded: "1 document added",
+
+  // Interview
+  interviewTitle: "A few questions",
+  interviewIntro: "Answer in your own words. You can skip any question.",
+  chatLog: "Conversation",
+  you: "You",
+  assistant: "CoverageKeeper",
+  typeAnswer: "Type your answer",
+  send: "Send",
+  thinking: "Thinking…",
+  quickYes: "Yes",
+  quickNo: "No",
+  quickNotSure: "Not sure",
+  skipToResults: "Skip to my results",
+  seeResults: "See my results",
+  interviewDone: "Thanks. We have what we need.",
+  interviewError: "Something went wrong. Your answers are saved. Please try again.",
+  knownTitle: "What we know so far",
+  knownEmpty: "Nothing yet. Add documents or answer questions.",
+  yes: "Yes",
+  no: "No",
+
+  // Verdict
+  resultsTitle: "Your results",
+  resultsIntro: "Here is where you stand for each program, and why.",
+  checking: "Checking the rules…",
+  resultsReady: "Your results are ready.",
+  resultsError: "We couldn't check the rules right now.",
+  whyTitle: "Why",
+  ruleMet: "Yes",
+  ruleNotMet: "No",
+  ruleUnknown: "Not sure yet",
+  readRule: "Read the rule",
+  opensNewTab: "(opens in a new tab)",
+  proofNeeded: "Proof to keep",
+  missingTitle: "We still need to know",
+  answerMore: "Answer more questions",
+  englishOnlyNote: "",
+  proofWouldHelp: "Proof that would help",
+  deadline: "Deadline",
+  daysLeft: "{n} days left",
+  dayLeft: "1 day left",
+  dueToday: "Due today",
+  pastDue: "This date has passed",
+  rulesVersion: "Rules version {v}",
+  nextStepsTitle: "What to do next",
+  packetTitle: "Your proof packet",
+  packetIntro:
+    "A PDF with your results, the proof you need, and your deadlines. Bring it to your caseworker or keep it for your records.",
+  packetName: "Your name on the packet (optional)",
+  packetDownload: "Download PDF packet",
+  packetBuilding: "Building your packet…",
+  packetReady: "Your packet has downloaded.",
+  packetError: "We couldn't build your packet. Please try again.",
+  disclaimerFallback:
+    "CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. Check your letters and talk to your caseworker.",
+
+  // Errors
+  networkError: "We couldn't reach the server.",
+  genericError: "Something went wrong.",
+};
+
+export type MessageKey = keyof typeof en;
+
+const es: Record<MessageKey, string> = {
+  appName: "CoverageKeeper",
+  skipToContent: "Saltar al contenido principal",
+  langToggleLabel: "Idioma",
+  demoBadge: "Datos de muestra",
+  demoBadgeShort: "Muestra",
+  demoBadgeHelp: "Nuestro servidor no está conectado ahora, así que ve respuestas de muestra.",
+  notGov:
+    "CoverageKeeper es un proyecto de estudiantes. No es un sitio del gobierno y no es parte del DHS de Pensilvania.",
+
+  heroTitle: "Conserve su Medicaid y SNAP.",
+  heroValue:
+    "Tome fotos de sus cartas y talones de pago. Le diremos cuál es su situación y le ayudaremos a reunir sus pruebas.",
+  startCta: "Empezar con mis documentos",
+  tryDemoCta: "O pruebe un ejemplo primero",
+  whatsChangingTitle: "Qué está cambiando",
+  whatsChanging1:
+    "Nuevas reglas federales dicen que muchos adultos con Medicaid y SNAP deben trabajar, estudiar, capacitarse o hacer voluntariado unas 80 horas al mes. Algunas personas no tienen que hacerlo porque califican para una exención.",
+  whatsChanging2:
+    "Pensilvania planea empezar a revisar Medicaid el 1 de julio de 2027. Muchas personas que califican podrían perder su cobertura por falta de papeles.",
+  enforcementIn: "días hasta el 1 de julio de 2027",
+  howTitle: "Cómo funciona",
+  how1Title: "Tome fotos",
+  how1Body: "Su carta del DHS, talones de pago o carta de la escuela.",
+  how2Title: "Conteste unas preguntas",
+  how2Body: "Preguntas sencillas sobre trabajo, escuela, salud y familia.",
+  how3Title: "Vea sus resultados",
+  how3Body: "Vea cuál es su situación y descargue un paquete de pruebas.",
+  privacyNote: "No enviamos nada al DHS. Usted decide qué compartir.",
+  demoTitle: "Pruebe un ejemplo",
+  demoIntro: "Vea cómo funciona con una persona de ejemplo. No necesita subir nada.",
+  demoStart: "Ver el caso de {name}",
+  personaMaria: "34 años, Altoona. Reparte comida y limpia casas.",
+  personaJames: "51 años, Lock Haven. Cuida a su madre, que tiene demencia.",
+  personaPriya: "22 años, estudiante de Penn State Altoona con trabajo en el campus.",
+  loadingPersona: "Cargando el ejemplo…",
+
+  stepLabel: "Paso {n} de {total}",
+  stepDocs: "Documentos",
+  stepQuestions: "Preguntas",
+  stepResults: "Resultados",
+  back: "Atrás",
+  startOver: "Empezar de nuevo",
+
+  uploadTitle: "Agregue sus documentos",
+  uploadIntro:
+    "Agregue su carta del DHS, talones de pago recientes o una carta de inscripción escolar. Una foto clara con su teléfono está bien.",
+  dropHere: "Arrastre los archivos aquí",
+  dropOr: "o",
+  chooseFiles: "Elegir archivos",
+  takePhoto: "Tomar una foto",
+  fileTypes: "Fotos o archivos PDF",
+  dropActive: "Suelte para agregar",
+  reading: "Leyendo {file}…",
+  readingDone: "Terminamos de leer {file}.",
+  readFailed: "No pudimos leer este archivo.",
+  tryAgain: "Intentar de nuevo",
+  remove: "Quitar",
+  removeDoc: "Quitar {file}",
+  confidence: "Qué tan seguros estamos",
+  confHigh: "Muy seguros",
+  confMed: "Bastante seguros",
+  confLow: "No estamos seguros. Revíselo.",
+  keyFields: "Lo que encontramos",
+  noDocsYet: "Todavía no hay documentos. También puede saltar este paso y solo contestar preguntas.",
+  continueToQuestions: "Continuar",
+  skipDocs: "Saltar, prefiero contestar preguntas",
+  docsAdded: "{n} documentos agregados",
+  docAdded: "1 documento agregado",
+
+  interviewTitle: "Unas preguntas",
+  interviewIntro: "Conteste con sus propias palabras. Puede saltar cualquier pregunta.",
+  chatLog: "Conversación",
+  you: "Usted",
+  assistant: "CoverageKeeper",
+  typeAnswer: "Escriba su respuesta",
+  send: "Enviar",
+  thinking: "Pensando…",
+  quickYes: "Sí",
+  quickNo: "No",
+  quickNotSure: "No estoy seguro/a",
+  skipToResults: "Saltar a mis resultados",
+  seeResults: "Ver mis resultados",
+  interviewDone: "Gracias. Ya tenemos lo que necesitamos.",
+  interviewError: "Algo salió mal. Sus respuestas están guardadas. Inténtelo de nuevo.",
+  knownTitle: "Lo que sabemos hasta ahora",
+  knownEmpty: "Nada todavía. Agregue documentos o conteste preguntas.",
+  yes: "Sí",
+  no: "No",
+
+  resultsTitle: "Sus resultados",
+  resultsIntro: "Esta es su situación en cada programa y por qué.",
+  checking: "Revisando las reglas…",
+  resultsReady: "Sus resultados están listos.",
+  resultsError: "No pudimos revisar las reglas en este momento.",
+  whyTitle: "Por qué",
+  ruleMet: "Sí",
+  ruleNotMet: "No",
+  ruleUnknown: "Aún no sabemos",
+  readRule: "Leer la regla",
+  opensNewTab: "(se abre en una pestaña nueva)",
+  proofNeeded: "Pruebas que debe guardar",
+  missingTitle: "Todavía necesitamos saber",
+  answerMore: "Contestar más preguntas",
+  englishOnlyNote:
+    "Nota: por ahora, los resúmenes de documentos y las explicaciones de las reglas solo están en inglés.",
+  proofWouldHelp: "Pruebas que podrían ayudar",
+  deadline: "Fecha límite",
+  daysLeft: "Quedan {n} días",
+  dayLeft: "Queda 1 día",
+  dueToday: "Vence hoy",
+  pastDue: "Esta fecha ya pasó",
+  rulesVersion: "Versión de las reglas {v}",
+  nextStepsTitle: "Qué hacer ahora",
+  packetTitle: "Su paquete de pruebas",
+  packetIntro:
+    "Un PDF con sus resultados, las pruebas que necesita y sus fechas límite. Llévelo a su trabajador social o guárdelo para sus registros.",
+  packetName: "Su nombre en el paquete (opcional)",
+  packetDownload: "Descargar paquete PDF",
+  packetBuilding: "Preparando su paquete…",
+  packetReady: "Su paquete se descargó.",
+  packetError: "No pudimos preparar su paquete. Inténtelo de nuevo.",
+  disclaimerFallback:
+    "CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. Revise sus cartas y hable con su trabajador social.",
+
+  networkError: "No pudimos conectar con el servidor.",
+  genericError: "Algo salió mal.",
+};
+
+const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, es };
+
+export function t(lang: Lang, key: MessageKey, vars?: Record<string, string | number>): string {
+  let s = dictionaries[lang][key] ?? en[key];
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+
+export const programLabels: Record<Lang, Record<Program, string>> = {
+  en: { medicaid: "Medicaid", snap: "SNAP (food help)" },
+  es: { medicaid: "Medicaid", snap: "SNAP (ayuda para comida)" },
+};
+
+export const statusLabels: Record<Lang, Record<Status, { label: string; help: string }>> = {
+  en: {
+    exempt: { label: "Exempt", help: "You don't have to meet the work rule." },
+    compliant: { label: "Meets the rule", help: "You meet the rule now. Keep your proof." },
+    at_risk: { label: "At risk", help: "You may lose benefits unless something changes." },
+    needs_info: { label: "Needs more info", help: "We need a few more answers to be sure." },
+  },
+  es: {
+    exempt: { label: "Exento/a", help: "No tiene que cumplir la regla de trabajo." },
+    compliant: { label: "Cumple la regla", help: "Ahora cumple la regla. Guarde sus pruebas." },
+    at_risk: { label: "En riesgo", help: "Podría perder beneficios si nada cambia." },
+    needs_info: { label: "Falta información", help: "Necesitamos unas respuestas más para estar seguros." },
+  },
+};
+
+export const docTypeLabels: Record<Lang, Record<DocType, string>> = {
+  en: {
+    dhs_notice: "DHS letter",
+    paystub: "Pay stub",
+    school_enrollment: "School enrollment letter",
+    medical_note: "Doctor's note",
+    other: "Other document",
+  },
+  es: {
+    dhs_notice: "Carta del DHS",
+    paystub: "Talón de pago",
+    school_enrollment: "Carta de inscripción escolar",
+    medical_note: "Nota del médico",
+    other: "Otro documento",
+  },
+};
+
+export const factLabels: Record<Lang, Record<FactKey, string>> = {
+  en: {
+    age: "Age",
+    programs: "Programs",
+    county: "County",
+    monthly_work_hours: "Work hours per month",
+    monthly_earned_income: "Earnings per month",
+    monthly_volunteer_hours: "Volunteer hours per month",
+    monthly_job_training_hours: "Job training hours per month",
+    enrolled_in_school: "In school",
+    school_enrollment_level: "School enrollment",
+    parent_of_child_under_14: "Parent of a child 13 or younger",
+    parent_of_child_under_18: "Parent of a child under 18",
+    caregiver_of_disabled_person: "Cares for someone with a disability",
+    pregnant_or_postpartum: "Pregnant or recently gave birth",
+    medically_frail: "Serious health condition",
+    has_disability: "Has a disability",
+    in_sud_treatment: "In drug or alcohol treatment",
+    recent_hospital_or_inpatient: "Recent hospital stay",
+    veteran: "Veteran",
+    tribal_member: "Tribal member",
+    recently_incarcerated: "Recently released from jail or prison",
+    receiving_unemployment: "Getting unemployment",
+    homeless: "Without stable housing",
+    former_foster_youth_under_26: "Former foster youth under 26",
+    renewal_date: "Renewal date",
+    notice_date: "Letter date",
+  },
+  es: {
+    age: "Edad",
+    programs: "Programas",
+    county: "Condado",
+    monthly_work_hours: "Horas de trabajo al mes",
+    monthly_earned_income: "Ingresos al mes",
+    monthly_volunteer_hours: "Horas de voluntariado al mes",
+    monthly_job_training_hours: "Horas de capacitación al mes",
+    enrolled_in_school: "Estudia",
+    school_enrollment_level: "Inscripción escolar",
+    parent_of_child_under_14: "Padre/madre de un niño de 13 años o menos",
+    parent_of_child_under_18: "Padre/madre de un menor de 18 años",
+    caregiver_of_disabled_person: "Cuida a alguien con discapacidad",
+    pregnant_or_postpartum: "Embarazada o dio a luz hace poco",
+    medically_frail: "Problema de salud grave",
+    has_disability: "Tiene una discapacidad",
+    in_sud_treatment: "En tratamiento por drogas o alcohol",
+    recent_hospital_or_inpatient: "Estuvo en el hospital hace poco",
+    veteran: "Veterano/a",
+    tribal_member: "Miembro de una tribu",
+    recently_incarcerated: "Salió de la cárcel hace poco",
+    receiving_unemployment: "Recibe desempleo",
+    homeless: "Sin vivienda estable",
+    former_foster_youth_under_26: "Joven de crianza temporal menor de 26",
+    renewal_date: "Fecha de renovación",
+    notice_date: "Fecha de la carta",
+  },
+};
+
+export const enrollmentLabels: Record<Lang, Record<string, string>> = {
+  en: { full_time: "Full-time", half_time: "Half-time", less_than_half_time: "Less than half-time" },
+  es: { full_time: "Tiempo completo", half_time: "Medio tiempo", less_than_half_time: "Menos de medio tiempo" },
+};
+
+/** Turn a snake_case field name from a document into readable text. */
+export function humanizeKey(key: string): string {
+  const s = key.replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+export function formatDate(iso: string, lang: Lang): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang === "es" ? "es-US" : "en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function formatMoney(n: number, lang: Lang): string {
+  return n.toLocaleString(lang === "es" ? "es-US" : "en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
+}
