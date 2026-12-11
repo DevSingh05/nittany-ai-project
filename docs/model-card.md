@@ -14,6 +14,7 @@ This page says what the AI in CoverageKeeper does, what it doesn't do, what we h
 | **Interviewer** | Yes (text model) | Asks one plain-language question at a time about facts the rules engine still needs, in English or Spanish, and turns answers into structured facts. A regex check throws out any reply where the model states an eligibility outcome and swaps in a scripted line. | Decide eligibility. Give legal advice. Ask about anything the rules don't need. | `backend/app/interview.py` |
 | **Rules engine** | **No** | Takes the facts and returns exempt / compliant / needs info / at risk for Medicaid and SNAP, rule by rule. Each rule has an ID, a met / not met / unknown result, an explanation, a source link (CFR, U.S. Code or PA DHS) and the proof that would back it. Missing facts give "needs info", never a guess. | Use any model. Change its answer based on wording. | `backend/app/rules/` (27 rules, version `2026-12-10`) |
 | **Proof packet** | No | Builds the PDF from templates and the rules engine's output. | Call any model. | `backend/app/packet.py` |
+| **Student SNAP-gap model** | Yes (logistic regression we trained) | Offline analysis of public Census data (ACS 2023 PUMS): estimates how many PA college students look SNAP-eligible and which regions and groups are most often not in SNAP households. Results are a precomputed JSON served at `/api/insights`. | Run on any user. Score, rank or screen any person. Touch eligibility. | `ml/student_snap_gap/`, `backend/app/insights.py` |
 
 **Every eligibility decision comes from the rules engine.** If the model is wrong about a fact, the rules engine will reason correctly from a wrong fact, so the risk lives in extraction and the interview. That's why the sections below focus on those two.
 
@@ -27,7 +28,7 @@ This page says what the AI in CoverageKeeper does, what it doesn't do, what we h
 | Configured, unused | Claude Opus 5.5 (`claude_model_heavy`) | No current code path calls it. |
 | No model | `DEMO_MODE=true` | Extraction returns canned results for the 7 sample documents; the interviewer is a deterministic script. |
 
-All model calls go through `backend/app/llm.py`. Nothing is fine-tuned or trained by us.
+All LLM calls go through `backend/app/llm.py`. No LLM is fine-tuned or trained by us. The only model we train is the student SNAP-gap logistic regression (§8a), which runs offline on public survey data and never on a user.
 
 ## 3. What extraction was tested on
 
@@ -105,6 +106,19 @@ Assumed session: 3 document photos (about 3,500 input and 600 output tokens each
 At 10,000 packets the model cost is about $900 on Sonnet 5.5 or about $600 on paid Gemini (2027 prices). Staff time for rule updates costs more than the model calls.
 
 We'll replace these with measured numbers by logging token usage per session in the extraction eval and in pilot sessions.
+
+## 8a. Student SNAP-gap model (outreach targeting)
+
+Full write-up: [student-snap-gap.md](student-snap-gap.md). Issue #32.
+
+| | |
+|---|---|
+| **What it is** | Survey-weighted, L2-regularized logistic regression (scikit-learn). Predicts "household did not receive SNAP in the past 12 months" among 490 ACS 2023 PUMS records of PA college students who look SNAP-eligible (ages 18–49, in college, not in group quarters, ≤130% of poverty, works 20+ hrs/week or has a young child). Features: age band, sex, race/ethnicity, region (8), work-hours band, parent status, undergraduate/graduate, public/private school, disability, lives with a parent. |
+| **Headline it supports** | ≈66,500 (±6,700) likely-eligible students; ≈76% (±4 pts) in households not receiving SNAP (facts E8). Replicate-weight 90% MOEs. |
+| **Metric** | Holdout AUC **0.76** vs 0.50 baseline; 4-fold CV AUC 0.69–0.80. Accuracy 0.737 vs 0.722 for always predicting the majority class, so it barely beats the baseline on accuracy. Brier 0.178 vs 0.204. Over-confident in the middle of the score range. Holdout is small (n=123), split by household. |
+| **What it's for** | Deciding where and to whom to send "you may qualify for SNAP" outreach: by region, campus area and group. The useful output is the coefficients (e.g. private-college and grad students and students living away from parents are more often missing), not predictions. |
+| **Limits** | Proxy population: no work-study, half-time, meal-plan or asset data. Household-level, self-reported SNAP flag, which the ACS under-reports. 2023 data. 85 of 95 PUMAs have too few records for their own estimate (suppressed). Race/ethnicity coefficients describe who is already in SNAP households and must not drive who gets help. |
+| **Misuse** | Scoring, ranking or screening an individual student or applicant; using predicted "not in SNAP" as a reason to deny or deprioritize anyone; quoting PUMA-level numbers flagged unreliable or suppressed; quoting 66,500 as "eligible students" without "look eligible" and the caveats. CoverageKeeper never runs this model on a user. |
 
 ---
 
