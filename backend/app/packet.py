@@ -112,7 +112,7 @@ S: dict[str, dict[Lang, str]] = {
     "unknown": {Lang.en: "NEED INFO", Lang.es: "FALTA INFO"},
     "source": {Lang.en: "Source", Lang.es: "Fuente"},
     "proof": {Lang.en: "Proof", Lang.es: "Prueba"},
-    "checklist": {Lang.en: "3. Documents to submit", Lang.es: "3. Documentos para entregar"},
+    "checklist": {Lang.en: "3. Proof to send or keep (pay stubs are always required; other documents are required from 2028)", Lang.es: "3. Pruebas para enviar o guardar (los talones de pago siempre se piden; otros documentos se piden desde 2028)"},
     "checklist_intro": {
         Lang.en: "Send copies, not originals. Write your name and case number on every page.",
         Lang.es: "Envíe copias, no originales. Escriba su nombre y número de caso en cada página.",
