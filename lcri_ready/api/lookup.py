@@ -83,11 +83,15 @@ def _result(item: dict[str, Any], dataset: dict[str, Any], lang: str) -> dict[st
 
 
 @router.get("/api/lcri/lookup")
-def lookup(q: str = Query(..., min_length=3, max_length=data_lookup.MAX_QUERY_CHARS),
-           dataset: str = Query("norfolk", max_length=60), lang: Lang = "en") -> dict:
-    """Find service line records by street address in a real public inventory. Up to 10 matches."""
+def lookup(q: str | None = Query(None, min_length=3, max_length=data_lookup.MAX_QUERY_CHARS),
+           dataset: str = Query("norfolk", max_length=60), lang: Lang = "en",
+           line_id: str | None = Query(None, max_length=40)) -> dict:
+    """Find service line records by street address in a real public inventory. Up to 10 matches.
+    `line_id` instead of `q` returns the one record with that number (used by shared links)."""
+    if q is None and line_id is None:
+        raise HTTPException(422, "Give q (a street address) or line_id.")
     try:
-        found = data_lookup.search(dataset, q)
+        found = data_lookup.search_id(dataset, line_id) if line_id else data_lookup.search(dataset, q or "")
     except KeyError:
         raise HTTPException(404, "Unknown dataset. Use one listed at /api/lcri/datasets.") from None
     except data_lookup.BadQuery as e:

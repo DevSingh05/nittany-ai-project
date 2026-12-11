@@ -153,50 +153,78 @@ export interface LookupMatch {
   address: string
   lat: number | null
   lon: number | null
+  /** The engine class key, for example lead or unknown. */
   classification: string
+  /** The class written out in the chosen language, for example Lead or Material not known. */
+  classificationLabel: string
   plainLanguage: string
   nextSteps: NextStep[]
-  risk: { p_lead: number; p_low: number; p_high: number; tier: string } | null
-  provenance: string
-  source: string
-  fetchedAt: string | null
+  risk: { p_lead: number; p_low: number; p_high: number; tier: string; tierLabel: string } | null
+}
+
+export interface LookupResult {
+  matches: LookupMatch[]
+  note: string
   dataset: string | null
+  /** Where the records come from, as written by the service. */
+  source: { title: string; publisher: string; url: string | null; fetchedAt: string | null }
+  /** Present for Spanish. Says the text is a machine draft that a native speaker has not reviewed. */
+  translationNotice: string
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 
 function toStep(x: unknown): NextStep {
-  if (typeof x === 'string') return { text: x, url: null }
   const o = (x ?? {}) as Record<string, unknown>
-  return { text: str(o.text) || str(o.step) || str(o.title) || str(o.action), url: str(o.source_url) || str(o.url) || null }
+  return { text: str(o.text), url: str(o.source_url) || null }
 }
 
 /** Address lookup in a loaded public inventory. The text is written by the service in the chosen language. */
-export async function lookupAddress(dataset: string, q: string, lang: 'en' | 'es'): Promise<{ matches: LookupMatch[]; note: string }> {
-  const res = await request(`/lookup?dataset=${encodeURIComponent(dataset)}&q=${encodeURIComponent(q)}&lang=${lang}`)
+export async function lookupAddress(dataset: string, q: string, lang: 'en' | 'es'): Promise<LookupResult> {
+  return readLookup(await request(`/lookup?dataset=${encodeURIComponent(dataset)}&q=${encodeURIComponent(q)}&lang=${lang}`))
+}
+
+/** One record by its number, for a shared link. */
+export async function lookupLine(dataset: string, lineId: string, lang: 'en' | 'es'): Promise<LookupResult> {
+  return readLookup(await request(`/lookup?dataset=${encodeURIComponent(dataset)}&line_id=${encodeURIComponent(lineId)}&lang=${lang}`))
+}
+
+async function readLookup(res: Response): Promise<LookupResult> {
   const b = await res.json()
-  const rows = (Array.isArray(b.matches) ? b.matches : Array.isArray(b.results) ? b.results : []) as Record<string, unknown>[]
+  const rows = (Array.isArray(b.results) ? b.results : []) as Record<string, unknown>[]
+  const prov = (b.provenance ?? {}) as Record<string, unknown>
+  const tr = (b.translation ?? null) as Record<string, unknown> | null
   return {
-    note: str(b.note) || str(b.message),
+    note: str(b.note),
+    dataset: str(b.dataset) || null,
+    source: {
+      title: str(prov.dataset_title),
+      publisher: str(prov.publisher),
+      url: str(prov.source_url) || null,
+      fetchedAt: str(prov.fetched_at) || null,
+    },
+    translationNotice: tr ? str(tr.notice) : '',
     matches: rows.map((r) => {
       const risk = (r.risk ?? null) as Record<string, unknown> | null
-      const prov = r.provenance
       return {
         line_id: str(r.line_id) || null,
         address: str(r.address),
         lat: typeof r.lat === 'number' ? r.lat : null,
         lon: typeof r.lon === 'number' ? r.lon : null,
-        classification: typeof r.classification === 'string' ? r.classification : str((r.classification as Record<string, unknown> | undefined)?.label),
+        classification: str(r.classification),
+        classificationLabel: str(r.classification_label) || str(r.classification),
         plainLanguage: str(r.plain_language),
         nextSteps: (Array.isArray(r.next_steps) ? r.next_steps : []).map(toStep),
         risk:
           risk && typeof risk.p_lead === 'number'
-            ? { p_lead: risk.p_lead, p_low: Number(risk.p_low ?? risk.p_lead), p_high: Number(risk.p_high ?? risk.p_lead), tier: str(risk.tier) }
+            ? {
+                p_lead: risk.p_lead,
+                p_low: Number(risk.p_low ?? risk.p_lead),
+                p_high: Number(risk.p_high ?? risk.p_lead),
+                tier: str(risk.tier),
+                tierLabel: str(risk.tier_label),
+              }
             : null,
-        provenance: typeof prov === 'string' ? prov : str((prov as Record<string, unknown> | undefined)?.label) || str((prov as Record<string, unknown> | undefined)?.kind),
-        source: str(r.source) || str((prov as Record<string, unknown> | undefined)?.source),
-        fetchedAt: str(r.fetched_at) || str((prov as Record<string, unknown> | undefined)?.fetched_at) || null,
-        dataset: str(r.dataset) || null,
       }
     }),
   }
@@ -205,22 +233,115 @@ export async function lookupAddress(dataset: string, q: string, lang: 'en' | 'es
 export interface Letter {
   subject: string
   body: string
-  cites: string[]
+  cites: { text: string; url: string | null }[]
+  translationNotice: string
 }
 
-export async function makeLetter(req: { address: string; utility_name?: string; requester_role: string; lang: 'en' | 'es' }): Promise<Letter> {
+export async function makeLetter(req: { address: string; utility_name?: string; requester_role: 'owner' | 'renter'; lang: 'en' | 'es' }): Promise<Letter> {
   const res = await request('/letter', json(req))
   const b = await res.json()
   const cites = (Array.isArray(b.cites) ? b.cites : []).map((c: unknown) => {
-    if (typeof c === 'string') return c
     const o = (c ?? {}) as Record<string, unknown>
-    return [str(o.title) || str(o.citation), str(o.source_url) || str(o.url)].filter(Boolean).join(' ')
+    return { text: [str(o.citation), str(o.title)].filter(Boolean).join(', '), url: str(o.source_url) || null }
   })
-  return { subject: str(b.subject), body: str(b.body), cites }
+  const tr = (b.translation ?? null) as Record<string, unknown> | null
+  return { subject: str(b.subject), body: str(b.body), cites, translationNotice: tr ? str(tr.notice) : '' }
 }
 
-/** Real data accuracy report for the ranking. Shape is read as a tree and shown as written. */
-export async function getEvaluation(): Promise<Record<string, unknown>> {
+export interface EvalSplit {
+  n_test: number
+  n_lead_or_grr: number
+  prevalence: number
+  n_streets: number
+  description: string
+}
+export interface Evaluation {
+  basis: string
+  n_lines: number
+  n_known: number
+  splits: Record<string, EvalSplit>
+  /** metrics.model.<method>.<scope>.<measure> and metrics.<baseline>.<scope>.<measure> */
+  metrics: Record<string, unknown>
+  /** Same tree as metrics, with [low, high] intervals. */
+  ci: Record<string, unknown>
+  ci_method: string
+  caveats: string[]
+  as_of: string
+}
+
+/** Real data accuracy report for the ranking, computed by the service on recorded Norfolk materials. */
+export async function getEvaluation(): Promise<Evaluation> {
   const res = await request('/evaluation')
-  return (await res.json()) as Record<string, unknown>
+  const b = await res.json()
+  if (!b || typeof b.metrics !== 'object' || typeof b.splits !== 'object') throw new Error('The report has an unexpected shape.')
+  return {
+    basis: str(b.basis),
+    n_lines: Number(b.n_lines ?? 0),
+    n_known: Number(b.n_known ?? 0),
+    splits: b.splits,
+    metrics: b.metrics,
+    ci: b.ci ?? {},
+    ci_method: str(b.ci_method),
+    caveats: Array.isArray(b.caveats) ? b.caveats.filter((c: unknown): c is string => typeof c === 'string') : [],
+    as_of: str(b.as_of),
+  }
+}
+
+export interface FairBand {
+  band: string
+  range: [number, number] | null
+  n_lines: number
+  n_unknown: number
+  unknown_share: number | null
+  unknown_share_ci: [number, number] | null
+  n_top_tier: number
+  top_tier_share_of_unknown: number | null
+  top_tier_share_ci: [number, number] | null
+  recorded_lead_share_of_known: number | null
+  reported: boolean
+}
+export interface FairAxis {
+  axis: string
+  bands: FairBand[]
+}
+export interface Fairness {
+  dataset_title: string
+  source_url: string
+  as_of: string
+  method: string
+  flag_rule: string
+  demographic: { tested: boolean; reason: string }
+  reading: string
+  misuse: string[]
+  axes: FairAxis[]
+  flagged: string[]
+  note: string
+}
+
+/** Area fairness check, computed by the service from the real Norfolk inventory. */
+export async function getFairness(): Promise<Fairness> {
+  const res = await request('/fairness')
+  const b = await res.json()
+  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  const dg = (b.demographic_fairness ?? {}) as Record<string, unknown>
+  return {
+    dataset_title: str(b.dataset_title),
+    source_url: str(b.source_url),
+    as_of: str(b.as_of),
+    method: str(b.method),
+    flag_rule: str(b.flag_rule),
+    demographic: { tested: dg.tested === true, reason: str(dg.reason) },
+    reading: str(b.reading),
+    misuse: strs(b.misuse_plan),
+    axes: Array.isArray(b.axes) ? b.axes : [],
+    flagged: strs(b.flagged),
+    note: str(b.note),
+  }
+}
+
+/** The CSV template header, read from the service so the column list is never retyped. */
+export async function getTemplateColumns(): Promise<string[]> {
+  const res = await request('/template.csv')
+  const first = (await res.text()).split(/\r?\n/)[0] ?? ''
+  return first.split(',').map((c) => c.trim()).filter(Boolean)
 }

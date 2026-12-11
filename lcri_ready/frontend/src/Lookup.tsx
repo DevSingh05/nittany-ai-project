@@ -150,7 +150,7 @@ function SystemSearch() {
         {s.heading}
       </h2>
       <p className="muted">{s.help}</p>
-      <form className="btn-row" onSubmit={go} role="search">
+      <form className="btn-row" onSubmit={go} role="search" aria-label={s.label}>
         <label htmlFor={id} className="sr-only">
           {s.label}
         </label>
@@ -233,6 +233,7 @@ export function Lookup({ data }: { data: Data }) {
           <form
             className="search"
             role="search"
+            aria-label={c.hero.searchLabel}
             onSubmit={(e) => {
               e.preventDefault()
             }}
