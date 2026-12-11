@@ -4,17 +4,14 @@ No model calls here: every sentence comes from the templates below or from the r
 results, so the packet is the same with or without DEMO_MODE. The one piece of model prose that
 can reach the packet, each uploaded document's summary, goes through the provenance guard first.
 
-Fonts: fpdf2's core Helvetica covers Latin-1, which includes every Spanish letter (á é í ó ú ñ ü
-¿ ¡). `_t()` maps the few common characters outside Latin-1 (dashes, curly quotes, ≥) to ASCII so
-nothing ever fails to encode.
+Look and layout live in app/services/pdf_style.py (fonts, colors, header and footer, tables,
+checkboxes). This file decides what goes in the packet and in what order.
 """
 
 from datetime import date
 from typing import Any
 
 from fastapi.responses import Response
-from fpdf import FPDF
-from fpdf.enums import XPos, YPos
 
 from app.ai import guard
 from app.rules import snap as snap_rules
@@ -30,6 +27,7 @@ from app.schemas import (
     RuleHit,
     Status,
 )
+from app.services import pdf_style as ps
 
 # ---------- verified contacts (checked Dec 10, 2026) ----------
 # DHS HelpLine and COMPASS benefits line: https://www.pa.gov/agencies/dhs/contact
@@ -47,35 +45,16 @@ CAO_URL = "www.pa.gov/agencies/dhs/contact/cao-information.html"
 DHS_CONTACT_URL = "www.pa.gov/agencies/dhs/contact"
 PHLP_URL = "www.phlp.org"
 
-_ASCII_MAP = str.maketrans(
-    {
-        "—": "-",
-        "–": "-",
-        "‘": "'",
-        "’": "'",
-        "“": '"',
-        "”": '"',
-        "•": "-",
-        "…": "...",
-        "≥": ">=",
-        "≤": "<=",
-        "→": "->",
-        "✓": "x",
-        " ": " ",
-    }
-)
-
 
 def _t(text: Any) -> str:
-    """Make text safe for core fonts (Latin-1). Spanish accents pass through unchanged."""
-    s = str(text).translate(_ASCII_MAP)
-    return s.encode("latin-1", "replace").decode("latin-1")
+    """Text for the PDF. The embedded font covers Spanish and typographic characters."""
+    return str(text)
 
 
 # ---------- strings ----------
 
 S: dict[str, dict[Lang, str]] = {
-    "title": {Lang.en: "Your CoverageKeeper Packet", Lang.es: "Su paquete de CoverageKeeper"},
+    "title": {Lang.en: "Proof packet", Lang.es: "Paquete de pruebas"},
     "subtitle": {
         Lang.en: "Medicaid and SNAP work requirement check",
         Lang.es: "Revisión de los requisitos de trabajo de Medicaid y SNAP",
@@ -89,7 +68,7 @@ S: dict[str, dict[Lang, str]] = {
         Lang.es: "Se omitió el resumen automático: tenía un número o una fecha que no pudimos "
         "comprobar en el documento. Revise el documento.",
     },
-    "summary": {Lang.en: "1. Summary", Lang.es: "1. Resumen"},
+    "summary": {Lang.en: "Summary", Lang.es: "Resumen"},
     "summary_intro": {
         Lang.en: "This is what the rules check found, based on the facts and documents you gave "
         "us. Your County Assistance Office makes the final decision.",
@@ -101,32 +80,40 @@ S: dict[str, dict[Lang, str]] = {
         Lang.en: "No rules check results yet. Run the check, then make the packet again.",
         Lang.es: "Todavía no hay resultados. Haga la revisión y vuelva a crear el paquete.",
     },
-    "reasons": {Lang.en: "2. Rule by rule", Lang.es: "2. Regla por regla"},
+    "reasons": {Lang.en: "Why this result", Lang.es: "Por qué este resultado"},
     "reasons_note_es": {
         Lang.en: "",
         Lang.es: "Las explicaciones de cada regla vienen del motor de reglas y pueden estar en "
         "inglés. Pida ayuda en su idioma a la Oficina de Asistencia del Condado.",
     },
-    "met": {Lang.en: "MET", Lang.es: "CUMPLE"},
-    "not_met": {Lang.en: "NOT MET", Lang.es: "NO CUMPLE"},
-    "unknown": {Lang.en: "NEED INFO", Lang.es: "FALTA INFO"},
+    "met": {Lang.en: "Met", Lang.es: "Cumple"},
+    "not_met": {Lang.en: "Not met", Lang.es: "No cumple"},
+    "unknown": {Lang.en: "Need info", Lang.es: "Falta info"},
     "source": {Lang.en: "Source", Lang.es: "Fuente"},
     "proof": {Lang.en: "Proof", Lang.es: "Prueba"},
-    "checklist": {Lang.en: "3. Proof to send or keep", Lang.es: "3. Pruebas para enviar o guardar"},
+    "checklist": {Lang.en: "What to send", Lang.es: "Qué enviar"},
     "checklist_intro": {
-        Lang.en: "In 2027, DHS asks for proof of paid work (like pay stubs); for most other items you can answer its questions yourself. Keep the rest: documents are required for everything starting in 2028. When you send anything, send copies, not originals, with your name and case number on every page.",
-        Lang.es: "En 2027, el DHS pide prueba del trabajo pagado (como talones de pago); para casi todo lo demás puede responder sus preguntas usted mismo. Guarde lo demás: desde 2028 se piden documentos para todo. Cuando envíe algo, mande copias, no originales, con su nombre y número de caso en cada página.",
+        Lang.en: "Send copies of these. In 2027, DHS asks for proof of paid work (like pay stubs) "
+        "and takes your answers for most other items. Keep proof of the rest, because documents "
+        "are required for everything starting in 2028.",
+        Lang.es: "Envíe copias de estos documentos. En 2027, el DHS pide prueba del trabajo pagado "
+        "(como talones de pago) y acepta sus respuestas para casi todo lo demás. Guarde prueba "
+        "de lo demás, porque desde 2028 se piden documentos para todo.",
     },
-    "have_it": {Lang.en: "you uploaded this", Lang.es: "usted ya lo subió"},
-    "need_it": {Lang.en: "still needed", Lang.es: "todavía falta"},
-    "uploaded": {Lang.en: "Documents you uploaded", Lang.es: "Documentos que usted subió"},
+    "other_proof": {
+        Lang.en: "Other proof that may help, if it applies to you",
+        Lang.es: "Otras pruebas que pueden ayudar, si le corresponden",
+    },
+    "have_it": {Lang.en: "Uploaded", Lang.es: "Ya subido"},
+    "need_it": {Lang.en: "Still needed", Lang.es: "Todavía falta"},
+    "uploaded": {Lang.en: "Documents included", Lang.es: "Documentos incluidos"},
     "nothing_needed": {
         Lang.en: "The rules check did not list any documents. Keep your notice and recent pay "
         "stubs in case the county asks.",
         Lang.es: "La revisión no pidió documentos. Guarde su aviso y sus talones de pago "
         "recientes por si el condado los pide.",
     },
-    "dates": {Lang.en: "4. Key dates", Lang.es: "4. Fechas importantes"},
+    "dates": {Lang.en: "Key dates", Lang.es: "Fechas importantes"},
     "notice_date": {Lang.en: "Date on your DHS notice", Lang.es: "Fecha de su aviso del DHS"},
     "renewal_date": {Lang.en: "Your renewal date", Lang.es: "Su fecha de renovación"},
     "deadline_for": {Lang.en: "Deadline for", Lang.es: "Fecha límite para"},
@@ -165,11 +152,11 @@ S: dict[str, dict[Lang, str]] = {
     "appeal_hearing_by": {
         Lang.en: "Ask for a fair hearing by {d}. That is 90 days from the date of the action on "
         "your notice ({n}). Use the appeal form that came with your notice, or call or write "
-        "your County Assistance Office and say \"I want a fair hearing.\"",
+        'your County Assistance Office and say "I want a fair hearing."',
         Lang.es: "Pida una audiencia imparcial antes del {d}. Son 90 días desde la fecha de la "
         "decisión en su aviso ({n}). Use el formulario de apelación que vino con su aviso, o "
-        "llame o escriba a su Oficina de Asistencia del Condado y diga \"Quiero una audiencia "
-        "imparcial.\"",
+        'llame o escriba a su Oficina de Asistencia del Condado y diga "Quiero una audiencia '
+        'imparcial."',
     },
     "appeal_hearing_generic": {
         Lang.en: "You have 90 days from the date of the action on a SNAP notice to ask for a "
@@ -190,14 +177,14 @@ S: dict[str, dict[Lang, str]] = {
         Lang.es: "En los dos casos, lleve pruebas: {proof}.",
     },
     "appeal_sources": {
-        Lang.en: "Sources: 55 Pa. Code 275.3(b)(4) and 7 CFR 273.15(g) (90 days to ask for a SNAP "
-        "fair hearing); 7 CFR 273.5(b) and PA DHS, SNAP for college students (student "
-        "exemptions).",
-        Lang.es: "Fuentes: 55 Pa. Code 275.3(b)(4) y 7 CFR 273.15(g) (90 días para pedir una "
-        "audiencia de SNAP); 7 CFR 273.5(b) y PA DHS, SNAP para estudiantes universitarios "
-        "(exenciones para estudiantes).",
+        Lang.en: "Sources: 55 Pa. Code 275.3(b)(4) and 7 CFR 273.15(g) for the 90 days to ask for "
+        "a SNAP fair hearing. 7 CFR 273.5(b) and PA DHS, SNAP for college students, for the "
+        "student exemptions.",
+        Lang.es: "Fuentes: 55 Pa. Code 275.3(b)(4) y 7 CFR 273.15(g) para los 90 días para pedir "
+        "una audiencia de SNAP. 7 CFR 273.5(b) y PA DHS, SNAP para estudiantes universitarios, "
+        "para las exenciones para estudiantes.",
     },
-    "next": {Lang.en: "5. What to do next", Lang.es: "5. Qué hacer ahora"},
+    "next": {Lang.en: "How to send this", Lang.es: "Cómo enviar esto"},
     "next_compass": {
         Lang.en: "Online: upload your documents on COMPASS ({url}) or the myCOMPASS PA app.",
         Lang.es: "En línea: suba sus documentos en COMPASS ({url}) o en la app myCOMPASS PA.",
@@ -227,29 +214,29 @@ S: dict[str, dict[Lang, str]] = {
         "cree que está mal. Tienen intérpretes gratis.",
     },
     "next_keep": {
-        Lang.en: "Keep a copy of everything you send, and write down the date you sent it.",
-        Lang.es: "Guarde una copia de todo lo que envíe y anote la fecha en que lo envió.",
+        Lang.en: "Send copies, not originals. Write your name and case number on every page. Keep a "
+        "copy of everything and write down the date you sent it.",
+        Lang.es: "Envíe copias, no originales. Escriba su nombre y su número de caso en cada página. "
+        "Guarde una copia de todo y anote la fecha en que lo envió.",
     },
     "contacts_sources": {
         Lang.en: "Phone numbers checked Dec 2026 at {a} and {b}.",
         Lang.es: "Teléfonos verificados en dic. 2026 en {a} y {b}.",
     },
     "letter": {
-        Lang.en: "6. Letter for your clinician to sign",
-        Lang.es: "6. Carta para que la firme su médico",
+        Lang.en: "Letter for your clinician to sign",
+        Lang.es: "Carta para que la firme su médico",
     },
     "letter_howto": {
-        Lang.en: "Give this page to the doctor, nurse practitioner or other clinician who knows "
-        "the situation. Ask them to fill in the blanks, sign it, and give it back to you. Then "
-        "send it with your other proof.",
-        Lang.es: "Dé esta página al médico, enfermera practicante u otro profesional de salud que "
-        "conozca la situación. Pídale que llene los espacios, la firme y se la devuelva. Luego "
-        "envíela con sus otras pruebas.",
+        Lang.en: "Give this page to your clinician to fill in, sign and return.",
+        Lang.es: "Dé esta página a su profesional de salud para que la llene, la firme y se la "
+        "devuelva.",
     },
     "disclaimer_h": {Lang.en: "Important", Lang.es: "Importante"},
     "disclaimer": {
         Lang.en: "CoverageKeeper is a student prototype, not legal advice and not a decision by "
-        "the Pennsylvania Department of Human Services. Rules can change. Only your County "
+        "the Pennsylvania Department of Human Services. Rules can change. This packet is what "
+        "the rules check found. Only your County "
         "Assistance Office can decide if you meet the work requirements or qualify for an "
         "exemption. If you get a notice that your coverage will end, call the PHLP Helpline "
         f"({PHLP_HELPLINE}) or your local legal aid office right away.",
@@ -265,6 +252,39 @@ S: dict[str, dict[Lang, str]] = {
         Lang.es: "CoverageKeeper (prototipo de estudiantes). No es asesoría legal. Página {p}",
     },
 }
+
+S.update(
+    {
+        "prepared_by_note": {
+            Lang.en: "Made from the facts and documents the person gave.",
+            Lang.es: "Hecho con los datos y documentos que la persona dio.",
+        },
+        "case_number": {Lang.en: "Case number", Lang.es: "Número de caso"},
+        "send_by_label": {Lang.en: "Send proof by", Lang.es: "Envíe las pruebas antes del"},
+        "what_to_send": {Lang.en: "What to send", Lang.es: "Qué enviar"},
+        "col_rule": {Lang.en: "Rule", Lang.es: "Regla"},
+        "col_result": {Lang.en: "Result", Lang.es: "Resultado"},
+        "col_why": {Lang.en: "Why, and where it comes from", Lang.es: "Por qué y de dónde viene"},
+        "col_date": {Lang.en: "Date", Lang.es: "Fecha"},
+        "col_what": {Lang.en: "What it is", Lang.es: "Qué es"},
+        "other_rules": {
+            Lang.en: "{n} other rules we checked are not listed. They do not apply, or we need more "
+            "answers to tell.",
+            Lang.es: "Otras {n} reglas que revisamos no están en la lista. No se aplican o "
+            "necesitamos más respuestas para saberlo.",
+        },
+        "fields_read": {
+            Lang.en: "What we read from this document",
+            Lang.es: "Lo que leímos de este documento",
+        },
+        "phone_help": {
+            Lang.en: "Questions about your benefits: DHS HelpLine {phone} (TDD {tdd}).",
+            Lang.es: "Preguntas sobre sus beneficios: línea de ayuda del DHS {phone} (TDD {tdd}).",
+        },
+        "yes": {Lang.en: "Yes", Lang.es: "Sí"},
+        "no": {Lang.en: "No", Lang.es: "No"},
+    }
+)
 
 PROGRAM_NAME = {
     Program.medicaid: {
@@ -291,10 +311,10 @@ STATUS_LABEL = {
 }
 
 STATUS_COLOR = {
-    Status.exempt: (22, 101, 52),
-    Status.compliant: (22, 101, 52),
-    Status.at_risk: (153, 27, 27),
-    Status.needs_info: (146, 64, 14),
+    Status.exempt: ps.GOOD,
+    Status.compliant: ps.GOOD,
+    Status.at_risk: ps.BAD,
+    Status.needs_info: ps.ACCENT,
 }
 
 STATUS_ADVICE = {
@@ -346,15 +366,7 @@ _EVIDENCE_KEYWORDS: list[tuple[tuple[str, ...], DocType]] = [
 
 
 def _fmt_date(d: date | None, lang: Lang) -> str:
-    if d is None:
-        return "-"
-    if lang == Lang.es:
-        meses = [
-            "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
-            "septiembre", "octubre", "noviembre", "diciembre",
-        ]  # fmt: skip
-        return f"{d.day} de {meses[d.month - 1]} de {d.year}"
-    return f"{d:%B} {d.day}, {d.year}"
+    return ps.fmt_date(d, lang)
 
 
 def _evidence_doc_type(text: str) -> DocType | None:
@@ -365,24 +377,51 @@ def _evidence_doc_type(text: str) -> DocType | None:
     return None
 
 
+def _evidence_lists(
+    results: list[ProgramResult],
+) -> tuple[list[str], list[str]]:
+    """(evidence for rules the person meets, evidence for rules still undecided), deduplicated.
+
+    Rules that are not met are left out, so a person who is exempt as a caregiver is not told to
+    find a VA letter, a tribal card or release papers.
+    """
+    met: list[str] = []
+    undecided: list[str] = []
+    seen: set[str] = set()
+    for want, out in ((True, met), (None, undecided)):
+        for r in results:
+            for h in r.hits:
+                if h.met is not want:
+                    continue
+                for ev in h.evidence_needed:
+                    key = ev.strip().lower()
+                    if not key or key in seen:
+                        continue
+                    seen.add(key)
+                    out.append(ev.strip())
+    return met, undecided
+
+
 def build_checklist(
     results: list[ProgramResult], documents: list[ExtractedDocument]
 ) -> list[tuple[str, bool]]:
-    """(item, already_uploaded) from evidence_needed on rules that are met or undecided."""
+    """(item, already_uploaded) for what to send: proof for the rules the person meets.
+
+    When no rule is met yet, the proof for the undecided rules is listed instead, so the
+    person still has something to gather. Rules that are not met never add items.
+    """
     have = {d.doc_type for d in documents}
-    seen: set[str] = set()
-    items: list[tuple[str, bool]] = []
-    for r in results:
-        for h in r.hits:
-            if h.met is False:
-                continue
-            for ev in h.evidence_needed:
-                key = ev.strip().lower()
-                if not key or key in seen:
-                    continue
-                seen.add(key)
-                items.append((ev.strip(), _evidence_doc_type(ev) in have))
-    return items
+    met, undecided = _evidence_lists(results)
+    chosen = met or undecided[:6]
+    return [(ev, _evidence_doc_type(ev) in have) for ev in chosen]
+
+
+def other_proof(results: list[ProgramResult], documents: list[ExtractedDocument]) -> list[str]:
+    """Up to three more items that might help, from rules that are still undecided."""
+    met, undecided = _evidence_lists(results)
+    if not met:
+        return []
+    return undecided[:3]
 
 
 def appeal_advice(facts: Facts, results: list[ProgramResult]) -> list[RuleHit] | None:
@@ -404,6 +443,20 @@ def appeal_advice(facts: Facts, results: list[ProgramResult]) -> list[RuleHit] |
     return met or None
 
 
+def appeal_relevant(
+    facts: Facts, results: list[ProgramResult], documents: list[ExtractedDocument]
+) -> bool:
+    """A fair hearing request only makes sense after a denial or other adverse action."""
+    if facts.snap_denied or facts.snap_denial_date:
+        return True
+    words = ("denial", "denied", "terminat", "closure", "discontinu", "reduc")
+    return any(
+        d.doc_type in (DocType.snap_notice, DocType.dhs_notice)
+        and any(w in str(d.fields.get("notice_type") or "").lower() for w in words)
+        for d in documents
+    )
+
+
 def needs_clinician_letter(facts: Facts, results: list[ProgramResult]) -> str | None:
     """'caregiver' or 'frail' when a signed clinician statement would help, else None."""
     for r in results:
@@ -420,146 +473,187 @@ def needs_clinician_letter(facts: Facts, results: list[ProgramResult]) -> str | 
     return None
 
 
-def _letter_text(kind: str, name: str, facts: Facts, lang: Lang, today: date) -> list[str]:
-    blank = "______________________"
-    county = facts.county or "________"
-    if lang == Lang.es:
-        head = [
-            f"Fecha: {_fmt_date(today, lang)}",
-            (
-                f"A: Oficina de Asistencia del Condado de {county}, Departamento de Servicios Humanos "
-                "de Pennsylvania"
-            ),
-            f"Asunto: Declaración del profesional de salud para {name}",
-            "",
-        ]
-        if kind == "caregiver":
-            body = [
-                f"Yo atiendo a {blank} (nombre del paciente), fecha de nacimiento {blank}.",
-                (
-                    "Este paciente tiene la siguiente condición médica o discapacidad: "
-                    f"{blank}{blank}."
-                ),
-                (
-                    "Por esta condición, el paciente necesita cuidado o supervisión regular de otra "
-                    f"persona. {name} es la persona que le da este cuidado. Se espera que esta "
-                    f'necesidad dure hasta {blank} (o: "de forma permanente").'
-                ),
-                "Certifico que esta información es verdadera según mi conocimiento profesional.",
-            ]
-        else:
-            body = [
-                f"Yo atiendo a {name}, fecha de nacimiento {blank}.",
-                f"{name} tiene la siguiente condición física, mental o de salud: {blank}{blank}.",
-                (
-                    "Esta condición limita de forma importante su capacidad para trabajar o hacer "
-                    f'actividades diarias. Se espera que dure hasta {blank} (o: "de forma '
-                    'permanente").'
-                ),
-                "Certifico que esta información es verdadera según mi conocimiento profesional.",
-            ]
-        sign = [
-            "",
-            f"Firma: {blank}        Fecha: ____________",
-            f"Nombre en letra de molde y título: {blank}",
-            f"Clínica / práctica: {blank}",
-            f"Teléfono: {blank}   Número de licencia o NPI: ____________",
-        ]
-    else:
-        head = [
-            f"Date: {_fmt_date(today, lang)}",
-            f"To: {county} County Assistance Office, Pennsylvania Department of Human Services",
-            f"Re: Clinician statement for {name}",
-            "",
-        ]
-        if kind == "caregiver":
-            body = [
-                f"I treat {blank} (patient name), date of birth {blank}.",
-                f"This patient has the following medical condition or disability: {blank}{blank}.",
-                (
-                    "Because of this condition, the patient needs regular care or supervision from "
-                    f"another person. {name} is the person who provides this care. I expect this need "
-                    f'to last until {blank} (or: "permanently").'
-                ),
-                "I certify that this information is true to the best of my professional knowledge.",
-            ]
-        else:
-            body = [
-                f"I treat {name}, date of birth {blank}.",
-                (
-                    f"{name} has the following physical, mental or behavioral health condition: "
-                    f"{blank}{blank}."
-                ),
-                (
-                    "This condition seriously limits their ability to work or do daily activities. I "
-                    f'expect it to last until {blank} (or: "permanently").'
-                ),
-                "I certify that this information is true to the best of my professional knowledge.",
-            ]
-        sign = [
-            "",
-            f"Signature: {blank}        Date: ____________",
-            f"Printed name and title: {blank}",
-            f"Clinic / practice: {blank}",
-            f"Phone: {blank}   License or NPI number: ____________",
-        ]
-    return head + body + sign
+# ---------- what we read from documents ----------
+
+# Fields the rules can use, per document type. The packet and the privacy option of the bundle
+# show only these. Every other extracted field (dates of birth, account numbers, addresses,
+# diagnoses, ...) stays out of the PDF.
+KEEP_FIELDS: dict[DocType, frozenset[str]] = {
+    DocType.paystub: frozenset(
+        {
+            "employer",
+            "pay_frequency",
+            "period_start",
+            "period_end",
+            "period_hours",
+            "period_gross_pay",
+            "monthly_hours_estimate",
+            "monthly_income_estimate",
+        }
+    ),
+    DocType.dhs_notice: frozenset(
+        {"program", "notice_type", "notice_date", "response_due", "renewal_date", "county"}
+    ),
+    DocType.snap_notice: frozenset(
+        {
+            "program",
+            "notice_type",
+            "notice_date",
+            "reason_text",
+            "county",
+            "fair_hearing_deadline_computed",
+        }
+    ),
+    DocType.school_enrollment: frozenset(
+        {"school", "term", "credits", "enrollment_level", "term_start", "term_end"}
+    ),
+    DocType.financial_aid_offer: frozenset(
+        {"school", "award_year", "term", "credits", "enrollment_status", "work_study_award"}
+    ),
+    DocType.medical_note: frozenset({"clinician", "practice", "care_needed", "note_date"}),
+    DocType.other: frozenset(),
+}
 
 
-# ---------- PDF ----------
+def field_label(key: str) -> str:
+    text = key.replace("_", " ")
+    return text[:1].upper() + text[1:]
 
 
-class _PDF(FPDF):
-    def __init__(self, lang: Lang):
-        super().__init__(format="Letter")
-        self.lang = lang
-        self.set_auto_page_break(auto=True, margin=18)
-        self.set_margins(18, 16, 18)
-
-    def multi_cell(self, *args: Any, **kwargs: Any) -> Any:
-        kwargs.setdefault("align", "L")  # left-aligned reads better than justified
-        return super().multi_cell(*args, **kwargs)
-
-    def footer(self) -> None:
-        self.set_y(-13)
-        self.set_font("Helvetica", "I", 8)
-        self.set_text_color(110, 110, 110)
-        self.cell(0, 6, _t(S["footer"][self.lang].format(p=self.page_no())), align="C")
-        self.set_text_color(0, 0, 0)
-
-    # helpers
-    def h1(self, text: str) -> None:
-        self.set_font("Helvetica", "B", 20)
-        self.multi_cell(0, 9, _t(text), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-
-    def h2(self, text: str) -> None:
-        self.ln(4)
-        self.set_font("Helvetica", "B", 14)
-        self.set_text_color(30, 58, 138)
-        self.multi_cell(0, 7, _t(text), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-        self.set_draw_color(30, 58, 138)
-        self.line(self.l_margin, self.get_y(), self.w - self.r_margin, self.get_y())
-        self.set_text_color(0, 0, 0)
-        self.ln(2)
-
-    def para(self, text: str, size: float = 11, style: str = "", h: float = 5.5) -> None:
-        self.set_font("Helvetica", style, size)
-        self.multi_cell(0, h, _t(text), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-
-    def bullet(self, text: str, mark: str = "-", size: float = 11) -> None:
-        self.set_font("Helvetica", "", size)
-        x = self.l_margin
-        self.set_x(x)
-        self.cell(8, 5.5, _t(mark))
-        self.multi_cell(0, 5.5, _t(text), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+def field_value(value: Any, lang: Lang, key: str = "") -> str:
+    """A value as a person would write it: dates spelled out, trailing zeros trimmed."""
+    if isinstance(value, bool):
+        return S["yes"][lang] if value else S["no"][lang]
+    money = any(w in key for w in ("pay", "income", "award")) and "year" not in key
+    if isinstance(value, (int, float)) and money:
+        return "$" + f"{value:,.2f}".replace(".00", "")
+    if isinstance(value, float):
+        return f"{value:,.2f}".rstrip("0").rstrip(".") if value % 1 else f"{value:,.0f}"
+    if isinstance(value, str) and len(value) == 10 and value[4] == "-" and value[7] == "-":
+        try:
+            return _fmt_date(date.fromisoformat(value), lang)
+        except ValueError:
+            return value
+    if isinstance(value, str) and "_" in value and " " not in value:
+        return value.replace("_", " ")
+    return "-" if value is None else str(value)
 
 
-def _hit_line(h: RuleHit, lang: Lang) -> str:
+def split_fields(doc: ExtractedDocument, redact: bool) -> tuple[dict[str, Any], list[str]]:
+    """(kept fields, names left out). Without redaction nothing is left out."""
+    if not redact:
+        return dict(doc.fields), []
+    keep = KEEP_FIELDS.get(doc.doc_type, frozenset())
+    kept = {k: v for k, v in doc.fields.items() if k in keep}
+    return kept, [k for k in doc.fields if k not in keep]
+
+
+def doc_card_args(
+    doc: ExtractedDocument, description: str, fields: dict[str, Any], lang: Lang
+) -> tuple[str, str, str, str, list[tuple[str, str]]]:
+    rows = [
+        (field_label(k), field_value(v, lang, k)) for k, v in fields.items() if v not in (None, "")
+    ]
+    return (
+        DOC_LABEL[doc.doc_type][lang],
+        doc.filename or "",
+        description,
+        S["fields_read"][lang],
+        rows,
+    )
+
+
+def doc_card(
+    pdf: ps.StyledPDF,
+    doc: ExtractedDocument,
+    description: str,
+    fields: dict[str, Any],
+    lang: Lang,
+) -> None:
+    pdf.card(*doc_card_args(doc, description, fields, lang))
+
+
+_NAME_FIELDS = ("recipient", "name", "student_name", "employee", "patient_name")
+
+
+def known_name(
+    name: str | None, documents: list[ExtractedDocument], use_documents: bool = True
+) -> str:
+    """The person's name: the one they typed, else one read from their own documents, else ''."""
+    if (name or "").strip():
+        return name.strip()  # type: ignore[union-attr]
+    if not use_documents:
+        return ""
+    for d in documents:
+        if d.doc_type == DocType.medical_note:
+            continue  # the patient on a doctor's note may be someone they care for
+        for key in _NAME_FIELDS:
+            v = d.fields.get(key)
+            if isinstance(v, str) and v.strip():
+                return v.strip()
+    return ""
+
+
+def known_case_number(documents: list[ExtractedDocument]) -> str:
+    """The case number printed on a DHS or SNAP notice the person uploaded, else ''."""
+    for d in documents:
+        if d.doc_type in (DocType.dhs_notice, DocType.snap_notice):
+            v = d.fields.get("case_number")
+            if isinstance(v, str) and v.strip():
+                return v.strip()
+    return ""
+
+
+def how_to_send(lang: Lang) -> list[str]:
+    """The ways to send proof, from the contacts verified in this file."""
+    return [
+        S["next_compass"][lang].format(url=COMPASS_URL),
+        S["next_cao"][lang].format(url=CAO_URL),
+        S["next_scsc"][lang].format(phone=SCSC_PHONE, philly=SCSC_PHILLY),
+        S["next_keep"][lang],
+    ]
+
+
+def help_lines(lang: Lang, medicaid: bool = True) -> list[str]:
+    out = [S["next_helpline"][lang].format(phone=DHS_HELPLINE, tdd=DHS_HELPLINE_TDD)]
+    if medicaid:
+        out.append(S["next_legal"][lang].format(phone=PHLP_HELPLINE, url=PHLP_URL))
+    return out
+
+
+def status_chip(h: RuleHit, lang: Lang) -> tuple[str, str, tuple[int, int, int]]:
     if h.met is True:
-        return S["met"][lang]
+        return S["met"][lang], "B", ps.GOOD
     if h.met is False:
-        return S["not_met"][lang]
-    return S["unknown"][lang]
+        return S["not_met"][lang], "B", ps.BAD
+    return S["unknown"][lang], "B", ps.ACCENT
+
+
+RULE_WIDTHS = [0.30, 0.11, 0.59]
+
+
+def rule_rows(hits: list[RuleHit], lang: Lang) -> list[list[Any]]:
+    return [
+        [
+            (f"{h.title} ({h.rule_id})", "B", "ink"),
+            status_chip(h, lang),
+            f"{h.explanation}\n{S['source'][lang]}: {h.citation_url}",
+        ]
+        for h in hits
+    ]
+
+
+def rule_header(lang: Lang) -> list[str]:
+    return [S["col_rule"][lang], S["col_result"][lang], S["col_why"][lang]]
+
+
+def rule_table(pdf: ps.StyledPDF, hits: list[RuleHit], lang: Lang) -> None:
+    """Rules that applied, each with its source as a readable line."""
+    pdf.table(rule_rows(hits, lang), RULE_WIDTHS, header=rule_header(lang), size=ps.SIZE_SMALL)
+
+
+def applied_hits(r: ProgramResult) -> list[RuleHit]:
+    return [h for h in r.hits if h.met is True]
 
 
 def safe_summary(doc: ExtractedDocument, req: PacketRequest, lang: Lang) -> str:
@@ -572,117 +666,249 @@ def safe_summary(doc: ExtractedDocument, req: PacketRequest, lang: Lang) -> str:
     return S["summary_unverified"][lang]
 
 
-def render_packet(req: PacketRequest, today: date | None = None) -> bytes:
-    lang = req.lang
-    today = today or date.today()
-    name = (req.name or "").strip() or ("the applicant" if lang == Lang.en else "el solicitante")
-    facts = req.facts
+def _hit_line(h: RuleHit, lang: Lang) -> str:
+    return status_chip(h, lang)[0]
 
-    pdf = _PDF(lang)
-    pdf.set_title(_t(S["title"][lang]))
-    pdf.set_author("CoverageKeeper")
-    pdf.add_page()
 
-    # ---- cover ----
-    pdf.h1(S["title"][lang])
-    pdf.para(S["subtitle"][lang], size=12, style="I")
-    pdf.ln(2)
-    pdf.para(f"{S['prepared_for'][lang]}: {name}")
-    if facts.county:
-        pdf.para(f"{S['county'][lang]}: {facts.county}")
-    pdf.para(f"{S['made_on'][lang]}: {_fmt_date(today, lang)}")
-    pdf.ln(1)
-    pdf.para(decision_note(req.results, lang), size=10, style="B")
-
-    # ---- 1. summary ----
-    pdf.h2(S["summary"][lang])
-    pdf.para(S["summary_intro"][lang])
-    pdf.ln(2)
-    if not req.results:
-        pdf.para(S["no_results"][lang], style="I")
-    for r in req.results:
-        pdf.set_font("Helvetica", "B", 12)
-        pdf.multi_cell(0, 6, _t(PROGRAM_NAME[r.program][lang]), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-        pdf.set_text_color(*STATUS_COLOR[r.status])
-        pdf.para(STATUS_LABEL[r.status][lang], size=13, style="B", h=6.5)
-        pdf.set_text_color(0, 0, 0)
-        pdf.para(STATUS_ADVICE[r.status][lang])
+def summary_panel(pdf: ps.StyledPDF, results: list[ProgramResult], lang: Lang) -> None:
+    """The box at the top: the result in plain words and the date that matters."""
+    items: list[tuple[str, float, str, Any, float]] = []
+    if not results:
+        items.append((S["no_results"][lang], ps.SIZE_BODY, "I", "ink", 0))
+    for n, r in enumerate(results):
+        items.append((PROGRAM_NAME[r.program][lang], ps.SIZE_SMALL, "B", "muted", 0.6))
+        items.append((STATUS_LABEL[r.status][lang], 15, "B", STATUS_COLOR[r.status], 1.2))
+        items.append((STATUS_ADVICE[r.status][lang], ps.SIZE_BODY, "", "ink", 1.4))
         if r.deadline:
-            pdf.para(f"{S['deadline'][lang]}: {_fmt_date(r.deadline, lang)}", style="B")
-        pdf.ln(2)
-
-    # ---- 2. rule by rule ----
-    if req.results:
-        pdf.h2(S["reasons"][lang])
-        if S["reasons_note_es"][lang]:
-            pdf.para(S["reasons_note_es"][lang], size=9, style="I", h=4.5)
-            pdf.ln(1)
-        for r in req.results:
-            pdf.para(PROGRAM_NAME[r.program][lang], size=12, style="B")
-            for h in r.hits:
-                pdf.set_font("Helvetica", "B", 11)
-                pdf.multi_cell(
-                    0, 5.5, _t(f"[{_hit_line(h, lang)}] {h.title} ({h.rule_id})"),
-                    new_x=XPos.LMARGIN, new_y=YPos.NEXT,
-                )  # fmt: skip
-                pdf.para(h.explanation, size=10, h=5)
-                if h.evidence_needed:
-                    pdf.para(f"{S['proof'][lang]}: " + "; ".join(h.evidence_needed), size=10, h=5)
-                pdf.set_text_color(30, 58, 138)
-                pdf.para(f"{S['source'][lang]}: {h.citation_url}", size=9, h=4.5)
-                pdf.set_text_color(0, 0, 0)
-                pdf.ln(1.5)
-
-    # ---- 3. checklist ----
-    pdf.h2(S["checklist"][lang])
-    pdf.para(S["checklist_intro"][lang])
-    pdf.ln(1)
-    items = build_checklist(req.results, req.documents)
-    if not items:
-        pdf.para(S["nothing_needed"][lang], style="I")
-    for item, have in items:
-        status = S["have_it"][lang] if have else S["need_it"][lang]
-        pdf.bullet(f"{item} ({status})", mark="[x]" if have else "[ ]")
-    if req.documents:
-        pdf.ln(2)
-        pdf.para(S["uploaded"][lang], style="B")
-        for d in req.documents:
-            label = DOC_LABEL[d.doc_type][lang]
-            fname = f" - {d.filename}" if d.filename else ""
-            pdf.bullet(f"{label}{fname}: {safe_summary(d, req, lang)}", size=10)
-
-    # ---- 4. dates ----
-    pdf.h2(S["dates"][lang])
-    any_date = False
-    if facts.notice_date:
-        pdf.bullet(f"{S['notice_date'][lang]}: {_fmt_date(facts.notice_date, lang)}")
-        any_date = True
-    for r in req.results:
-        if r.deadline:
-            pdf.bullet(
-                f"{S['deadline_for'][lang]} {PROGRAM_NAME[r.program][lang]}: "
-                f"{_fmt_date(r.deadline, lang)}"
+            items.append(
+                (
+                    f"{S['send_by_label'][lang]}: {_fmt_date(r.deadline, lang)}",
+                    12,
+                    "B",
+                    "accent",
+                    3.5,
+                )
             )
-            any_date = True
-    if facts.renewal_date:
-        pdf.bullet(f"{S['renewal_date'][lang]}: {_fmt_date(facts.renewal_date, lang)}")
-        any_date = True
+        elif n < len(results) - 1:
+            items[-1] = (*items[-1][:4], 3.5)
+    pdf.panel(items, fill=ps.TEAL_TINT)
+
+
+# ---------- PDF ----------
+
+
+S.update(
+    {
+        "f_name": {Lang.en: "Name", Lang.es: "Nombre"},
+        "f_case": {Lang.en: "Case number", Lang.es: "Número de caso"},
+        "f_county": {Lang.en: "County", Lang.es: "Condado"},
+        "f_phone": {Lang.en: "Phone", Lang.es: "Teléfono"},
+        "f_prepared": {Lang.en: "Prepared on", Lang.es: "Preparado el"},
+        "f_sign": {Lang.en: "Signature", Lang.es: "Firma"},
+        "f_date": {Lang.en: "Date", Lang.es: "Fecha"},
+        "confirm": {
+            Lang.en: "I confirm the information in this packet is true to the best of my "
+            "knowledge.",
+            Lang.es: "Confirmo que la información de este paquete es verdadera según mi leal "
+            "saber y entender.",
+        },
+    }
+)
+
+S.update(
+    {
+        "told_us": {Lang.en: "What you told us", Lang.es: "Lo que usted nos dijo"},
+        "told_none": {
+            Lang.en: "No answers yet. Answer the questions in CoverageKeeper and make a new packet "
+            "so this page shows your situation.",
+            Lang.es: "Todavía no hay respuestas. Conteste las preguntas en CoverageKeeper y cree "
+            "un nuevo paquete para que esta página muestre su situación.",
+        },
+        "say_h": {Lang.en: "What to say to DHS", Lang.es: "Qué decirle al DHS"},
+        "still_need": {Lang.en: "We still need", Lang.es: "Todavía necesitamos"},
+        "still_need_intro": {
+            Lang.en: "Answer these in CoverageKeeper, then make a new packet:",
+            Lang.es: "Conteste esto en CoverageKeeper y cree un nuevo paquete:",
+        },
+        "say_unknown": {
+            Lang.en: "We could not confirm a rule yet, so there is nothing to tell DHS for now. "
+            "If DHS asks, say that you are still gathering your information.",
+            Lang.es: "Todavía no pudimos confirmar una regla, así que por ahora no hay nada que "
+            "decirle al DHS. Si el DHS pregunta, diga que todavía está reuniendo su información.",
+        },
+        "no_docs": {
+            Lang.en: "No documents were added to this packet. When you have the items in "
+            '"What to send", upload them on COMPASS or bring copies to your County '
+            "Assistance Office.",
+            Lang.es: "No se agregó ningún documento a este paquete. Cuando tenga lo que dice "
+            '"Qué enviar", súbalo en COMPASS o lleve copias a su Oficina de Asistencia del '
+            "Condado.",
+        },
+        "no_rules": {
+            Lang.en: "No rule is confirmed yet, so there are no rules to cite.",
+            Lang.es: "Todavía no se confirma ninguna regla, así que no hay reglas que citar.",
+        },
+        "send_by_none": {
+            Lang.en: 'We do not know your date yet. Look for a "respond by" date on your notice.',
+            Lang.es: "Todavía no sabemos su fecha. Busque la fecha de respuesta en su aviso.",
+        },
+        "attachment": {Lang.en: "Attachment", Lang.es: "Anexo"},
+        "ap_attachment": {
+            Lang.en: "Request for a fair hearing (a letter you can sign and send)",
+            Lang.es: "Solicitud de audiencia imparcial (una carta que puede firmar y enviar)",
+        },
+        "nothing_yet": {
+            Lang.en: "Keep your DHS notice and recent pay stubs in case the county asks.",
+            Lang.es: "Guarde su aviso del DHS y sus talones de pago recientes por si el condado "
+            "los pide.",
+        },
+    }
+)
+
+
+def questions_for(
+    facts: Facts, lang: Lang, missing: list[str] | None = None, n: int = 5
+) -> list[str]:
+    """The unanswered questions behind a thin result, in the order the interview asks them."""
+    from app.ai.interview import QUESTIONS, open_questions
+
+    fields = open_questions(facts, priority=missing or None)
+    return [QUESTIONS[f][lang] for f in fields if f in QUESTIONS][:n]
+
+
+def _still_need(pdf: ps.StyledPDF, lines: list[str], lang: Lang) -> None:
+    if not lines:
+        return
+    pdf.para(
+        f"{S['still_need'][lang]}: {S['still_need_intro'][lang]}",
+        style="B",
+        color="accent",
+        after=1,
+    )
+    for q in lines:
+        pdf.bullet(q, size=ps.SIZE_SMALL + 0.5)
+
+
+def draw_main(pdf: ps.StyledPDF, req: PacketRequest, today: date, name: str) -> None:
+    """The main pages: every section always has content, or says plainly what is still missing."""
+    from app.services import ring2
+    from app.services.script import build_script
+
+    lang = req.lang
+    facts = req.facts
+    pdf.h1(S["title"][lang])
+    pdf.para(S["subtitle"][lang], size=ps.SIZE_BODY, color="muted", after=2.5)
+    pdf.fill_grid(
+        [
+            (S["f_name"][lang], name, 1, 12),
+            (S["f_case"][lang], known_case_number(req.documents), 1, 12),
+            (S["f_county"][lang], facts.county or "", 1, 12),
+            (S["f_phone"][lang], "", 1, 12),
+            (S["f_prepared"][lang], _fmt_date(today, lang), 1, 12),
+        ]
+    )
+    pdf.para(S["confirm"][lang], size=ps.SIZE_SMALL, after=1)
+    pdf.fill_grid([(S["f_sign"][lang], "", 1, 14), (S["f_date"][lang], "", 1, 14)])
+
+    # ---- summary ----
+    pdf.h2(S["summary"][lang], follow=40)
+    summary_panel(pdf, req.results, lang)
+    if req.results:
+        pdf.para(decision_note(req.results, lang), size=ps.SIZE_SMALL, color="muted")
+    else:
+        _still_need(pdf, questions_for(facts, lang), lang)
+
+    # ---- what you told us ----
+    pdf.h2(S["told_us"][lang], follow=20)
+    told = ring2.stated_facts(facts, lang)
+    if told:
+        for line in told:
+            pdf.bullet(line, size=ps.SIZE_BODY)
+    else:
+        pdf.para(S["told_none"][lang], style="I", color="muted")
+
+    # ---- what to say to DHS ----
+    pdf.h2(S["say_h"][lang], follow=30)
+    scripts = build_script(req).scripts if req.results else []
+    if not scripts:
+        pdf.para(S["say_unknown"][lang])
+    for sc in scripts:
+        res = next((r for r in req.results if r.program == sc.program), None)
+        if len(scripts) > 1:
+            pdf.h3(PROGRAM_NAME[sc.program][lang], follow=24)
+        if sc.ready and sc.lines:
+            pdf.para(sc.intro, style="B", after=1)
+            for ln in sc.lines:
+                pdf.bullet(f"“{ln.say}”", size=ps.SIZE_BODY)
+        else:
+            pdf.para(sc.intro)
+            if not sc.ready:
+                _still_need(
+                    pdf, questions_for(facts, lang, res.missing_facts if res else None), lang
+                )
+        if sc.attach_note:
+            pdf.para(sc.attach_note, size=ps.SIZE_SMALL, color="muted", after=1)
+        if sc.keep_note:
+            pdf.para(sc.keep_note, size=ps.SIZE_SMALL, color="muted", after=1)
+        if sc.deadline_text:
+            pdf.para(sc.deadline_text, size=ps.SIZE_SMALL, style="B", after=2)
+
+    # ---- what to send ----
+    pdf.h2(S["checklist"][lang], follow=30)
+    items = build_checklist(req.results, req.documents)
     deadlines = [r.deadline for r in req.results if r.deadline]
     first = min(deadlines) if deadlines else facts.renewal_date
-    pdf.ln(1)
+    if not items:
+        pdf.para(S["nothing_needed"][lang], style="I")
+    else:
+        pdf.para(S["checklist_intro"][lang], size=ps.SIZE_SMALL, color="muted", after=2.5)
+        pdf.checklist(
+            [
+                (item, have, S["have_it"][lang] if have else S["need_it"][lang])
+                for item, have in items
+            ]
+        )
+    extra = other_proof(req.results, req.documents)
+    if extra:
+        pdf.para(
+            f"{S['other_proof'][lang]}: " + ", ".join(extra) + ".",
+            size=ps.SIZE_SMALL,
+            color="muted",
+        )
+    if not req.documents:
+        pdf.para(S["no_docs"][lang], size=ps.SIZE_SMALL, color="muted")
     if first:
-        pdf.para(S["send_by"][lang].format(d=_fmt_date(first, lang)), style="B")
-    if not any_date:
+        pdf.para(S["send_by"][lang].format(d=_fmt_date(first, lang)), style="B", color="accent")
+    else:
+        pdf.para(S["send_by_none"][lang], size=ps.SIZE_SMALL, color="muted")
+
+    # ---- dates ----
+    pdf.h2(S["dates"][lang], follow=28)
+    date_rows: list[list[Any]] = []
+    if facts.notice_date:
+        date_rows.append([_fmt_date(facts.notice_date, lang), S["notice_date"][lang]])
+    for r in req.results:
+        if r.deadline:
+            date_rows.append(
+                [
+                    (_fmt_date(r.deadline, lang), "B", "accent"),
+                    f"{S['deadline_for'][lang]} {PROGRAM_NAME[r.program][lang]}",
+                ]
+            )
+    if facts.renewal_date:
+        date_rows.append([_fmt_date(facts.renewal_date, lang), S["renewal_date"][lang]])
+    if date_rows:
+        pdf.table(date_rows, [0.4, 0.6], header=[S["col_date"][lang], S["col_what"][lang]])
+    else:
         pdf.para(S["no_dates"][lang])
 
     # ---- reapply or fair hearing (SNAP student exemption met, but denied / at risk) ----
     exemptions = appeal_advice(facts, req.results)
     if exemptions:
-        pdf.h2(S["appeal"][lang])
+        pdf.h2(S["appeal"][lang], follow=40)
         rules = ", ".join(f"{h.title} ({h.rule_id})" for h in exemptions)
         why = "appeal_why_denied" if facts.snap_denied else "appeal_why_risk"
         pdf.para(S[why][lang].format(rules=rules))
-        pdf.ln(1)
         if facts.snap_denied and facts.snap_denial_date:
             by = fair_hearing_deadline(facts.snap_denial_date)
             pdf.bullet(
@@ -694,55 +920,144 @@ def render_packet(req: PacketRequest, today: date | None = None) -> bytes:
         else:
             pdf.bullet(S["appeal_hearing_generic"][lang], mark="1.")
         pdf.bullet(S["appeal_reapply"][lang].format(url=COMPASS_URL), mark="2.")
-        proof = "; ".join(dict.fromkeys(e for h in exemptions for e in h.evidence_needed))
+        proof = ", ".join(dict.fromkeys(e for h in exemptions for e in h.evidence_needed))
         if proof:
             pdf.bullet(S["appeal_proof"][lang].format(proof=proof), mark="3.")
-        pdf.ln(1)
-        pdf.set_text_color(30, 58, 138)
-        pdf.para(S["appeal_sources"][lang], size=9, h=4.5)
-        pdf.para(f"{snap_rules.PA_CODE_275_3}", size=8, h=4)
-        pdf.para(f"{snap_rules.CFR_273_15}  ·  {snap_rules.PA_STUDENTS}", size=8, h=4)
-        pdf.set_text_color(0, 0, 0)
+        pdf.para(S["appeal_sources"][lang], size=ps.SIZE_SMALL, color="muted", after=0.8)
+        pdf.para(
+            f"{snap_rules.PA_CODE_275_3}  |  {snap_rules.CFR_273_15}  |  {snap_rules.PA_STUDENTS}",
+            size=ps.SIZE_SMALL,
+            color="muted",
+        )
 
-    # ---- 5. next steps ----
-    pdf.h2(S["next"][lang])
-    pdf.bullet(S["next_compass"][lang].format(url=COMPASS_URL), mark="1.")
-    pdf.bullet(S["next_cao"][lang].format(url=CAO_URL), mark="2.")
-    pdf.bullet(S["next_scsc"][lang].format(phone=SCSC_PHONE, philly=SCSC_PHILLY), mark="3.")
-    pdf.bullet(S["next_helpline"][lang].format(phone=DHS_HELPLINE, tdd=DHS_HELPLINE_TDD), mark="4.")
-    pdf.bullet(S["next_legal"][lang].format(phone=PHLP_HELPLINE, url=PHLP_URL), mark="5.")
-    pdf.bullet(S["next_keep"][lang], mark="6.")
+    # ---- how to send ----
+    pdf.h2(S["next"][lang], follow=40)
+    for n, line in enumerate(how_to_send(lang), 1):
+        pdf.bullet(line, mark=f"{n}.", size=ps.SIZE_SMALL + 0.5)
+    medicaid = any(r.program == Program.medicaid for r in req.results) or not req.results
     pdf.ln(1)
+    for line in help_lines(lang, medicaid):
+        pdf.para(line, size=ps.SIZE_SMALL, after=1)
     pdf.para(
-        S["contacts_sources"][lang].format(a=DHS_CONTACT_URL, b=PHLP_URL), size=8, style="I", h=4
+        S["contacts_sources"][lang].format(a=DHS_CONTACT_URL, b=PHLP_URL),
+        size=ps.SIZE_SMALL,
+        style="I",
+        color="muted",
     )
 
-    # ---- disclaimer ----
-    pdf.ln(3)
-    pdf.set_fill_color(243, 244, 246)
-    pdf.set_font("Helvetica", "B", 10)
-    pdf.multi_cell(
-        0, 5, _t(S["disclaimer_h"][lang]), fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT
-    )
-    pdf.set_font("Helvetica", "", 9)
-    pdf.multi_cell(
-        0, 4.5, _t(S["disclaimer"][lang]), fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT
+    # ---- important ----
+    pdf.ln(1)
+    pdf.panel(
+        [
+            (S["disclaimer_h"][lang], ps.SIZE_SMALL, "B", "ink", 1),
+            (S["disclaimer"][lang], ps.SIZE_SMALL, "", "ink", 0),
+        ],
+        bar=ps.ACCENT,
     )
 
-    # ---- 6. clinician letter (own page) ----
-    kind = needs_clinician_letter(facts, req.results)
-    if kind:
+    # ---- why ----
+    first_hits = next((h for r in req.results if (h := applied_hits(r))), [])
+    why_need = (
+        pdf.table_need(rule_rows(first_hits, lang), RULE_WIDTHS, rule_header(lang))
+        + (10 if len(req.results) > 1 else 0)
+        if first_hits
+        else 24
+    )
+    pdf.h2(S["reasons"][lang], follow=why_need)
+    if S["reasons_note_es"][lang]:
+        pdf.para(S["reasons_note_es"][lang], size=ps.SIZE_SMALL, style="I", color="muted")
+    skipped = 0
+    shown = 0
+    for r in req.results:
+        hits = applied_hits(r)
+        skipped += len(r.hits) - len(hits)
+        if not hits:
+            continue
+        shown += 1
+        if len(req.results) > 1:
+            pdf.h3(PROGRAM_NAME[r.program][lang], follow=30)
+        rule_table(pdf, hits, lang)
+    if not shown:
+        pdf.para(S["no_rules"][lang])
+        _still_need(
+            pdf,
+            questions_for(facts, lang, [m for r in req.results for m in r.missing_facts]),
+            lang,
+        )
+    if skipped:
+        pdf.para(S["other_rules"][lang].format(n=skipped), size=ps.SIZE_SMALL, color="muted")
+
+    # ---- documents ----
+    cards = [
+        doc_card_args(d, safe_summary(d, req, lang), split_fields(d, True)[0], lang)
+        for d in req.documents
+    ]
+    if cards:
+        c0 = cards[0]
+        pdf.h2(S["uploaded"][lang], follow=pdf.card_need(c0[1], c0[2], c0[3], c0[4]))
+    for c in cards:
+        pdf.card(*c)
+
+
+def render_packet(req: PacketRequest, today: date | None = None) -> bytes:
+    """The combined packet: main pages, then the appeal request and the clinician letter on
+    their own pages when they apply (or when include_appeal / include_clinician force them)."""
+    today = today or date.today()
+    best: tuple[ps.StyledPDF, float] | None = None
+    for tight in (0, 1, 2):
+        pdf, tail = _build_packet(req, today, tight=tight)
+        if best is None or tail > best[1]:
+            best = (pdf, tail)
+        if tail >= 0.4:  # the last main page is not nearly empty
+            break
+    return bytes(best[0].output())  # type: ignore[union-attr]
+
+
+def _build_packet(req: PacketRequest, today: date, tight: bool) -> tuple[ps.StyledPDF, float]:
+    """(pdf, how full the last main page is, 0 to 1). A one page main part counts as full."""
+    from app.services import ring2
+
+    lang = req.lang
+    name = known_name(req.name, req.documents)
+    facts = req.facts
+
+    pdf = ps.StyledPDF(
+        lang,
+        S["title"][lang],
+        today,
+        subject=S["subtitle"][lang],
+        who=name,
+        tight=tight,
+    )
+    pdf.add_page()
+    draw_main(pdf, req, today, name)
+    body = pdf.page_break_trigger - pdf.t_margin
+    tail = 1.0 if pdf.page_no() == 1 else (pdf.get_y() - pdf.t_margin) / body
+
+    # ---- fair hearing request letter (own pages) ----
+    r2 = ring2.Ring2Request(
+        facts=facts, results=req.results, documents=req.documents, lang=lang, name=name or None
+    )
+    appeal = ring2.build_appeal(r2, today)
+    relevant = appeal_relevant(facts, req.results, req.documents) and appeal.suggested
+    if req.include_appeal if req.include_appeal is not None else relevant:
         pdf.add_page()
-        pdf.h2(S["letter"][lang])
-        pdf.para(S["letter_howto"][lang], size=10, style="I", h=5)
-        pdf.ln(4)
-        for line in _letter_text(kind, name, facts, lang, today):
-            if line:
-                pdf.para(line, h=6)
-            else:
-                pdf.ln(4)
+        pdf.h2(f"{S['attachment'][lang]}: {S['ap_attachment'][lang]}", follow=20)
+        ring2.draw_blocks(pdf, appeal.blocks, lang)
 
-    return bytes(pdf.output())
+    # ---- clinician letter (own page) ----
+    kind = needs_clinician_letter(facts, req.results)
+    want = req.include_clinician if req.include_clinician is not None else kind is not None
+    if want:
+        pdf.tight, pdf.letter_size = 2, 9.5  # this page must stay one page
+        pdf.set_margins(18, 18, 18)
+        pdf.set_auto_page_break(auto=True, margin=18.5)
+        pdf.add_page()
+        blocks = ring2.build_clinician(r2, today, name=name).blocks
+        title = f"{S['attachment'][lang]}: {S['letter'][lang]}"
+        ring2.draw_blocks(pdf, [("box", title)] + [b for b in blocks if b[0] != "box"], lang)
+
+    return pdf, tail
 
 
 def build_packet(req: PacketRequest) -> Response:

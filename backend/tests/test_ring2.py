@@ -2,7 +2,6 @@
 
 import io
 import re
-import zlib
 from datetime import date
 
 import pytest
@@ -13,26 +12,9 @@ from app.main import app
 from app.rules.engine import evaluate
 from app.schemas import Facts, Lang, Program
 from app.services import ring2
+from tests.pdf_util import page_count, pdf_text
 
 client = TestClient(app)
-
-
-def pdf_text(data: bytes) -> str:
-    """All text drawn in a PDF made by fpdf2 (core fonts), whitespace collapsed."""
-    assert data.startswith(b"%PDF")
-    parts: list[str] = []
-    for m in re.finditer(rb"stream\r?\n(.*?)endstream", data, re.DOTALL):
-        try:
-            raw = zlib.decompress(m.group(1)).decode("latin-1")
-        except zlib.error:
-            continue
-        for s in re.findall(r"\(((?:\\.|[^\\)])*)\)\s*Tj", raw):
-            parts.append(re.sub(r"\\(.)", r"\1", s))
-    return re.sub(r"\s+", " ", " ".join(parts))
-
-
-def page_count(data: bytes) -> int:
-    return len(re.findall(rb"/Type\s*/Page\b", data))
 
 
 def body(persona, **extra):
@@ -59,8 +41,8 @@ def test_appeal_jordan_has_computed_deadline_rule_and_blanks():
     assert "SNAP-STU-WORKSTUDY" in text
     assert "https://www.ecfr.gov" in text  # citation of the rule
     assert "College students are not eligible for SNAP" in text
-    assert "Signature: ____" in text and "Case number: ____" in text
-    assert "Jordan" not in text  # name is left for the person to write
+    assert "Signature" in text and "Case number" in text and "Mailing address" in text
+    assert "Jordan Ellis" in text  # name is read from the person's own documents
 
 
 def test_appeal_spanish():
@@ -69,7 +51,7 @@ def test_appeal_spanish():
     assert "1 de marzo de 2027" in text
     assert "audiencia imparcial" in text
     assert "no es un formulario oficial del DHS" in text
-    assert "Firma: ____" in text
+    assert "Firma" in text and "Dirección postal" in text
 
 
 def test_appeal_unknown_notice_date_has_no_invented_deadline():
@@ -122,7 +104,11 @@ def test_clinician_letter_one_page(lang, header):
     assert page_count(res.content) == 1
     text = pdf_text(res.content)
     assert header in text
-    assert "[ ]" in text
+    # The boxes are drawn squares now, so count them in the preview blocks.
+    blocks = client.post("/api/clinician-letter/preview", json=body(JAMES, lang=lang)).json()[
+        "blocks"
+    ]
+    assert sum(1 for k, _ in blocks if k == "check") >= 10
     assert text.count("____") >= 6  # signature, date and blanks
 
 
@@ -174,7 +160,7 @@ def test_bundle_redaction_removes_unneeded_fields_and_lists_them():
     assert "Maria Delgado" not in text  # employee name is not a field the rules need
     assert "date of birth" in text and "account number" in text and "home address" in text
     assert "What was left out" in text
-    assert "monthly hours estimate" in text  # fields the rules need are kept
+    assert "monthly hours estimate" in text.lower()  # fields the rules need are kept
     assert res.headers["content-disposition"].endswith('.pdf"')
 
 

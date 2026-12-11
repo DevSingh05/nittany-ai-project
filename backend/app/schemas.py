@@ -220,6 +220,9 @@ class PacketRequest(BaseModel):
     documents: list[ExtractedDocument] = Field(default_factory=list)
     lang: Lang = Lang.en
     name: str | None = None
+    # Extra pages after the main packet. None = include only when relevant to this person.
+    include_appeal: bool | None = None
+    include_clinician: bool | None = None
 
 
 # ---------- Demo personas ----------
