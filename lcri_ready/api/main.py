@@ -20,7 +20,8 @@ Endpoints
     GET  /api/lcri/pa/violations?days=365   PA lead and copper violations by county (EPA Envirofacts)
     GET  /api/lcri/pa/counties              PA county outlines as GeoJSON (US Census TIGERweb)
     GET  /api/lcri/pa/headline?days=365     headline figures: computed live or published, each with its source
-    GET  /api/lcri/data-practices           verified facts about storage, logging, caching, hosts, cookies
+    GET  /api/lcri/evaluation               risk model against recorded Norfolk materials (computed once, cached)
+    GET  /api/lcri/data-practices          verified facts about storage, logging, caching, hosts, cookies
 Static UI is served from lcri_ready/web/ at /.
 
 CSV metadata for uploads can be given as query parameters: pws_id, name, county, population_served.
@@ -304,6 +305,13 @@ async def whatif(request: Request) -> dict:
 def rules() -> dict:
     """The loaded rule table, so a UI never hardcodes rule text. Verified rules were read from a primary source."""
     return engine_rules.rule_table()
+
+
+@app.get("/api/lcri/evaluation")
+def evaluation(refresh: bool = False) -> dict:
+    """Evaluation on real recorded Norfolk materials (model/realeval.py). The first call can take a minute or two."""
+    from ..model import realeval
+    return _upstream(lambda: realeval.cached(refresh))
 
 
 def _upstream(call):
