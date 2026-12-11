@@ -11,6 +11,8 @@ uv run python -m evals.run_extraction   # needs ANTHROPIC_API_KEY or GEMINI_API_
 
 **How the rules scenarios were labeled.** Each expected result was written from the policy text (H.R. 1; 42 CFR 435.551-558; 7 U.S.C. 2015; 7 CFR 273.5, 273.7, 273.24; PA DHS guidance), starting from a fully described person who meets nothing and changing one or two facts. **Limitation:** our team wrote both the rules and the labels from the same reading of the policy, so this checks that the code does what we believe the policy says, not that our reading is right. That second check is the 50-case set to be reviewed by a legal aid partner for the MVP.
 
+**Blind held-out check (Dec 11):** an independent reader who could not see our rules wrote 30 cases from the primary sources. The engine agreed on **28 of 30** on the first run. Details and both disagreements are in [blind-eval.md](blind-eval.md).
+
 ## Rules engine: 68/68 scenarios correct
 
 Rules version `2026-12-11`. 37 of 37 rules fired at least once.
