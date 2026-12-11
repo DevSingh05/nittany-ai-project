@@ -113,6 +113,16 @@ The engine passes **68/68 regression tests against our reading of the rules**. T
 
 A **blind check** agreed on **28 of 30** cases. A separate reader wrote them from the policy sources without seeing our rules, and we publish the two disagreements. Fairness and stability checks found 0 verdict changes across 1,512 perturbations.
 
+### Check our numbers
+
+Every claim above can be checked in one click:
+
+- [Evaluation results](docs/evaluation/eval-results.md): live extraction (23 of 24 fields), the 68 regression tests, fairness and stability checks
+- [Blind held-out check](docs/evaluation/blind-eval.md): 28 of 30, with both disagreements explained
+- [Model card](docs/product/model-card.md): what the AI does, its limits, and what is not measured yet
+- [Facts sheet](docs/product/facts.md): the source for every number we quote
+- [Prototype documentation](docs/submission/prototype-documentation.md): the full submission write-up
+
 ## Demo personas
 
 These are fictional people with synthetic documents (sample files are in `frontend/public/demo-docs/`).

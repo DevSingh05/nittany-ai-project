@@ -407,12 +407,12 @@ export function CoverageApp({
           <button
             type="button"
             onClick={startOver}
-            className="flex min-h-11 items-center gap-2.5 rounded-lg text-ink"
+            className="flex min-h-12 items-center gap-3 rounded-lg text-ink"
             aria-label={`${t(lang, "appName")}: ${t(lang, "startOver")}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-128.png" alt="" aria-hidden width={32} height={32} className="size-8 rounded-lg" />
-            <span className="font-display text-xl tracking-tight">{t(lang, "appName")}</span>
+            <img src="/brand/logo-128.png" alt="" aria-hidden width={48} height={48} className="size-11 rounded-xl sm:size-12" />
+            <span className="font-display text-2xl tracking-tight">{t(lang, "appName")}</span>
           </button>
 
           {usedMocks && (
