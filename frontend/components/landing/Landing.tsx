@@ -2,25 +2,27 @@
 
 import {
   ArrowRight,
+  Baby,
   BookOpen,
   Briefcase,
   Camera,
-  CircleCheck,
   ClipboardCheck,
+  ExternalLink,
   FileText,
   GraduationCap,
   HeartHandshake,
-  Languages,
-  Lock,
+  HelpCircle,
+  Leaf,
   MessageCircle,
-  Scale,
   ShieldCheck,
-  Sparkles,
+  Stethoscope,
   type LucideIcon,
 } from "lucide-react";
-import { statusLabels, t, type MessageKey } from "@/lib/i18n";
+import { ENFORCEMENT_DATE, FIGURES } from "@/lib/figures";
+import { formatDate, statusLabels, t, type MessageKey } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
-import { InsightsPanel } from "@/components/landing/InsightsPanel";
+import { InsightsCard } from "@/components/landing/InsightsPanel";
+import { CalendarDoodle, LetterDoodle } from "@/components/shared/Doodles";
 import { Button, Spinner, daysBetween, useToday } from "@/components/shared/ui";
 
 export const DEMO_PERSONAS: {
@@ -28,16 +30,17 @@ export const DEMO_PERSONAS: {
   name: string;
   blurb: MessageKey;
   icon: LucideIcon;
-  tint: string;
   docs: number;
 }[] = [
-  { id: "jordan", name: "Jordan", blurb: "personaJordan", icon: BookOpen, tint: "bg-emerald-100 text-emerald-900", docs: 2 },
-  { id: "maria", name: "Maria", blurb: "personaMaria", icon: Briefcase, tint: "bg-clay-soft text-clay", docs: 2 },
-  { id: "james", name: "James", blurb: "personaJames", icon: HeartHandshake, tint: "bg-sky-100 text-sky-900", docs: 2 },
-  { id: "priya", name: "Priya", blurb: "personaPriya", icon: GraduationCap, tint: "bg-violet-100 text-violet-900", docs: 3 },
+  { id: "jordan", name: "Jordan", blurb: "personaJordan", icon: BookOpen, docs: 2 },
+  { id: "maria", name: "Maria", blurb: "personaMaria", icon: Briefcase, docs: 2 },
+  { id: "james", name: "James", blurb: "personaJames", icon: HeartHandshake, docs: 2 },
+  { id: "priya", name: "Priya", blurb: "personaPriya", icon: GraduationCap, docs: 3 },
+  { id: "keisha", name: "Keisha", blurb: "personaKeisha", icon: Baby, docs: 0 },
+  { id: "marcus", name: "Marcus", blurb: "personaMarcus", icon: Stethoscope, docs: 0 },
+  { id: "luis", name: "Luis", blurb: "personaLuis", icon: Leaf, docs: 0 },
+  { id: "sam", name: "Sam", blurb: "personaSam", icon: HelpCircle, docs: 0 },
 ];
-
-const ENFORCEMENT = "2027-07-01";
 
 export function Landing({
   lang,
@@ -53,7 +56,7 @@ export function Landing({
   personaError: string | null;
 }) {
   const today = useToday();
-  const daysLeft = today ? daysBetween(today, ENFORCEMENT) : null;
+  const daysLeft = today ? daysBetween(today, ENFORCEMENT_DATE) : null;
 
   const how: { icon: LucideIcon; title: MessageKey; body: MessageKey }[] = [
     { icon: Camera, title: "how1Title", body: "how1Body" },
@@ -61,28 +64,18 @@ export function Landing({
     { icon: ClipboardCheck, title: "how3Title", body: "how3Body" },
   ];
 
-  const trust: { icon: LucideIcon; key: MessageKey }[] = [
-    { icon: Sparkles, key: "trustFree" },
-    { icon: Languages, key: "trustLangs" },
-    { icon: Lock, key: "trustNoSave" },
-  ];
-
   return (
-    <div className="flex flex-col gap-14 sm:gap-24">
-      {/* Hero */}
+    <div className="flex flex-col gap-16 sm:gap-20">
       <section
         aria-labelledby="step-heading"
-        className="grid items-center gap-10 pt-2 sm:pt-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14"
+        className="grid items-center gap-10 pt-2 sm:pt-6 lg:grid-cols-[1.1fr_1fr] lg:gap-14"
       >
         <div className="flex animate-rise flex-col gap-6">
-          <p className="inline-flex items-center gap-2 self-start rounded-full bg-clay-soft px-3 py-1 text-sm font-semibold text-clay">
-            <HeartHandshake aria-hidden className="size-4" />
-            {t(lang, "heroEyebrow")}
-          </p>
+          <p className="text-sm font-medium tracking-wide text-muted uppercase">{t(lang, "heroEyebrow")}</p>
           <h1
             id="step-heading"
             tabIndex={-1}
-            className="font-display text-[2.6rem] leading-[1.04] font-semibold tracking-tight text-ink sm:text-6xl lg:text-[4.25rem]"
+            className="font-display text-5xl leading-[1.05] font-normal tracking-tight text-ink sm:text-6xl"
           >
             {t(lang, "heroTitle")}
           </h1>
@@ -94,72 +87,74 @@ export function Landing({
             </Button>
             <a
               href="#demo"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl px-3 font-semibold text-brand underline-offset-4 hover:underline"
+              className="inline-flex min-h-12 items-center justify-center rounded-lg px-3 font-medium text-brand underline-offset-4 hover:underline"
             >
               {t(lang, "tryDemoCta")}
             </a>
           </div>
-          <ul className="flex flex-wrap gap-2 text-sm font-medium text-ink">
-            {trust.map((x) => (
-              <li key={x.key} className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5">
-                <x.icon aria-hidden className="size-4 text-brand" />
-                {t(lang, x.key)}
-              </li>
-            ))}
-          </ul>
           <p className="flex items-start gap-2 text-sm text-muted">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
             {t(lang, "privacyNote")}
           </p>
         </div>
-
         <HeroPreview lang={lang} />
       </section>
 
-      {/* What's changing */}
       <section
         aria-labelledby="changing-heading"
-        className="grid gap-6 rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:grid-cols-[1fr_auto] sm:items-center sm:p-8"
+        className="grid gap-6 border-y border-line py-8 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-8"
       >
-        <div className="flex flex-col gap-3">
-          <h2 id="changing-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+        <CalendarDoodle className="hidden size-20 text-brand sm:block" />
+        <div className="flex flex-col gap-2">
+          <h2 id="changing-heading" className="font-display text-2xl text-ink sm:text-3xl">
             {t(lang, "whatsChangingTitle")}
           </h2>
           <p className="max-w-2xl leading-relaxed text-ink">{t(lang, "whatsChanging1")}</p>
           <p className="max-w-2xl leading-relaxed text-ink">{t(lang, "whatsChanging2")}</p>
         </div>
-        <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-brand-soft px-8 py-6 text-center sm:min-w-48">
-          <span className="font-display text-5xl font-semibold text-brand-dark tabular-nums" aria-hidden={daysLeft == null}>
-            {daysLeft ?? "—"}
+        <div className="flex flex-col items-start gap-0.5 sm:items-center sm:text-center">
+          <span className="font-display text-5xl text-brand-dark tabular-nums" aria-hidden={daysLeft == null}>
+            {daysLeft ?? ""}
           </span>
-          <span className="max-w-36 text-sm font-medium text-ink">{t(lang, "enforcementIn")}</span>
+          <span className="max-w-36 text-sm text-muted">{t(lang, "enforcementIn")}</span>
+          <span className="sr-only">{formatDate(ENFORCEMENT_DATE, lang)}</span>
         </div>
       </section>
 
-      {/* Why this matters in Pennsylvania (student SNAP gap model) */}
-      <InsightsPanel lang={lang} />
+      <section aria-labelledby="figures-heading" className="flex flex-col gap-5">
+        <h2 id="figures-heading" className="font-display text-2xl text-ink sm:text-3xl">
+          {t(lang, "figuresTitle")}
+        </h2>
+        <ul className="grid gap-6 sm:grid-cols-3">
+          {FIGURES.map((f) => (
+            <li key={f.id} className="flex flex-col gap-2 border-t border-line-strong pt-4">
+              <p className="font-display text-3xl text-ink">{f.value[lang]}</p>
+              <p className="leading-snug text-ink">{f.label[lang]}</p>
+              <a
+                href={f.source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-8 items-center gap-1 self-start text-sm font-medium text-brand underline underline-offset-4"
+              >
+                {t(lang, "figureSource", { s: f.source.title })}
+                <ExternalLink aria-hidden className="size-3.5" />
+                <span className="sr-only">{t(lang, "opensNewTab")}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <InsightsCard lang={lang} />
+      </section>
 
-      {/* How it works */}
-      <section aria-labelledby="how-heading" className="flex flex-col gap-5">
-        <h2 id="how-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+      <section id="how" aria-labelledby="how-heading" className="flex scroll-mt-24 flex-col gap-5">
+        <h2 id="how-heading" className="font-display text-2xl text-ink sm:text-3xl">
           {t(lang, "howTitle")}
         </h2>
-        <ol className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <ol className="grid gap-6 sm:grid-cols-3">
           {how.map((h, i) => (
-            <li
-              key={h.title}
-              className="relative flex gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:flex-col sm:gap-4 sm:p-6"
-            >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white">
-                <h.icon aria-hidden className="size-5" />
-              </span>
-              <span
-                aria-hidden
-                className="absolute top-5 right-5 font-display text-3xl font-semibold text-line-strong sm:top-6 sm:right-6"
-              >
-                {i + 1}
-              </span>
-              <div className="flex flex-col gap-1 pr-6">
+            <li key={h.title} className="flex gap-4 border-t border-line-strong pt-4 sm:flex-col">
+              <h.icon aria-hidden className="size-6 shrink-0 text-brand" strokeWidth={1.5} />
+              <div className="flex flex-col gap-1">
                 <p className="text-lg font-semibold text-ink">
                   <span className="sr-only">{i + 1}. </span>
                   {t(lang, h.title)}
@@ -171,51 +166,48 @@ export function Landing({
         </ol>
       </section>
 
-      {/* Demo personas */}
       <section id="demo" aria-labelledby="demo-heading" className="flex scroll-mt-24 flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h2 id="demo-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+          <h2 id="demo-heading" className="font-display text-2xl text-ink sm:text-3xl">
             {t(lang, "demoTitle")}
           </h2>
           <p className="text-muted">{t(lang, "demoIntro")}</p>
         </div>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {DEMO_PERSONAS.map((p) => {
             const busy = loadingPersona === p.id;
             return (
               <li
                 key={p.id}
-                className="group flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] transition-[box-shadow,border-color] hover:border-line-strong hover:shadow-[var(--shadow-lift)]"
+                className="group flex flex-col gap-3 rounded-xl border border-line p-5 transition-colors hover:border-line-strong"
               >
+                <p className="text-xs font-medium tracking-wide text-muted uppercase">{t(lang, "exampleLabel")}</p>
                 <div className="flex items-center gap-3">
-                  <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${p.tint}`}>
-                    <p.icon aria-hidden className="size-6" />
-                  </span>
-                  <h3 className="font-display text-2xl font-semibold text-ink">{p.name}</h3>
+                  <p.icon aria-hidden className="size-6 text-brand" strokeWidth={1.5} />
+                  <h3 className="font-display text-2xl text-ink">{p.name}</h3>
                 </div>
                 <p className="flex-1 leading-relaxed text-ink">{t(lang, p.blurb)}</p>
-                <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                <p className="flex items-center gap-1.5 text-xs text-muted">
                   <FileText aria-hidden className="size-3.5 shrink-0" />
-                  {p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
+                  {p.docs === 0 ? t(lang, "personaNoDocs") : p.docs === 1 ? t(lang, "personaDoc") : t(lang, "personaDocs", { n: p.docs })}
                 </p>
                 <Button
-                  variant="secondary"
                   size="sm"
-                  className="px-3"
+                  className="group px-3"
                   onClick={() => onPersona(p.id)}
                   disabled={loadingPersona !== null}
                   aria-busy={busy}
                 >
                   {busy ? <Spinner /> : null}
                   {busy ? t(lang, "loadingPersona") : t(lang, "demoStart", { name: p.name })}
-                  {!busy && <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />}
+                  {!busy && <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />}
                 </Button>
               </li>
             );
           })}
         </ul>
         {personaError && (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-danger-soft p-4 text-danger">
+          <p role="alert" className="rounded-lg border border-danger p-4 text-danger">
             {personaError}
           </p>
         )}
@@ -224,32 +216,29 @@ export function Landing({
   );
 }
 
-/** A small, static picture of what a result looks like. Decorative in tone, but readable by screen readers. */
+/** A small, static picture of what a result looks like. It shows a fictional example and says so. */
 function HeroPreview({ lang }: { lang: Lang }) {
   return (
-    <figure className="relative mx-auto w-full max-w-md animate-rise [animation-delay:120ms] lg:mr-2 lg:ml-auto">
-      <div aria-hidden className="absolute -inset-3 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-soft via-sand to-clay-soft sm:-inset-5" />
-      <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-lift)] sm:p-7">
-        <figcaption className="text-xs font-semibold tracking-wide text-muted uppercase">{t(lang, "previewLabel")}</figcaption>
+    <figure className="relative mx-auto w-full max-w-md animate-rise [animation-delay:120ms] lg:ml-auto">
+      <div className="flex flex-col gap-5 rounded-2xl border border-line-strong p-6 sm:p-8">
+        <div className="flex items-start justify-between gap-3">
+          <figcaption className="text-xs font-medium tracking-wide text-muted uppercase">
+            {t(lang, "previewLabel")}
+          </figcaption>
+          <LetterDoodle className="size-16 text-brand" />
+        </div>
         <div className="flex items-center justify-between gap-3">
-          <p className="font-display text-2xl font-semibold text-ink">{t(lang, "previewName")}</p>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-700 px-3 py-1 text-sm font-bold text-white">
+          <p className="font-display text-2xl text-ink">{t(lang, "previewName")}</p>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-800 px-3 py-1 text-sm font-semibold text-white">
             <ShieldCheck aria-hidden className="size-4" />
             {statusLabels[lang].exempt.label}
           </span>
         </div>
-        <div className="flex flex-col gap-2 rounded-2xl bg-indigo-50 p-4 text-indigo-950">
-          <p className="text-sm font-semibold">Medicaid · SNAP</p>
-          <p className="leading-snug">{t(lang, "previewReason")}</p>
-        </div>
-        <p className="flex items-start gap-2 text-sm text-ink">
-          <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-ok" />
-          {t(lang, "previewProof")}
+        <p className="border-l-2 border-brand pl-3 leading-snug text-ink">
+          <span className="block text-sm font-semibold">Medicaid, SNAP</span>
+          {t(lang, "previewReason")}
         </p>
-        <p className="flex items-center gap-2 border-t border-line pt-3 text-xs font-semibold text-muted">
-          <Scale aria-hidden className="size-4 text-brand" />
-          {t(lang, "previewDecided")}
-        </p>
+        <p className="text-sm text-muted">{t(lang, "previewProof")}</p>
       </div>
     </figure>
   );
