@@ -16,10 +16,10 @@ from fastapi.responses import Response
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-from . import guard
-from .rules import snap as snap_rules
-from .rules.engine import decision_note, fair_hearing_deadline
-from .schemas import (
+from app.ai import guard
+from app.rules import snap as snap_rules
+from app.rules.engine import decision_note, fair_hearing_deadline
+from app.schemas import (
     DocType,
     ExtractedDocument,
     Facts,

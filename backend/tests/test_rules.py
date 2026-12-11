@@ -46,7 +46,7 @@ def hit(res, rule_id):
     return next(h for h in res.hits if h.rule_id == rule_id)
 
 
-# ---------- demo personas (docs/coveragekeeper.md) ----------
+# ---------- demo personas (docs/product/build-plan.md) ----------
 
 
 def test_maria_gig_worker_compliant_via_income():

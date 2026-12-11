@@ -6,11 +6,11 @@ import * as api from "@/lib/api";
 import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
 import { MODEL_CARD_URL, humanizeKey, t, type MessageKey } from "@/lib/i18n";
 import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
-import { useTamper } from "./ui";
-import { InterviewStep } from "./InterviewStep";
-import { Landing } from "./Landing";
-import { ResultsStep } from "./ResultsStep";
-import { UploadStep, type DocItem } from "./UploadStep";
+import { useTamper } from "@/components/shared/ui";
+import { InterviewStep } from "@/components/steps/InterviewStep";
+import { Landing } from "@/components/landing/Landing";
+import { ResultsStep } from "@/components/steps/ResultsStep";
+import { UploadStep, type DocItem } from "@/components/steps/UploadStep";
 
 type Step = "landing" | "upload" | "interview" | "results";
 const FLOW: { step: Exclude<Step, "landing">; label: MessageKey }[] = [

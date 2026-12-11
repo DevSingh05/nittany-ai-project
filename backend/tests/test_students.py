@@ -4,12 +4,12 @@ from datetime import date
 
 import pytest
 
+from app.ai.extract import parse_model_output
+from app.ai.interview import QUESTIONS, open_questions
 from app.demo.personas import JORDAN, PERSONAS, canned_extract
-from app.extract import parse_model_output
-from app.interview import QUESTIONS, open_questions
-from app.packet import S, appeal_advice, render_packet
 from app.rules.engine import deadline, evaluate, fair_hearing_deadline
 from app.schemas import DocType, Facts, Lang, PacketRequest, Program, Status
+from app.services.packet import S, appeal_advice, render_packet
 
 MA, SNAP = Program.medicaid, Program.snap
 

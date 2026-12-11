@@ -8,8 +8,7 @@ Students: 7 U.S.C. 2015(e) and 7 CFR 273.5. A person 18-49 enrolled at least hal
 higher education can't get SNAP unless they meet a student exemption.
 """
 
-from ..schemas import Facts, Program
-from .base import (
+from app.rules.base import (
     FEDERAL_MIN_WAGE,
     WORK_HOURS_PER_MONTH,
     Context,
@@ -23,6 +22,7 @@ from .base import (
     hours_total,
     school_half_time_or_more,
 )
+from app.schemas import Facts, Program
 
 P = Program.snap
 

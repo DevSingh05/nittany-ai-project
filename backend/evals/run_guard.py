@@ -1,6 +1,6 @@
 """Guard audit: run the 3 personas' demo interviews N times, with and without the tamper switch.
 
-uv run python -m evals.run_guard            # N=20, writes docs/submission/guard-audit.md
+uv run python -m evals.run_guard            # N=20, writes docs/evaluation/guard-audit.md
 uv run python -m evals.run_guard --n 50
 
 Runs in DEMO_MODE (no API key, no network). Demo replies come from the scripted interviewer, so
@@ -19,13 +19,13 @@ from pathlib import Path
 os.environ["DEMO_MODE"] = "true"
 os.environ.pop("GUARD_TAMPER", None)
 
+from app.ai.interview import QUESTION_ORDER, _field_for_question, run_interview
 from app.config import get_settings
 from app.demo.personas import PERSONAS
-from app.interview import QUESTION_ORDER, _field_for_question, run_interview
 from app.rules.engine import evaluate
 from app.schemas import ChatMessage, Facts, InterviewRequest, Persona
 
-OUT = Path(__file__).resolve().parents[2] / "docs" / "submission" / "guard-audit.md"
+OUT = Path(__file__).resolve().parents[2] / "docs" / "evaluation" / "guard-audit.md"
 MAX_TURNS = 20
 
 
@@ -180,7 +180,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=20)
     args = ap.parse_args()
-    logging.getLogger("app.guard").setLevel(logging.ERROR)  # rejections are counted below
+    logging.getLogger("app.ai.guard").setLevel(logging.ERROR)  # rejections are counted below
     res = run(args.n)
     text = report(args.n, res)
     OUT.write_text(text, encoding="utf-8")

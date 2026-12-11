@@ -9,7 +9,7 @@ from app.demo.personas import JORDAN, PERSONAS
 from app.main import app
 from app.rules.engine import evaluate
 from app.schemas import Lang, PacketRequest, Program, RuleHit, Status
-from app.script import SAY, T, _line, build_script
+from app.services.script import SAY, T, _line, build_script
 
 client = TestClient(app)
 BY_ID = {p.id: p for p in PERSONAS}

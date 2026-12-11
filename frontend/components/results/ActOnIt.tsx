@@ -10,7 +10,7 @@ import { getScript } from "@/lib/api";
 import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
 import { buildIcs, downloadIcs } from "@/lib/ics";
 import type { EvaluateResponse, Facts, Lang, ProgramResult, ProgramScript, ScriptResponse } from "@/lib/types";
-import { Button, Tag } from "./ui";
+import { Button, Tag } from "@/components/shared/ui";
 
 const noopSubscribe = () => () => {};
 const SPEECH_LANG: Record<Lang, string> = { en: "en-US", es: "es-US" };

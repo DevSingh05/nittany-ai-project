@@ -1,4 +1,4 @@
-"""AI layer tests: extract, interview, packet, personas. app.llm is mocked; no network."""
+"""AI layer tests: extract, interview, packet, personas. app.ai.llm is mocked; no network."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -7,10 +7,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app import llm
+from app.ai import llm
+from app.ai.interview import open_questions, parse_answer
 from app.config import get_settings
 from app.demo.personas import PERSONAS
-from app.interview import open_questions, parse_answer
 from app.main import app
 from app.schemas import Facts, Program, ProgramResult, RuleHit, Status
 
@@ -328,8 +328,8 @@ def test_packet_minimal_request(live):
 
 
 def test_packet_text_and_letter():
-    from app.packet import build_checklist, needs_clinician_letter
     from app.schemas import ExtractedDocument
+    from app.services.packet import build_checklist, needs_clinician_letter
 
     results = [ProgramResult.model_validate(r) for r in _results()]
     docs = [ExtractedDocument.model_validate(d.model_dump()) for d in PERSONAS[1].documents]
