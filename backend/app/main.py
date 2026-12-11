@@ -1,10 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import insights, llm
 from .config import get_settings
-from .routers import core
+from .routers import core, coverage
 
-app = FastAPI(title="Nittany AI Project API", version="0.1.0")
+app = FastAPI(title="CoverageKeeper API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -14,8 +15,12 @@ app.add_middleware(
 )
 
 app.include_router(core.router)
+app.include_router(coverage.router)
+app.include_router(insights.router)
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict[str, str | bool]:
+    s = get_settings()
+    key_set = bool(s.anthropic_api_key if llm.provider() == "anthropic" else s.gemini_api_key)
+    return {"status": "ok", "provider": llm.provider(), "key_set": key_set, "demo_mode": s.demo_mode}
