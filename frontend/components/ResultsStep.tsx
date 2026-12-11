@@ -23,6 +23,7 @@ import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } f
 import type { EvaluateResponse, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
 import { FactsPanel } from "./FactsPanel";
 import { InsightsCard } from "./InsightsPanel";
+import { RemindersCard } from "./RemindersCard";
 import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "./ui";
 
 export function ResultsStep({
@@ -189,6 +190,8 @@ export function ResultsStep({
             </section>
             <FactsPanel facts={facts} lang={lang} />
           </div>
+
+          <RemindersCard lang={lang} facts={facts} />
 
           {result.results.some((r) => r.program === "snap") && <InsightsCard lang={lang} />}
 
