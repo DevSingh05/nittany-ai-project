@@ -132,11 +132,11 @@ export function ResultsStep({
           <div className="grid gap-4 lg:grid-cols-[1fr_19rem] lg:items-start">
             <section
               aria-labelledby="packet-heading"
-              className="flex flex-col gap-4 rounded-3xl border-2 border-brand bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+              className="flex flex-col gap-4 rounded-3xl border-2 border-brand bg-gradient-to-b from-brand-tint to-surface to-40% p-5 shadow-[var(--shadow-lift)] sm:p-6"
             >
               <h2 id="packet-heading" className="flex items-center gap-3 font-display text-2xl font-semibold text-ink">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft">
-                  <FileCheck aria-hidden className="size-6 text-brand" />
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand">
+                  <FileCheck aria-hidden className="size-6 text-white" />
                 </span>
                 {t(lang, "packetTitle")}
               </h2>
@@ -226,14 +226,14 @@ function Deadline({ iso, lang }: { iso: string; lang: Lang }) {
     else countdown = t(lang, "daysLeft", { n: days });
   }
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-white/70 px-3 py-2">
+    <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-white/85 px-3.5 py-2.5">
       <CalendarClock aria-hidden className="size-5 shrink-0 text-ink" />
-      <p className="text-sm text-ink">
+      <p className="text-base leading-snug text-ink">
         <span className="font-semibold">{t(lang, "deadline")}:</span> {formatDate(iso, lang)}
         {countdown && (
           <>
             {" · "}
-            <span className="font-bold">{countdown}</span>
+            <span className="inline-block rounded-full bg-ink px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-white">{countdown}</span>
           </>
         )}
       </p>
@@ -268,15 +268,15 @@ function ProgramCard({
     >
       <div className={`flex flex-col gap-3 p-5 sm:p-6 ${style.band}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 id={`prog-${result.program}`} className="font-display text-2xl font-semibold">
+          <h2 id={`prog-${result.program}`} className="font-display text-2xl font-semibold sm:text-3xl">
             {programLabels[lang][result.program] ?? result.program}
           </h2>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${style.chip}`}>
-            <Icon aria-hidden className="size-4" />
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base font-bold shadow-sm ${style.chip}`}>
+            <Icon aria-hidden className="size-5" />
             {label.label}
           </span>
         </div>
-        <p className="flex items-start gap-2 text-base font-medium">
+        <p className="flex items-start gap-2 text-lg leading-snug font-medium">
           <Icon aria-hidden className={`mt-0.5 size-6 shrink-0 ${style.iconColor}`} />
           {label.help}
         </p>

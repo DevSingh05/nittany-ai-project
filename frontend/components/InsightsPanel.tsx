@@ -115,7 +115,7 @@ export function InsightsPanel({ lang }: { lang: Lang }) {
     >
       <div className="flex flex-col gap-2">
         <p className="text-sm font-semibold tracking-wide text-clay uppercase">{t(lang, "insightsEyebrow")}</p>
-        <h2 id="insights-heading" className="font-display text-2xl font-semibold text-ink">
+        <h2 id="insights-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
           {t(lang, "insightsTitle")}
         </h2>
       </div>
@@ -132,25 +132,7 @@ export function InsightsPanel({ lang }: { lang: Lang }) {
             <ShareStat est={data.estimate} lang={lang} />
           </div>
 
-          <figure className="flex flex-col gap-4">
-            <div className="overflow-hidden rounded-2xl border border-line bg-white">
-              <Image
-                src={MAP.src}
-                width={MAP.width}
-                height={MAP.height}
-                alt={t(lang, "insightsMapAlt")}
-                sizes="(min-width: 1024px) 960px, 100vw"
-                className="h-auto w-full"
-              />
-            </div>
-            <figcaption className="flex flex-col gap-3">
-              <span className="flex items-center gap-2 text-sm font-medium text-muted">
-                <MapPinned aria-hidden className="size-4 shrink-0 text-brand" />
-                {t(lang, "insightsMapCaption")}
-              </span>
-              <RegionList regions={data.regions} lang={lang} />
-            </figcaption>
-          </figure>
+          <RegionChart regions={data.regions} overall={data.estimate} lang={lang} />
 
           <HowWeKnow data={data} lang={lang} />
         </>
@@ -159,32 +141,136 @@ export function InsightsPanel({ lang }: { lang: Lang }) {
   );
 }
 
-function RegionList({ regions, lang }: { regions: Record<string, GapEstimate>; lang: Lang }) {
+const AXIS_TICKS = [0, 25, 50, 75, 100];
+
+/**
+ * Region bars with 90% margins of error. One series, so one brand color and no legend.
+ * Every number is real text in the row; the bar, whisker and gridlines are decoration for sighted readers.
+ * Region level only: nothing here describes a person.
+ */
+function RegionChart({
+  regions,
+  overall,
+  lang,
+}: {
+  regions: Record<string, GapEstimate>;
+  overall: GapEstimate;
+  lang: Lang;
+}) {
   const rows = Object.entries(regions)
     .filter(([, r]) => r.pct_not_snap != null && r.not_snap != null)
-    .sort(([, a], [, b]) => (b.not_snap ?? 0) - (a.not_snap ?? 0));
+    .sort(([, a], [, b]) => (b.pct_not_snap ?? 0) - (a.pct_not_snap ?? 0));
+  const state = overall.pct_not_snap != null ? pct(overall.pct_not_snap) : null;
+  const clamp = (n: number) => Math.min(100, Math.max(0, n));
+
   return (
-    <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      {rows.map(([name, r]) => (
-        <li key={name} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface-2 p-3">
-          <span className="text-sm font-semibold text-ink">{regionLabels[lang][name] ?? name}</span>
-          <span className="flex items-baseline justify-between gap-2">
-            <span className="font-display text-xl font-semibold text-brand-dark tabular-nums">
-              {t(lang, "insightsRegionShare", { pct: pct(r.pct_not_snap!), moe: pct(r.pct_not_snap_moe90 ?? 0) })}
+    <figure className="flex flex-col gap-4 rounded-2xl border border-line bg-surface-2 p-4 sm:p-6">
+      <figcaption className="flex flex-col gap-1">
+        <span className="flex items-start gap-2 font-semibold text-ink">
+          <MapPinned aria-hidden className="mt-0.5 size-5 shrink-0 text-brand" />
+          {t(lang, "insightsChartTitle")}
+        </span>
+        <span className="text-sm leading-relaxed text-muted">
+          {t(lang, "insightsChartNote")}
+          {state != null && ` ${t(lang, "insightsChartState", { pct: state })}`}
+        </span>
+      </figcaption>
+
+      <ul className="flex flex-col">
+        {rows.map(([name, r]) => {
+          const share = pct(r.pct_not_snap!);
+          const moe = pct(r.pct_not_snap_moe90 ?? 0);
+          const lo = clamp(share - moe);
+          const hi = clamp(share + moe);
+          return (
+            <li
+              key={name}
+              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 rounded-lg border-t border-line px-1 py-3 transition-colors first:border-t-0 hover:bg-sand/60 sm:grid-cols-[11.5rem_1fr_6.5rem] sm:px-2"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="font-semibold text-ink">{regionLabels[lang][name] ?? name}</span>
+                <span className="text-xs text-muted tabular-nums">
+                  {t(lang, "insightsRegionStudents", { n: fmtInt(hundreds(r.not_snap!), lang) })}
+                  {" · "}
+                  {t(lang, "insightsRegionSample", { n: fmtInt(r.n_unweighted, lang) })}
+                </span>
+              </span>
+              <span className="font-display text-xl font-semibold text-brand-dark tabular-nums sm:order-last sm:text-right">
+                {t(lang, "insightsRegionShare", { pct: share, moe })}
+              </span>
+              <span aria-hidden className="relative col-span-2 block h-6 sm:col-span-1">
+                {AXIS_TICKS.map((x) => (
+                  <span key={x} className="absolute inset-y-0 w-px bg-line-strong/60" style={{ left: `${x}%` }} />
+                ))}
+                <span className="absolute inset-y-1 left-0 rounded-r bg-brand" style={{ width: `${share}%` }} />
+                {state != null && (
+                  <span
+                    className="absolute -inset-y-1 border-l-2 border-dashed border-clay"
+                    style={{ left: `${state}%` }}
+                  />
+                )}
+                <span
+                  className="absolute top-1/2 flex h-3 -translate-y-1/2 items-center border-x-2 border-ink"
+                  style={{ left: `${lo}%`, width: `${hi - lo}%` }}
+                >
+                  <span className="h-0.5 w-full bg-ink shadow-[0_0_0_1.5px_rgb(255_255_255/0.85)]" />
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div aria-hidden className="grid sm:grid-cols-[11.5rem_1fr_6.5rem] sm:gap-x-4 sm:px-2">
+        <span className="relative block h-4 text-xs text-muted tabular-nums sm:col-start-2">
+          {AXIS_TICKS.map((x) => (
+            <span
+              key={x}
+              className={`absolute top-0 ${x === 0 ? "" : x === 100 ? "-translate-x-full" : "-translate-x-1/2"}`}
+              style={{ left: `${x}%` }}
+            >
+              {x}%
             </span>
-            <span className="text-xs text-muted tabular-nums">
-              {t(lang, "insightsRegionSample", { n: fmtInt(r.n_unweighted, lang) })}
-            </span>
-          </span>
-          <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-line">
-            <span className="block h-full rounded-full bg-brand" style={{ width: `${pct(r.pct_not_snap!)}%` }} />
-          </span>
-          <span className="text-sm text-muted tabular-nums">
-            {t(lang, "insightsRegionStudents", { n: fmtInt(hundreds(r.not_snap!), lang) })}
-          </span>
+          ))}
+        </span>
+      </div>
+
+      <ul aria-hidden className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-medium text-ink">
+        <li className="flex items-center gap-2">
+          <span className="h-3 w-5 rounded-r bg-brand" />
+          {t(lang, "insightsLegendBar")}
         </li>
-      ))}
-    </ul>
+        <li className="flex items-center gap-2">
+          <span className="h-1 w-5 rounded-full bg-ink" />
+          {t(lang, "insightsLegendMoe")}
+        </li>
+        {state != null && (
+          <li className="flex items-center gap-2">
+            <span className="h-4 border-l-2 border-dashed border-clay" />
+            {t(lang, "insightsLegendState", { pct: state })}
+          </li>
+        )}
+      </ul>
+
+      <details className="group rounded-xl border border-line bg-surface">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-brand hover:bg-brand-tint">
+          <MapPinned aria-hidden className="size-4 shrink-0" />
+          <span className="flex-1">{t(lang, "insightsMapToggle")}</span>
+          <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="flex flex-col gap-2 border-t border-line p-3">
+          <Image
+            src={MAP.src}
+            width={MAP.width}
+            height={MAP.height}
+            alt={t(lang, "insightsMapAlt")}
+            sizes="(min-width: 1024px) 900px, 100vw"
+            className="h-auto w-full rounded-lg"
+          />
+          <p className="text-sm text-muted">{t(lang, "insightsMapCaption")}</p>
+        </div>
+      </details>
+    </figure>
   );
 }
 

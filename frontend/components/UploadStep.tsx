@@ -283,7 +283,7 @@ function Thumb({ src, alt }: { src?: string; alt: string }) {
   const [broken, setBroken] = useState(false);
   if (!src || broken || src.toLowerCase().endsWith(".pdf")) {
     return (
-      <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-sand text-muted sm:size-20">
+      <span className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-sand text-muted sm:size-28">
         <FileText aria-hidden className="size-7" />
       </span>
     );
@@ -292,11 +292,11 @@ function Thumb({ src, alt }: { src?: string; alt: string }) {
     <Image
       src={src}
       alt={alt}
-      width={80}
-      height={80}
+      width={112}
+      height={112}
       unoptimized
       onError={() => setBroken(true)}
-      className="size-16 shrink-0 rounded-xl border border-line bg-sand object-cover object-top sm:size-20"
+      className="size-20 shrink-0 rounded-xl border border-line-strong bg-sand object-cover object-top shadow-[var(--shadow-card)] sm:size-28"
     />
   );
 }
@@ -332,7 +332,7 @@ function DocCard({
     <article
       aria-busy={item.status === "loading"}
       className={`flex flex-col gap-4 rounded-2xl border bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5 ${
-        open > 0 ? "border-amber-300" : "border-line"
+        open > 0 ? "border-amber-400 ring-2 ring-amber-200/70" : "border-line"
       }`}
     >
       <div className="flex gap-4">
@@ -503,12 +503,16 @@ function FieldRow({
   return (
     <li
       className={`flex flex-col gap-2 rounded-xl p-3 ${
-        open ? "border-2 border-amber-300 bg-warn-soft/60 sm:col-span-2" : needs ? "bg-ok-soft/50 sm:col-span-2" : "bg-surface-2"
+        open
+          ? "border-2 border-amber-400 bg-warn-soft shadow-[var(--shadow-card)] sm:col-span-2"
+          : needs
+            ? "border border-ok/20 bg-ok-soft/50 sm:col-span-2"
+            : "border border-line/70 bg-surface-2"
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="text-sm text-muted">{label}</span>
-        <span className="text-right font-semibold text-ink tabular-nums">{formatValue(fieldKey, value, lang)}</span>
+        <span className="shrink-0 text-sm text-muted">{label}</span>
+        <span className="min-w-0 text-right font-semibold break-words text-ink tabular-nums">{formatValue(fieldKey, value, lang)}</span>
       </div>
 
       {(confidence !== undefined || open || review || quote) && (
