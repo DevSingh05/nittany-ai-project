@@ -262,7 +262,7 @@ We'll ask every partner the same three questions: what makes people lose coverag
 | Mar 17 – 26 | 5-minute video and one-page executive summary. |
 | **Apr 15 2027** | Pitch, eleven weeks before PA enforcement starts on July 1. |
 
-### Scaling pathway: navigators (proposed, pending team approval)
+### Scaling pathway: navigators
 
 How CoverageKeeper gets bigger without ever submitting anything itself. Each step keeps a human in charge of the submission.
 
