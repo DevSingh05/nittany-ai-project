@@ -72,3 +72,5 @@ Rules version `2026-12-10`. 27 of 27 rules fired at least once.
 ## Extraction (Claude vision on the 7 sample documents)
 
 **Not run yet**: needs an API key. 16 ground-truth fields across 7 documents (paystub hours and income, notice dates, county, caregiver status, enrollment level). Paste the output of `uv run python -m evals.run_extraction` here.
+
+Even when it runs, this is a weak test: the 7 documents are clean PNGs rendered by `backend/scripts/make_demo_docs.py` from the same records used as ground truth, and the harness only runs against Claude (it skips without `ANTHROPIC_API_KEY`, so the Gemini path isn't scored). What it doesn't cover is listed in the [model card](../model-card.md#10-not-yet-measured).

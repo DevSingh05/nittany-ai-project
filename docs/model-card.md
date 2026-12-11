@@ -1,0 +1,143 @@
+# CoverageKeeper: model card and limits
+
+Last updated Dec 11 2026, against branch `coveragekeeper/prototype` at commit `6a444b0`. Numbers come from [facts.md](facts.md).
+
+This page says what the AI in CoverageKeeper does, what it doesn't do, what we have and haven't tested, and where it is likely to fail. It's written for judges, partners and anyone deciding whether to trust a result.
+
+---
+
+## 1. The three parts, and which one decides
+
+| Part | AI? | What it does | What it does not do | Code |
+|---|---|---|---|---|
+| **Document extraction** | Yes (vision model) | Reads one photo or PDF. Classifies it (DHS notice, paystub, school enrollment, medical note, other), writes a one-sentence summary, pulls out fields (dates, amounts, employer, enrollment level), and gives one confidence score for the whole document. Paystub hours and pay are converted to monthly figures **in Python**, not by the model. | Decide anything about eligibility. Store the document. Read more than one document per call. | `backend/app/extract.py` |
+| **Interviewer** | Yes (text model) | Asks one plain-language question at a time about facts the rules engine still needs, in English or Spanish, and turns answers into structured facts. A regex check throws out any reply where the model states an eligibility outcome and swaps in a scripted line. | Decide eligibility. Give legal advice. Ask about anything the rules don't need. | `backend/app/interview.py` |
+| **Rules engine** | **No** | Takes the facts and returns exempt / compliant / needs info / at risk for Medicaid and SNAP, rule by rule. Each rule has an ID, a met / not met / unknown result, an explanation, a source link (CFR, U.S. Code or PA DHS) and the proof that would back it. Missing facts give "needs info", never a guess. | Use any model. Change its answer based on wording. | `backend/app/rules/` (27 rules, version `2026-12-10`) |
+| **Proof packet** | No | Builds the PDF from templates and the rules engine's output. | Call any model. | `backend/app/packet.py` |
+
+**Every eligibility decision comes from the rules engine.** If the model is wrong about a fact, the rules engine will reason correctly from a wrong fact, so the risk lives in extraction and the interview. That's why the sections below focus on those two.
+
+## 2. Models
+
+| Setting | Model | When it's used |
+|---|---|---|
+| Default | **Claude Sonnet 5.5** (`claude-sonnet-5-5`) via the Anthropic API | `LLM_PROVIDER=auto` with `ANTHROPIC_API_KEY` set. Extraction runs at effort `medium`, the interviewer at `low`. |
+| Refusal fallback | Chosen by Anthropic (`fallbacks: "default"`) | If Sonnet 5.5 declines a request, Anthropic's server-side fallback may answer with another Claude model in the same call. We don't log which model answered. |
+| Free option | **Gemini** (`gemini-flash-latest`, an alias Google moves to its newest Flash model) via the Gemini API | `LLM_PROVIDER=gemini`, or `auto` with only `GEMINI_API_KEY` set. Added Dec 11 so the team can demo without paying. **See §7 before using the free tier with real people.** |
+| Configured, unused | Claude Opus 5.5 (`claude_model_heavy`) | No current code path calls it. |
+| No model | `DEMO_MODE=true` | Extraction returns canned results for the 7 sample documents; the interviewer is a deterministic script. |
+
+All model calls go through `backend/app/llm.py`. Nothing is fine-tuned or trained by us.
+
+## 3. What extraction was tested on
+
+- **7 synthetic PNG documents** in `frontend/public/demo-docs/`: two paystubs for Maria, a DHS notice and doctor's note for James, a DHS notice, enrollment letter and paystub for Priya.
+- They were **rendered by our own script** (`backend/scripts/make_demo_docs.py`) from the same records the eval uses as ground truth. They are clean, flat, typed, English, single-page images. No camera, no glare, no handwriting.
+- The harness (`backend/evals/run_extraction.py`) checks 16 fields across those 7 documents. **As of this commit it has not been run with an API key**, so we have no extraction accuracy number at all, even on these easy documents. It also only runs against Claude; there is no Gemini path in the eval.
+- No real DHS letter, real paystub or real user photo has ever been sent through the system.
+
+## 4. Known failure modes
+
+Each of these is expected, not observed: we haven't tested any of them.
+
+| Input | What probably goes wrong | What the prototype does today | What we'd add |
+|---|---|---|---|
+| **Blurry or dark phone photos**, glare, cut-off edges | Misread digits ($1,150 → $1,750), wrong pay period dates, missed fields. | The prompt asks for confidence under 0.5 if the image is blurry or cut off; the UI shows a low/medium/high confidence bar per document. If the call fails, the user sees "We couldn't read this document" and can answer questions instead. | Per-field confidence and a confirm step before the rules run (issue #26). An image-quality check before upload. |
+| **Handwriting** (cash-work logs, doctor's notes, employer letters) | Low recall, invented values that look plausible. | Same as above. | Route handwritten docs straight to "please confirm each number." |
+| **Multi-page letters** | Photos are one page per upload. A notice whose deadline is on page 2 may be read as having no deadline. PDFs go to the model whole, but we've never tested a multi-page PDF. | Nothing specific. | Let users group pages into one document; test on real multi-page DHS notices. |
+| **Non-English documents** (Spanish, Nepali, Arabic, others common in PA) | The model can probably read Spanish; other languages are unknown. Field names and summaries come back in English. | Nothing specific. The UI and packet have Spanish text, but extraction summaries are English. | Measure per language (see §5). |
+| **Unusual payroll formats** (ADP, Paychex, small-employer handwritten stubs, year-to-date columns) | Picking the year-to-date total instead of the period amount; wrong pay frequency, which multiplies the monthly figure by the wrong factor. | The prompt says "gross pay for the period (not year-to-date)". Monthly math is in Python, and the summary shows the formula used ("period amount × 26 / 12"). | A test set of real, redacted payroll formats. |
+| **Gig-income screenshots** (DoorDash, Uber, Instacart weekly summaries) | No hours on the screen, so hours come back empty; tips vs. pay confusion; weekly vs. monthly mix-ups. None of our 7 samples is a gig-app screenshot. | Missing hours become "unknown", so the interview asks for them. | Add gig-app screenshots to the test set. |
+| **Prompt injection** (text in a document telling the model what to do) | Model follows embedded instructions. | The system prompt says to treat document text as data; output is forced into a JSON schema; the rules engine ignores anything that isn't a typed fact. | Red-team set of adversarial documents. |
+| **Model numbers in chat replies** | The interviewer could state a wrong date or dollar amount. | A regex blocks eligibility claims, not numbers. | Provenance guard on every number (issue #26). |
+| **Silent fallback** | If the live model call fails, the interviewer quietly switches to the scripted version. Users aren't told. | Logged server-side only. | Show a small "offline mode" note when this happens. |
+
+## 5. Fairness risks and the test that would catch each
+
+The rules engine treats the same facts the same way for everyone. The unfairness risk is that **extraction works worse for the people most likely to lose coverage**: people with old phones, irregular jobs, handwritten records, or documents in another language. If that happens, they get more errors and more "needs info" results, and those results are slower to fix.
+
+| Risk | Test that would catch it | Pass bar we'd set | Status |
+|---|---|---|---|
+| Worse accuracy on Spanish (and other-language) documents | Extraction accuracy **reported separately by document language**, same document types in each group | No group more than 5 points below English | Not run. Needs real or realistic non-English documents. |
+| Worse accuracy on some document types (gig screenshots, handwritten stubs, DHS notices vs. paystubs) | Accuracy **by document type** | Each type ≥ 90% on dollar amounts and dates | Not run. Today we have 0 gig screenshots and 0 handwritten documents. |
+| Worse accuracy on low-quality photos | Same documents re-photographed at three quality levels (scan, good phone photo, poor light / angle); accuracy **by photo quality** | Poor photos must either be read correctly or get confidence < 0.5; a confident wrong answer counts as a failure | Not run. |
+| Spanish interview asks worse questions or parses answers worse | Same scripted conversations in English and Spanish; compare the facts that come out | Identical facts | Not run for the live model. The scripted interviewer has unit tests for some Spanish answers. |
+| "Needs info" falls more on some groups | Share of sessions ending in needs info, by language and document type, in a pilot | No large gap without a policy reason | Needs a pilot. |
+
+We would publish these numbers broken out by group, not just a single overall accuracy.
+
+## 6. Out-of-scope uses
+
+CoverageKeeper must not be used for any of these:
+
+- **As a DHS determination.** Only DHS and the County Assistance Office decide eligibility. Every result and packet says so.
+- **As legal advice.** It gives information and points to legal aid (PHLP's helpline is in every packet).
+- **By caseworkers or agencies to deny, reduce or delay anyone's benefits.** The tool is built to help people prove they qualify. A "not met" or "at risk" result means "we didn't find proof yet", not "this person is ineligible." Using it to screen people out would turn its unknowns into denials.
+- **To collect or build records on people.** No accounts, no database, no analytics in the prototype. Any future version that stores data needs consent, a partner's data agreement and a deletion policy first (see the privacy section of the [prototype documentation](submission/prototype-documentation.md#6-responsible-ai-privacy-and-ethics)).
+- **For people outside Pennsylvania or programs other than Medicaid expansion and SNAP.** The rules are PA-specific.
+
+## 7. Misuse plan
+
+| Misuse | Harm | What limits it |
+|---|---|---|
+| Someone enters false facts to get a reassuring verdict | They mislead themselves and skip getting real proof. | CoverageKeeper never submits anything. DHS still verifies. Every packet lists the proof DHS will ask for, so a packet built on false facts has nothing to attach. |
+| Someone uses a packet to pressure a caseworker ("the app says I'm exempt") | Friction at the County Assistance Office. | Packet says "Your County Assistance Office makes the final decision" and shows the rule source, so the caseworker can check it. |
+| An agency or vendor uses CoverageKeeper to pre-screen people out | Eligible people denied on our unknowns. | Out-of-scope (above). If we license or share the code for a pilot, the agreement would forbid this use. |
+| Someone uploads another person's documents | Privacy harm. | No storage, so nothing accumulates. A pilot would add a consent screen (see the privacy section). |
+| Fraud: someone edits a paystub image to show more income | Could produce a "compliant" verdict. | DHS checks wage data. We don't verify authenticity and say so. |
+| The free Gemini tier is used with real people's documents | Their documents may be read by Google reviewers and used to improve Google products ([Gemini API terms](https://aistudio.google.com/docs/terms), effective Mar 23 2026). | Free tier is for synthetic demo documents only. Real users need the Anthropic API or a paid (Cloud Billing) Gemini project. See §8. |
+
+## 8. Cost per completed packet
+
+Estimates, not measurements. Prices checked Dec 11 2026 ([Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [Gemini](https://aistudio.google.com/docs/pricing)). The packet PDF itself makes no model calls, so one completed packet costs one session.
+
+Assumed session: 3 document photos (about 3,500 input and 600 output tokens each) plus a 5-turn interview (about 3,000 input and 300 output tokens per turn). Total ≈ 25,500 input + 3,300 output tokens. Image token counts differ between providers, so the Gemini row is rougher.
+
+| Item | Cost | Notes |
+|---|---|---|
+| Claude Sonnet 5.5 ($2 / $10 per M tokens) | **≈ $0.09** per packet | $0.051 input + $0.033 output. Sonnet 5.5 thinks by default and thinking is billed as output; 3,000 extra thinking tokens would make it ≈ $0.12. |
+| Gemini 3.8 Flash, paid tier, through Dec 31 2026 ($0.75 / $3.75) | **≈ $0.03** per packet | Google's output price includes thinking. |
+| Gemini 3.8 Flash, paid tier, from Jan 1 2027 ($1.50 / $7.50) | **≈ $0.06** per packet | Google has announced this price change. |
+| Gemini free tier | $0 | **Demo with synthetic documents only.** Google may use inputs to improve its products and human reviewers may read them. |
+| Hosting | $0 to about $50 / month | Small web app and API; no document database to secure. Free tiers for the prototype. |
+| Rule maintenance | about 2–4 staff hours per DHS update, plus about 1 hour of legal aid review | Change one rule and its test, rerun the 51 scenarios, bump the rules version. |
+
+At 10,000 packets the model cost is about $900 on Sonnet 5.5 or about $600 on paid Gemini (2027 prices). Staff time for rule updates costs more than the model calls.
+
+We'll replace these with measured numbers by logging token usage per session in the extraction eval and in pilot sessions.
+
+---
+
+## 9. What's real vs. demo
+
+As of Dec 11 2026.
+
+| Piece | Status | Detail |
+|---|---|---|
+| Rules engine, 27 rules with sources | **Real** | Runs on every request. Deterministic, unit-tested. |
+| 51/51 policy scenarios | **Real, but self-graded** | Our team wrote both the rules and the expected answers from the same reading of the policy. It shows the code matches our reading, not that our reading is right. |
+| Proof packet PDF (English and Spanish) | **Real** | Generated from templates and rule output. Rule explanations inside the Spanish packet are still in English. |
+| Web app: upload → interview → results → packet | **Real** | Runs against the API. If the API is unreachable, the frontend falls back to built-in mock data and shows a "demo" badge. |
+| Spanish UI and packet text | **Real, unreviewed** | Written by the team and AI. No native speaker has reviewed it. |
+| Live AI extraction (Claude or Gemini) | **Built, barely exercised** | Code exists and is unit-tested with a mocked model. As of this commit we have no record of a scored live run, and the team was still arranging an API key on Dec 11 (issue #22). |
+| Live AI interviewer | **Built, barely exercised** | Same. Falls back to the scripted interviewer on any error. |
+| Demo personas (Maria, James, Priya) | **Fictional** | Composites written from the rules. Not real people. |
+| Sample documents | **Synthetic** | 7 PNGs made by our script, not photos. |
+| Per-field confidence, confirm step, number guard, tamper demo | **In progress** | Issue #26. Not in this build unless merged by recording time. |
+| SMS reminders, navigator view | **Not built** | Planned for the MVP. |
+| Partners | **None yet** | Outreach planned to PHLP, MidPenn Legal Services, Penn State Lion's Pantry and others. No one has agreed to anything. |
+| Real-user data | **None** | No real person has used the tool. |
+
+## 10. Not yet measured
+
+- **Extraction accuracy** on any documents, including our 7 synthetic ones. On real letters and photos: not measured and not possible until we have redacted real documents.
+- **Extraction accuracy by language, document type and photo quality** (§5).
+- **Whether our reading of the policy is right.** Needs review of the 51 scenarios (or a new 50-case set) by a legal aid partner.
+- **Interviewer quality:** whether it asks the right questions, whether it parses answers correctly, how often the eligibility-claim filter fires.
+- **Live-model reliability:** how often a call fails, is refused, falls back to another model, or times out.
+- **Actual token use and cost per session** (§8 is an estimate).
+- **Time to packet** for a real person.
+- **Reading level** of the UI and packet text. We wrote for about a 6th-grade level but haven't scored it.
+- **Spanish quality** (not reviewed by a native speaker).
+- **Accessibility:** no screen-reader test or WCAG audit yet.
+- **Whether anyone kept coverage because of it.** Needs a partner, consent and follow-up after July 1 2027.
