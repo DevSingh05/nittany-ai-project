@@ -18,7 +18,6 @@ from datetime import date
 from typing import Any, Literal
 
 from fastapi.responses import Response
-from fpdf.enums import XPos, YPos
 from pydantic import BaseModel, Field
 
 from app.rules import medicaid as medicaid_rules
@@ -36,6 +35,7 @@ from app.schemas import (
     Status,
 )
 from app.services import packet as pk
+from app.services import pdf_style as ps
 
 # Source for the SNAP deadline: docs/facts.md F12 (55 Pa. Code 275.3(b)(4), 7 CFR 273.15(g)).
 SNAP_HEARING_DAYS = snap_rules.SNAP_FAIR_HEARING_DAYS
@@ -94,6 +94,8 @@ class Draft:
     deadline: date | None = None
     included: list[str] | None = None
     left_out: list[str] | None = None
+    today: date | None = None
+    who: str = ""
 
 
 # ---------- strings ----------
@@ -116,6 +118,8 @@ T: dict[str, dict[Lang, str]] = {
     "printed_name": {Lang.en: "Printed name", Lang.es: "Nombre en letra de molde"},
     "case_number": {Lang.en: "Case number", Lang.es: "Número de caso"},
     "phone": {Lang.en: "Phone", Lang.es: "Teléfono"},
+    "address": {Lang.en: "Address", Lang.es: "Dirección"},
+    "closing": {Lang.en: "Sincerely,", Lang.es: "Atentamente,"},
     # appeal
     "ap_note_h": {
         Lang.en: "For you, before you send (this box is not part of the letter)",
@@ -207,8 +211,8 @@ T: dict[str, dict[Lang, str]] = {
         "revise mi caso otra vez con los datos de arriba.",
     },
     "ap_interp": {
-        Lang.en: "[ ] I need an interpreter or other language help. Language: {b}",
-        Lang.es: "[ ] Necesito un intérprete u otra ayuda de idioma. Idioma: {b}",
+        Lang.en: "I need an interpreter or other language help. Language: {b}",
+        Lang.es: "Necesito un intérprete u otra ayuda de idioma. Idioma: {b}",
     },
     "ap_attach": {
         Lang.en: "I will send copies of my proof. I am keeping the originals.",
@@ -507,15 +511,14 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
     names = " / ".join(pk.PROGRAM_NAME[p][lang] for p in sorted(programs, key=lambda p: p.value))
     b: list[Block] = []
 
-    b.append(("title", _tx("ap_title", lang)))
     b.append(("box", _tx("not_official", lang)))
-    # Note for the person
-    b.append(("h3", _tx("ap_note_h", lang)))
-    b.append(("small", _tx("ap_note_form", lang)))
+    # Note for the person, shown as a shaded box that is not part of the letter
+    b.append(("ntitle", _tx("ap_note_h", lang)))
+    b.append(("ntext", _tx("ap_note_form", lang)))
     if deadline and action:
         b.append(
             (
-                "bold",
+                "nbold",
                 _tx(
                     "ap_deadline_known",
                     lang,
@@ -525,15 +528,15 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
                 ),
             )
         )
-        b.append(("small", _tx("ap_sources", lang)))
+        b.append(("ntext", _tx("ap_sources", lang)))
     elif snap_in:
-        b.append(("bold", _tx("ap_deadline_unknown_snap", lang, n=SNAP_HEARING_DAYS)))
-        b.append(("small", _tx("ap_sources", lang)))
+        b.append(("nbold", _tx("ap_deadline_unknown_snap", lang, n=SNAP_HEARING_DAYS)))
+        b.append(("ntext", _tx("ap_sources", lang)))
     else:
-        b.append(("bold", _tx("ap_deadline_other", lang)))
+        b.append(("nbold", _tx("ap_deadline_other", lang)))
     b.append(
         (
-            "small",
+            "ntext",
             _tx(
                 "ap_where",
                 lang,
@@ -544,27 +547,30 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
         )
     )
     if Program.medicaid in programs:
-        b.append(("small", _tx("ap_help", lang, phone=pk.PHLP_HELPLINE)))
-    b.append(("rule", ""))
-
-    # The letter
-    b.append(("p", f"{_tx('date', lang)}: {pk._fmt_date(today, lang)}"))
-    b.append(("p", f"{_tx('to', lang)}: {_tx('cao', lang, county=county)}"))
-    b.append(("bold", f"Re: {_tx('ap_title', lang)}"))
-    b.append(("p", f"{_tx('ap_name', lang)}: {BLANK}     {_tx('case_number', lang)}: {BLANK}"))
+        b.append(("ntext", _tx("ap_help", lang, phone=pk.PHLP_HELPLINE)))
     b.append(("gap", ""))
-    b.append(("p", _tx("ap_open", lang, programs=names)))
+
+    # The letter: sender block, date, recipient, subject, body, closing, signature
+    b.append(("lfrom", f"{_tx('ap_name', lang)}: {BLANK}"))
+    b.append(("lfrom", f"{_tx('address', lang)}: {BLANK}"))
+    b.append(
+        ("lfrom", f"{_tx('phone', lang)}: {SHORT_BLANK}     {_tx('case_number', lang)}: {BLANK}")
+    )
+    b.append(("ldate", f"{_tx('date', lang)}: {pk._fmt_date(today, lang)}"))
+    b.append(("lto", f"{_tx('to', lang)}: {_tx('cao', lang, county=county)}"))
+    b.append(("lre", f"Re: {_tx('ap_title', lang)}"))
+    b.append(("lbody", _tx("ap_open", lang, programs=names)))
     date_for_notice = facts.snap_denial_date or facts.notice_date
     if date_for_notice:
-        b.append(("p", _tx("ap_notice_date", lang, d=pk._fmt_date(date_for_notice, lang))))
+        b.append(("lbody", _tx("ap_notice_date", lang, d=pk._fmt_date(date_for_notice, lang))))
     else:
-        b.append(("p", _tx("ap_notice_date_blank", lang, b=SHORT_BLANK)))
+        b.append(("lbody", _tx("ap_notice_date_blank", lang, b=SHORT_BLANK)))
     reason = _notice_reason(req.documents)
     if reason:
-        b.append(("p", _tx("ap_notice_reason", lang, r=reason)))
+        b.append(("lbody", _tx("ap_notice_reason", lang, r=reason)))
 
     mine = stated_facts(facts, lang)
-    b.append(("p", _tx("ap_think_wrong", lang)))
+    b.append(("lbody", _tx("ap_think_wrong", lang)))
     if mine:
         for line in mine:
             b.append(("bullet", line))
@@ -573,7 +579,7 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
 
     hits = _met_hits(req.results, programs)
     if hits:
-        b.append(("p", _tx("ap_rule_intro", lang)))
+        b.append(("lbody", _tx("ap_rule_intro", lang)))
         seen: set[str] = set()
         for _prog, h in hits:
             if h.rule_id in seen:
@@ -582,15 +588,15 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
             b.append(("bullet", f"{h.title} ({h.rule_id})"))
             b.append(("small", f"{_tx('ap_source', lang)}: {h.citation_url}"))
     else:
-        b.append(("p", _tx("ap_rule_none", lang)))
-        b.append(("p", BLANK * 3))
+        b.append(("lbody", _tx("ap_rule_none", lang)))
+        b.append(("lbody", BLANK * 3))
 
-    b.append(("p", _tx("ap_request", lang)))
-    b.append(("p", _tx("ap_interp", lang, b=SHORT_BLANK)))
-    b.append(("p", _tx("ap_attach", lang)))
-    b.append(("gap", ""))
-    b.append(("p", f"{_tx('signature', lang)}: {BLANK}     {_tx('date', lang)}: {SHORT_BLANK}"))
-    b.append(("p", f"{_tx('printed_name', lang)}: {BLANK}     {_tx('phone', lang)}: {SHORT_BLANK}"))
+    b.append(("lbody", _tx("ap_request", lang)))
+    b.append(("check", _tx("ap_interp", lang, b=SHORT_BLANK)))
+    b.append(("lbody", _tx("ap_attach", lang)))
+    b.append(("lclose", _tx("closing", lang)))
+    b.append(("lsign", f"{_tx('signature', lang)}: {BLANK}     {_tx('date', lang)}: {SHORT_BLANK}"))
+    b.append(("lsign", f"{_tx('printed_name', lang)}: {BLANK}"))
 
     fname = (
         "coveragekeeper-appeal-request-es.pdf"
@@ -602,6 +608,7 @@ def build_appeal(req: Ring2Request, today: date | None = None) -> Draft:
         filename=fname,
         suggested=appeal_suggested(facts, req.results),
         deadline=deadline,
+        today=today,
     )
 
 
@@ -623,11 +630,11 @@ def build_clinician(req: Ring2Request, today: date | None = None) -> Draft:
     today = today or date.today()
     b: list[Block] = [
         ("box", _tx("cl_header", lang)),
-        ("title", _tx("cl_title", lang)),
-        ("p", f"{_tx('date', lang)}: {pk._fmt_date(today, lang)}"),
-        ("p", _tx("cl_to", lang, b=BLANK)),
-        ("p", _tx("cl_from", lang, b=BLANK)),
-        ("p", _tx("cl_body", lang)),
+        ("lfrom", _tx("cl_from", lang, b=BLANK)),
+        ("ldate", f"{_tx('date', lang)}: {pk._fmt_date(today, lang)}"),
+        ("lto", _tx("cl_to", lang, b=BLANK)),
+        ("lre", f"Re: {_tx('cl_title', lang)}"),
+        ("lbody", _tx("cl_body", lang)),
         ("small", _tx("cl_proof", lang)),
         ("h3", _tx("cl_cond", lang)),
         ("p", BLANK * 3),
@@ -637,13 +644,12 @@ def build_clinician(req: Ring2Request, today: date | None = None) -> Draft:
     b += [("check", x) for x in CLIN_LIMITS[lang]]
     b.append(("p", _tx("cl_dur", lang)))
     b += [("check", x) for x in CLIN_DURATION[lang]]
-    b.append(("h3", _tx("cl_sign_h", lang)))
-    b.append(("p", f"{_tx('signature', lang)}: {BLANK}     {_tx('date', lang)}: {SHORT_BLANK}"))
+    b.append(("lsign", f"{_tx('signature', lang)}: {BLANK}     {_tx('date', lang)}: {SHORT_BLANK}"))
     pn = "Printed name and title" if lang == Lang.en else "Nombre y cargo"
     lic = "License or NPI" if lang == Lang.en else "Licencia o NPI"
-    b.append(("p", f"{pn}: {BLANK}     {lic}: {SHORT_BLANK}"))
+    b.append(("lsign", f"{pn}: {BLANK}     {lic}: {SHORT_BLANK}"))
     clinic = "Clínica" if lang == Lang.es else "Clinic"
-    b.append(("p", f"{_tx('phone', lang)}: {SHORT_BLANK}     {clinic}: {BLANK}"))
+    b.append(("lsign", f"{_tx('phone', lang)}: {SHORT_BLANK}     {clinic}: {BLANK}"))
     b.append(
         (
             "small",
@@ -655,61 +661,24 @@ def build_clinician(req: Ring2Request, today: date | None = None) -> Draft:
         if lang == Lang.es
         else ("coveragekeeper-clinician-letter.pdf")
     )
-    return Draft(blocks=b, filename=fname, suggested=clinician_suggested(req.facts, req.results))
+    return Draft(
+        blocks=b,
+        filename=fname,
+        suggested=clinician_suggested(req.facts, req.results),
+        today=today,
+    )
 
 
 # ---------- bundle ----------
 
 # Fields the rules can use, per document type. With the privacy option on, every other
 # extracted field (dates of birth, account numbers, addresses, diagnoses, ...) is left out.
-KEEP_FIELDS: dict[DocType, frozenset[str]] = {
-    DocType.paystub: frozenset(
-        {
-            "employer",
-            "pay_frequency",
-            "period_start",
-            "period_end",
-            "period_hours",
-            "period_gross_pay",
-            "monthly_hours_estimate",
-            "monthly_income_estimate",
-        }
-    ),
-    DocType.dhs_notice: frozenset(
-        {"program", "notice_type", "notice_date", "response_due", "renewal_date", "county"}
-    ),
-    DocType.snap_notice: frozenset(
-        {
-            "program",
-            "notice_type",
-            "notice_date",
-            "reason_text",
-            "county",
-            "fair_hearing_deadline_computed",
-        }
-    ),
-    DocType.school_enrollment: frozenset(
-        {"school", "term", "credits", "enrollment_level", "term_start", "term_end"}
-    ),
-    DocType.financial_aid_offer: frozenset(
-        {"school", "award_year", "term", "credits", "enrollment_status", "work_study_award"}
-    ),
-    DocType.medical_note: frozenset({"clinician", "practice", "care_needed", "note_date"}),
-    DocType.other: frozenset(),
-}
+KEEP_FIELDS = pk.KEEP_FIELDS
+split_fields = pk.split_fields
 
 
 def _label(key: str) -> str:
     return key.replace("_", " ")
-
-
-def split_fields(doc: ExtractedDocument, redact: bool) -> tuple[dict[str, Any], list[str]]:
-    """(kept fields, names left out). Without redaction nothing is left out."""
-    if not redact:
-        return dict(doc.fields), []
-    keep = KEEP_FIELDS.get(doc.doc_type, frozenset())
-    kept = {k: v for k, v in doc.fields.items() if k in keep}
-    return kept, [k for k in doc.fields if k not in keep]
 
 
 def _bundle_docs(req: BundleRequest) -> list[tuple[int, ExtractedDocument]]:
@@ -738,24 +707,54 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
     if "summary" in wanted:
         included.append(lang_label["summary"][lang])
         body.append(("h2", lang_label["summary"][lang]))
-        body.append(("small", decision_note(req.results, lang)))
         if not req.results:
             body.append(("note", pk.S["no_results"][lang]))
         for r in req.results:
-            body.append(("bold", pk.PROGRAM_NAME[r.program][lang]))
-            body.append(("p", pk.STATUS_LABEL[r.status][lang]))
-            if r.deadline:
-                body.append(("p", f"{pk.S['deadline'][lang]}: {pk._fmt_date(r.deadline, lang)}"))
+            dl = pk._fmt_date(r.deadline, lang) if r.deadline else ""
+            body.append(
+                (
+                    "verdict",
+                    "\t".join(
+                        [
+                            pk.PROGRAM_NAME[r.program][lang],
+                            pk.STATUS_LABEL[r.status][lang],
+                            r.status.value,
+                            dl,
+                            pk.STATUS_ADVICE[r.status][lang],
+                        ]
+                    ),
+                )
+            )
+        body.append(("small", decision_note(req.results, lang)))
 
     if "rules" in wanted:
         included.append(lang_label["rules"][lang])
         body.append(("h2", lang_label["rules"][lang]))
+        skipped = 0
         for r in req.results:
-            body.append(("bold", pk.PROGRAM_NAME[r.program][lang]))
-            for h in r.hits:
-                body.append(("p", f"[{pk._hit_line(h, lang)}] {h.title} ({h.rule_id})"))
-                body.append(("small", h.explanation))
-                body.append(("small", f"{pk.S['source'][lang]}: {h.citation_url}"))
+            hits = pk.applied_hits(r)
+            skipped += len(r.hits) - len(hits)
+            if not hits:
+                continue
+            if len(req.results) > 1:
+                body.append(("bold", pk.PROGRAM_NAME[r.program][lang]))
+            for h in hits:
+                body.append(
+                    (
+                        "hit",
+                        "\t".join(
+                            [
+                                pk._hit_line(h, lang),
+                                "good" if h.met else "accent",
+                                f"{h.title} ({h.rule_id})",
+                                h.explanation,
+                                f"{pk.S['source'][lang]}: {h.citation_url}",
+                            ]
+                        ),
+                    )
+                )
+        if skipped:
+            body.append(("small", pk.S["other_rules"][lang].format(n=skipped)))
 
     if "checklist" in wanted:
         included.append(lang_label["checklist"][lang])
@@ -763,9 +762,14 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
         items = pk.build_checklist(req.results, req.documents)
         if not items:
             body.append(("note", pk.S["nothing_needed"][lang]))
+        else:
+            body.append(("small", pk.S["checklist_intro"][lang]))
         for item, have in items:
             tag = pk.S["have_it"][lang] if have else pk.S["need_it"][lang]
-            body.append(("check_done" if have else "check", f"{item} ({tag})"))
+            body.append(("check_done" if have else "check", f"{item}\t{tag}"))
+        extra = pk.other_proof(req.results, req.documents)
+        if extra:
+            body.append(("small", f"{pk.S['other_proof'][lang]}: " + ", ".join(extra) + "."))
 
     docs = _bundle_docs(req)
     if "documents" in wanted:
@@ -775,7 +779,6 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
             body.append(("note", _tx("bn_no_docs", lang)))
         for _i, d in docs:
             label = pk.DOC_LABEL[d.doc_type][lang]
-            body.append(("bold", f"{label}{' - ' + d.filename if d.filename else ''}"))
             kept, dropped = split_fields(d, req.redact)
             if req.redact:
                 left_out.append(_tx("bn_summary_text", lang, d=label))
@@ -788,12 +791,15 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
                             f=", ".join(_label(k) for k in dropped),
                         )
                     )
+                desc = ""
             else:
-                body.append(("p", pk.safe_summary(d, pr, lang)))
-            if kept:
-                body.append(("small", _tx("bn_fields_read", lang)))
-                for k, v in kept.items():
-                    body.append(("bullet", f"{_label(k)}: {v}"))
+                desc = pk.safe_summary(d, pr, lang)
+            body.append(("doc", f"{label}\t{d.filename or ''}\t{desc}"))
+            shown = {k: v for k, v in kept.items() if v not in (None, "")}
+            if shown:
+                body.append(("kvhead", pk.S["fields_read"][lang]))
+                for k, v in shown.items():
+                    body.append(("kv", f"{pk.field_label(k)}\t{pk.field_value(v, lang, k)}"))
         if req.document_indexes is not None:
             for i, d in enumerate(req.documents):
                 if i not in set(req.document_indexes):
@@ -820,13 +826,12 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
 
     head: list[Block] = [
         ("title", _tx("bn_title", lang)),
-        ("box", _tx("not_official", lang)),
         ("small", _tx("bn_intro", lang)),
-        ("p", f"{pk.S['made_on'][lang]}: {pk._fmt_date(today, lang)}"),
+        ("ident", f"{pk.S['made_on'][lang]}\t{pk._fmt_date(today, lang)}"),
     ]
     if (req.name or "").strip():
-        head.append(("p", f"{pk.S['prepared_for'][lang]}: {req.name.strip()}"))  # type: ignore[union-attr]
-    head.append(("p", f"{_tx('case_number', lang)}: {BLANK}"))
+        head.append(("ident", f"{pk.S['prepared_for'][lang]}\t{req.name.strip()}"))  # type: ignore[union-attr]
+    head.append(("ident", f"{_tx('case_number', lang)}\t{BLANK}"))
     head.append(("small", _tx("bn_name_hint", lang)))
     if req.redact:
         head.append(("bold", _tx("bn_redacted", lang)))
@@ -834,7 +839,6 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
     head += [("bullet", x) for x in included] or [("note", "-")]
     head.append(("h3", _tx("bn_left_out", lang)))
     head += [("bullet", x) for x in left_out] or [("note", _tx("bn_nothing_left", lang))]
-    head.append(("page", ""))
 
     fname = (
         "coveragekeeper-proof-bundle-es.pdf"
@@ -842,63 +846,249 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
         else ("coveragekeeper-proof-bundle.pdf")
     )
     return Draft(
-        blocks=head + body, filename=fname, suggested=True, included=included, left_out=left_out
+        blocks=head + body,
+        filename=fname,
+        suggested=True,
+        included=included,
+        left_out=left_out,
+        today=today,
+        who=(req.name or "").strip(),
     )
 
 
 # ---------- rendering ----------
 
+_BLANK_LINE = BLANK
 
-def render_blocks(blocks: list[Block], lang: Lang, title: str) -> tuple[bytes, int]:
-    """Render blocks with the packet's PDF class. Returns (bytes, page count)."""
-    pdf = pk._PDF(lang)
-    pdf.set_title(pk._t(title))
-    pdf.set_author("CoverageKeeper")
-    pdf.add_page()
-    first = True
+
+def preview_blocks(blocks: list[Block], lang: Lang = Lang.en) -> list[Block]:
+    """The plain blocks the page shows. PDF-only kinds are turned into the older kinds."""
+    out: list[Block] = []
     for kind, text in blocks:
+        if kind == "page":
+            continue
+        if kind in ("ntitle",):
+            out.append(("h3", text))
+        elif kind == "nbold":
+            out.append(("bold", text))
+        elif kind == "ntext":
+            out.append(("small", text))
+        elif kind in ("lfrom", "ldate", "lto", "lbody", "lclose", "lsign"):
+            out.append(("p", text))
+        elif kind == "lre":
+            out.append(("bold", text))
+        elif kind == "ident":
+            k, _, v = text.partition("\t")
+            out.append(("p", f"{k}: {v}"))
+        elif kind == "verdict":
+            prog, status, _key, dl, _adv = text.split("\t")
+            out.append(("bold", prog))
+            out.append(("p", status))
+            if dl:
+                out.append(("p", f"{pk.S['deadline'][lang]}: {dl}"))
+        elif kind == "hit":
+            label, _c, title, why, src = text.split("\t")
+            out.append(("p", f"[{label}] {title}"))
+            out.append(("small", why))
+            out.append(("small", src))
+        elif kind == "doc":
+            label, fname, desc = text.split("\t")
+            out.append(("bold", f"{label}{' - ' + fname if fname else ''}"))
+            if desc:
+                out.append(("p", desc))
+        elif kind == "kvhead":
+            out.append(("small", text))
+        elif kind == "kv":
+            k, _, v = text.partition("\t")
+            out.append(("bullet", f"{k}: {v}"))
+        elif kind in ("check", "check_done") and "\t" in text:
+            item, _, tag = text.partition("\t")
+            out.append((kind, f"{item} ({tag})"))
+        else:
+            out.append((kind, text))
+    return out
+
+
+def render_blocks(
+    blocks: list[Block], lang: Lang, title: str, today: date | None = None, who: str = ""
+) -> tuple[bytes, int]:
+    """Draw blocks with the shared PDF style. Returns (bytes, page count)."""
+    best: tuple[ps.StyledPDF, float] | None = None
+    for tight in (False, True):
+        pdf = ps.StyledPDF(lang, title, today or date.today(), who=who, tight=tight)
+        pdf.add_page()
+        draw_blocks(pdf, blocks, lang)
+        body = pdf.page_break_trigger - pdf.t_margin
+        tail = 1.0 if pdf.page_no() == 1 else (pdf.get_y() - pdf.t_margin) / body
+        if best is None or tail > best[1] or pdf.page_no() < best[0].page_no():
+            best = (pdf, tail)
+        if best[1] >= 0.4:
+            break
+    pdf = best[0]
+    return bytes(pdf.output()), pdf.page_no()
+
+
+def _need_after(pdf: ps.StyledPDF, blocks: list[Block], i: int, lang: Lang) -> float:
+    """Millimetres of the content after a heading that should stay on the heading's page."""
+    # Skip a short intro paragraph, so the heading, the intro and the first item stay together.
+    extra = 0.0
+    while i < len(blocks) and blocks[i][0] in ("small", "note", "p"):
+        extra += 12
+        i += 1
+    if i >= len(blocks):
+        return 26.0
+    kind, text = blocks[i]
+    if kind == "doc":
+        label, fname, desc = text.split("\t")
+        j, caption, kv = i + 1, "", []
+        while j < len(blocks) and blocks[j][0] in ("kvhead", "kv"):
+            if blocks[j][0] == "kvhead":
+                caption = blocks[j][1]
+            else:
+                k, _, v = blocks[j][1].partition("\t")
+                kv.append((k, v))
+            j += 1
+        return extra + pdf.card_need(fname, desc, caption, kv)
+    if kind == "hit":
+        label, color, title_, why, src = text.split("\t")
+        row = [(title_, "B", "ink"), (label, "B", color), f"{why}\n{src}"]
+        return extra + pdf.table_need([row], pk.RULE_WIDTHS, pk.rule_header(lang))
+    if kind == "verdict":
+        return extra + 45.0
+    if kind in ("check", "check_done"):
+        return extra + 16.0
+    return extra + 26.0
+
+
+def draw_blocks(pdf: ps.StyledPDF, blocks: list[Block], lang: Lang) -> None:
+    """Draw blocks onto an open page of `pdf` (used by the combined packet too)."""
+    i, n = 0, len(blocks)
+    first = True
+    while i < n:
+        kind, text = blocks[i]
         if kind == "page":
             if not first:
                 pdf.add_page()
+            i += 1
             continue
         first = False
+        # Kinds that draw as one group take the run of blocks they belong to.
+        if kind in ("check", "check_done"):
+            items: list[tuple[str, bool, str]] = []
+            while i < n and blocks[i][0] in ("check", "check_done"):
+                k, t = blocks[i]
+                item, _, tag = t.partition("\t")
+                items.append((item, k == "check_done", tag))
+                i += 1
+            if any(t for _, _, t in items):
+                pdf.checklist(items)
+            elif len(items) >= 3:
+                pdf.check_grid([t for t, _, _ in items], cols=4 if len(items) == 4 else 2)
+            else:
+                pdf.checklist(items, size=ps.SIZE_SMALL)
+            continue
+        if kind in ("ntitle", "nbold", "ntext"):
+            panel: list[tuple[str, float, str, Any, float]] = []
+            while i < n and blocks[i][0] in ("ntitle", "nbold", "ntext"):
+                k, t = blocks[i]
+                if k == "ntitle":
+                    panel.append((t, ps.SIZE_SMALL, "B", "teal", 1.2))
+                elif k == "nbold":
+                    panel.append((t, ps.SIZE_SMALL, "B", "ink", 1.2))
+                else:
+                    panel.append((t, ps.SIZE_SMALL, "", "ink", 1.2))
+                i += 1
+            pdf.panel(panel, fill=ps.PANEL, bar=ps.ACCENT)
+            continue
+        if kind == "ident":
+            rows: list[list[Any]] = []
+            while i < n and blocks[i][0] == "ident":
+                k, _, v = blocks[i][1].partition("\t")
+                rows.append([(k, "", "muted"), (v, "B", "ink")])
+                i += 1
+            pdf.table(rows, [0.28, 0.72], size=ps.SIZE_BODY)
+            continue
+        if kind == "verdict":
+            vit: list[tuple[str, float, str, Any, float]] = []
+            while i < n and blocks[i][0] == "verdict":
+                prog, status, key, dl, adv = blocks[i][1].split("\t")
+                vit.append((prog, ps.SIZE_SMALL, "B", "muted", 0.6))
+                vit.append((status, 15, "B", pk.STATUS_COLOR[Status(key)], 1.2))
+                vit.append((adv, ps.SIZE_BODY, "", "ink", 1.4))
+                if dl:
+                    vit.append((f"{pk.S['send_by_label'][lang]}: {dl}", 12, "B", "accent", 3.5))
+                elif i + 1 < n and blocks[i + 1][0] == "verdict":
+                    vit[-1] = (*vit[-1][:4], 3.5)
+                i += 1
+            pdf.panel(vit, fill=ps.TEAL_TINT)
+            continue
+        if kind == "hit":
+            hrows: list[list[Any]] = []
+            while i < n and blocks[i][0] == "hit":
+                label, color, title_, why, src = blocks[i][1].split("\t")
+                hrows.append([(title_, "B", "ink"), (label, "B", color), f"{why}\n{src}"])
+                i += 1
+            pdf.table(
+                hrows,
+                [0.30, 0.11, 0.59],
+                header=[pk.S["col_rule"][lang], pk.S["col_result"][lang], pk.S["col_why"][lang]],
+            )
+            continue
+        if kind == "doc":
+            label, fname, desc = text.split("\t")
+            i += 1
+            caption = ""
+            kv: list[tuple[str, str]] = []
+            while i < n and blocks[i][0] in ("kvhead", "kv"):
+                if blocks[i][0] == "kvhead":
+                    caption = blocks[i][1]
+                else:
+                    k, _, v = blocks[i][1].partition("\t")
+                    kv.append((k, v))
+                i += 1
+            pdf.card(label, fname, desc, caption, kv)
+            continue
+        i += 1
         if kind == "title":
             pdf.h1(text)
         elif kind == "h2":
-            pdf.h2(text)
+            pdf.h2(text, follow=_need_after(pdf, blocks, i, lang))
         elif kind == "h3":
-            pdf.ln(1.5)
-            pdf.para(text, size=11, style="B", h=5.5)
+            pdf.h3(text)
         elif kind == "p":
-            pdf.para(text, size=10.5, h=5.2)
+            pdf.para(text)
         elif kind == "bold":
-            pdf.para(text, size=10.5, style="B", h=5.2)
+            pdf.para(text, style="B")
         elif kind == "small":
-            pdf.para(text, size=9, h=4.4)
+            pdf.para(text, size=ps.SIZE_SMALL, color="muted")
         elif kind == "note":
-            pdf.para(text, size=10, style="I", h=5)
+            pdf.para(text, size=ps.SIZE_SMALL, style="I", color="muted")
         elif kind == "bullet":
-            pdf.bullet(text, size=10)
-        elif kind in ("check", "check_done"):
-            pdf.bullet(text, mark="[x]" if kind == "check_done" else "[ ]", size=10)
+            pdf.bullet(text)
         elif kind == "box":
-            pdf.set_fill_color(243, 244, 246)
-            pdf.set_font("Helvetica", "B", 10.5)
-            pdf.multi_cell(0, 6, pk._t(text), fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-            pdf.ln(1.5)
+            pdf.para(text, size=ps.SIZE_SMALL, style="B", color="muted", after=2.5)
         elif kind == "rule":
-            pdf.ln(1)
-            pdf.set_draw_color(150, 150, 150)
-            pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
-            pdf.ln(3)
+            pdf.rule()
         elif kind == "gap":
             pdf.ln(2.5)
-    pages = pdf.page_no()
-    return bytes(pdf.output()), pages
+        elif kind == "lfrom":
+            pdf.letter_line("from", text)
+        elif kind == "ldate":
+            pdf.letter_line("date", text)
+        elif kind == "lto":
+            pdf.letter_line("to", text)
+        elif kind == "lre":
+            pdf.letter_line("re", text)
+        elif kind == "lbody":
+            pdf.letter_line("body", text)
+        elif kind == "lclose":
+            pdf.letter_line("close", text)
+        elif kind == "lsign":
+            pdf.letter_line("sign", text)
 
 
 def _render(d: Draft, lang: Lang, title: str) -> tuple[bytes, int]:
-    return render_blocks(d.blocks, lang, title)
+    return render_blocks(d.blocks, lang, title, d.today, d.who)
 
 
 def _pdf_response(content: bytes, filename: str) -> Response:
@@ -917,7 +1107,7 @@ def _preview(d: Draft, lang: Lang, title: str) -> DraftPreview:
         pages=pages,
         suggested=d.suggested,
         deadline=d.deadline,
-        blocks=[b for b in d.blocks if b[0] != "page"],
+        blocks=preview_blocks(d.blocks, lang),
         included=d.included or [],
         left_out=d.left_out or [],
     )
