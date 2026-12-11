@@ -43,6 +43,17 @@ PEOPLE_PER_LINE = _G.people_per_line.value
 STREET_NAMES = list(_G.street_names.value)[:N_STREETS]
 
 
+def schematic_xy(street_index: int, house_no: int, spacing: float = 100.0, side_offset: float = 12.0) -> tuple[float, float]:
+    """Local grid position from the street and house number. Pure arithmetic, no random draws and no geography.
+
+    Streets run along y in order of their index, so x is the street column. House number sets y.
+    Spacing and offset are diagram units, not metres or degrees. Odd numbers sit left of the street line.
+    The result is a diagram layout and never a latitude or longitude.
+    """
+    side = -side_offset if house_no % 2 else side_offset
+    return float(street_index) * spacing + side, float(house_no)
+
+
 def make_synthetic_inventory(n: int = 4000, seed: int = 0) -> tuple[Inventory, dict[str, bool]]:
     """Return (Inventory, truth). `truth` maps line_id -> True if the line truly has lead.
 
@@ -81,6 +92,7 @@ def make_synthetic_inventory(n: int = 4000, seed: int = 0) -> tuple[Inventory, d
     truth: dict[str, bool] = {}
     for i in range(n):
         lid = f"L{i:05d}"
+        gx, gy = schematic_xy(int(street_of[i]), int(house_no[i]))
         mat = (Material.LEAD if is_lead[i] else Material.NON_LEAD) if verified[i] else Material.UNKNOWN
         lines.append(
             ServiceLine(
@@ -93,6 +105,7 @@ def make_synthetic_inventory(n: int = 4000, seed: int = 0) -> tuple[Inventory, d
                 verified=bool(verified[i]),
                 is_school_or_childcare=bool(school[i]),
                 source="synthetic generator (demo data, not a real utility)",
+                x=gx, y=gy,
             )
         )
         truth[lid] = bool(is_lead[i])

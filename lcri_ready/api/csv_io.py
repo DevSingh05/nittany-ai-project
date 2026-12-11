@@ -11,6 +11,7 @@ Column spec for an uploaded inventory (header row required, order free, extra co
   verified                optional yes/no/true/false/1/0 (physically verified, blank = no)
   is_school_or_childcare  optional yes/no/true/false/1/0 (blank = no)
   source                  optional text (where the record came from)
+  lat, lon                optional WGS84 decimal degrees, given together (blank = no map position)
 
 Friendly synonyms accepted for materials: "galvanized", "grr", "copper", "plastic", "pvc", "pex",
 "unk", "?" etc. Bad rows are reported, never raised, and never abort the other rows.
@@ -25,7 +26,7 @@ from ..schemas import ComplianceReport, Inventory, Material, RiskScore, ServiceL
 
 COLUMNS = [
     "line_id", "address", "utility_side", "customer_side", "year_built",
-    "install_year", "verified", "is_school_or_childcare", "source",
+    "install_year", "verified", "is_school_or_childcare", "source", "lat", "lon",
 ]
 MAX_ROWS = 20000
 
@@ -41,9 +42,9 @@ _TRUE = {"yes", "y", "true", "t", "1"}
 _FALSE = {"no", "n", "false", "f", "0", ""}
 
 TEMPLATE_EXAMPLE = [
-    ["L-0001", "12 Main St", "lead", "unknown", "1925", "", "yes", "no", "2019 records review"],
-    ["L-0002", "14 Main St", "unknown", "unknown", "1948", "", "no", "no", ""],
-    ["L-0003", "Elm Elementary, 1 Elm St", "unknown", "non_lead", "1962", "1990", "no", "yes", "tap card"],
+    ["L-0001", "12 Main St", "lead", "unknown", "1925", "", "yes", "no", "2019 records review", "", ""],
+    ["L-0002", "14 Main St", "unknown", "unknown", "1948", "", "no", "no", "", "", ""],
+    ["L-0003", "Elm Elementary, 1 Elm St", "unknown", "non_lead", "1962", "1990", "no", "yes", "tap card", "", ""],
 ]
 
 
@@ -87,6 +88,19 @@ def _year(raw: str, col: str) -> int | None:
     return y
 
 
+def _coord(raw: str, col: str, limit: float) -> float | None:
+    s = (raw or "").strip()
+    if not s:
+        return None
+    try:
+        v = float(s)
+    except ValueError:
+        raise ValueError(f"{col}: '{raw}' is not a number") from None
+    if not -limit <= v <= limit:
+        raise ValueError(f"{col}: {v} is outside -{limit:g} to {limit:g}")
+    return v
+
+
 def parse_csv(text: str) -> tuple[list[ServiceLine], list[dict[str, Any]]]:
     """Return (valid lines, problems). Each problem: {row, line_id, message}. Row 1 is the header."""
     problems: list[dict[str, Any]] = []
@@ -123,8 +137,12 @@ def parse_csv(text: str) -> tuple[list[ServiceLine], list[dict[str, Any]]]:
                     raise ValueError(f"line_id: '{lid}' appears more than once")
                 if not row.get("address", "").strip():
                     raise ValueError("address: required")
+                lat = _coord(row.get("lat", ""), "lat", 90)
+                lon = _coord(row.get("lon", ""), "lon", 180)
+                if (lat is None) != (lon is None):
+                    raise ValueError("lat and lon must be given together")
                 line = ServiceLine(
-                    line_id=lid,
+                    line_id=lid, lat=lat, lon=lon,
                     address=row["address"].strip(),
                     utility_side=_material(row.get("utility_side", ""), "utility_side"),
                     customer_side=_material(row.get("customer_side", ""), "customer_side"),
@@ -165,6 +183,7 @@ def inventory_to_csv(inv: Inventory) -> str:
         ln.line_id, ln.address, ln.utility_side.value, ln.customer_side.value,
         ln.year_built or "", ln.install_year or "", "yes" if ln.verified else "no",
         "yes" if ln.is_school_or_childcare else "no", ln.source or "",
+        "" if ln.lat is None else ln.lat, "" if ln.lon is None else ln.lon,
     ] for ln in inv.lines])
 
 
