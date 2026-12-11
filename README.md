@@ -38,7 +38,7 @@ make setup                  # installs backend + frontend deps
 make dev                    # API on :8000, web on :3000
 ```
 
-No API key? Set `DEMO_MODE=true` in `.env`. Every endpoint then works offline, with three demo personas (Maria, James, Priya) and sample documents in `frontend/public/demo-docs/`. Run the web app on port 3000; that's the backend's allowed CORS origin.
+No API key? Set `DEMO_MODE=true` in `.env`. Every endpoint then works offline, with four demo personas (Maria, James, Priya, Jordan) and sample documents in `frontend/public/demo-docs/`. Run the web app on port 3000; that's the backend's allowed CORS origin.
 
 **Use the free Gemini tier only with the synthetic sample documents.** Google's terms say free-tier inputs may be used to improve Google products and read by human reviewers. Real people's documents need the Anthropic API or a paid Gemini project. Details in the [model card](docs/model-card.md#7-misuse-plan).
 
