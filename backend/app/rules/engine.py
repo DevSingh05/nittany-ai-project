@@ -11,7 +11,7 @@ needs_info (gate unknown) or at_risk (gate failed).
 
 from datetime import date, timedelta
 
-from ..schemas import EvaluateResponse, Facts, Program, ProgramResult, RuleHit, Status
+from ..schemas import EvaluateResponse, Facts, Lang, Program, ProgramResult, RuleHit, Status
 from . import medicaid, snap
 from .base import Context, Kind, Rule, Tri
 
@@ -101,6 +101,19 @@ def evaluate_program(facts: Facts, program: Program, ctx: Context) -> ProgramRes
     )
 
 
+def decision_note(results: list[ProgramResult], lang: Lang = Lang.en) -> str:
+    """Say plainly that the rules engine decided, and which rules it relied on."""
+    cited = [h.rule_id for r in results for h in r.hits if h.met is True]
+    if lang == Lang.es:
+        rules = ", ".join(cited) if cited else "ninguna regla cumplida todavía"
+        return (
+            f"Decisión tomada por el motor de reglas de CoverageKeeper v{RULES_VERSION} "
+            f"({rules}), no por IA."
+        )
+    rules = ", ".join(cited) if cited else "no rule met yet"
+    return f"Decision made by CoverageKeeper rules engine v{RULES_VERSION} ({rules}), not by AI."
+
+
 def evaluate(facts: Facts) -> EvaluateResponse:
     by_program: dict[Program, ProgramResult] = {}
     ctx = Context()
@@ -111,8 +124,11 @@ def evaluate(facts: Facts) -> EvaluateResponse:
                 ctx = Context(snap_status=by_program[program].status)
     # Keep the order the caller asked for.
     seen = dict.fromkeys(facts.programs)
+    results = [by_program[p] for p in seen]
     return EvaluateResponse(
-        results=[by_program[p] for p in seen],
+        results=results,
         rules_version=RULES_VERSION,
         disclaimer=DISCLAIMER,
+        decided_by="rules-engine",
+        decision_note=decision_note(results),
     )

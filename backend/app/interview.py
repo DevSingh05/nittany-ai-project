@@ -13,9 +13,18 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from . import llm
+from . import guard, llm
 from .config import get_settings
-from .schemas import ChatMessage, Facts, InterviewRequest, InterviewResponse, Lang, Program
+from .rules.engine import evaluate
+from .schemas import (
+    ChatMessage,
+    Facts,
+    GuardReport,
+    InterviewRequest,
+    InterviewResponse,
+    Lang,
+    Program,
+)
 
 log = logging.getLogger(__name__)
 
@@ -144,6 +153,22 @@ DONE = {
     "reglas.",
 }
 THANKS = {Lang.en: "Thanks.", Lang.es: "Gracias."}
+NOTED_HOURS = {
+    Lang.en: "Thanks, I noted {v} hours a month.",
+    Lang.es: "Gracias, anoté {v} horas al mes.",
+}
+NOTED_MONEY = {
+    Lang.en: "Thanks, I noted ${v} a month.",
+    Lang.es: "Gracias, anoté ${v} al mes.",
+}
+KNOWN_WORK = {
+    Lang.en: "From what you shared so far, you work about {h} hours a month and earn about ${m}.",
+    Lang.es: "Según lo que compartió, trabaja unas {h} horas al mes y gana unos ${m}.",
+}
+KNOWN_DEADLINE = {
+    Lang.en: "Your earliest deadline is {d}.",
+    Lang.es: "Su fecha límite más cercana es el {d}.",
+}
 
 
 def _relevant(field: str, facts: Facts) -> bool:
@@ -267,11 +292,29 @@ def _asked_fields(messages: list[ChatMessage]) -> set[str]:
     return {f for m in messages if m.role == "assistant" and (f := _field_for_question(m.content))}
 
 
+def _num_text(v: float) -> str:
+    return f"{v:,.0f}" if v == int(v) else f"{v:,.2f}"
+
+
+def known_summary(facts: Facts, lang: Lang) -> str:
+    """One or two sentences restating numbers we already have (all from Facts or the engine)."""
+    parts = []
+    h, m = facts.monthly_work_hours, facts.monthly_earned_income
+    if h and m:
+        parts.append(KNOWN_WORK[lang].format(h=_num_text(round(h)), m=_num_text(round(m))))
+    deadlines = [r.deadline for r in evaluate(facts).results if r.deadline]
+    if deadlines:
+        parts.append(KNOWN_DEADLINE[lang].format(d=guard.fmt_date(min(deadlines), lang)))
+    return " ".join(parts)
+
+
 def scripted_turn(req: InterviewRequest) -> InterviewResponse:
     """Deterministic interviewer: parse the last answer, ask the next open question."""
     lang = req.lang
     facts = req.facts.model_copy(deep=True)
     msgs = req.messages
+    first_turn = not any(m.role == "assistant" for m in msgs)
+    lead = THANKS[lang]
 
     last_q = next((m for m in reversed(msgs) if m.role == "assistant"), None)
     last_a = msgs[-1] if msgs and msgs[-1].role == "user" else None
@@ -284,11 +327,18 @@ def scripted_turn(req: InterviewRequest) -> InterviewResponse:
                 if field == "age":
                     val = int(val)
                 facts = facts.model_copy(update={field: val})
+                if field in ("monthly_work_hours", "monthly_volunteer_hours"):
+                    lead = NOTED_HOURS[lang].format(v=_num_text(val))
+                elif field == "monthly_earned_income":
+                    lead = NOTED_MONEY[lang].format(v=_num_text(val))
 
+    summary = known_summary(facts, lang) if first_turn else ""
     remaining = open_questions(facts, skip=_asked_fields(msgs), priority=req.missing_facts)
     if not remaining:
-        return InterviewResponse(reply=DONE[lang], facts=facts, done=True)
-    lead = INTRO[lang] if not any(m.role == "assistant" for m in msgs) else THANKS[lang]
+        reply = " ".join(p for p in (summary, DONE[lang]) if p)
+        return InterviewResponse(reply=reply, facts=facts, done=True)
+    if first_turn:
+        lead = " ".join(p for p in (INTRO[lang], summary) if p)
     reply = f"{lead} {QUESTIONS[remaining[0]][lang]}"
     return InterviewResponse(reply=reply, facts=facts, done=False)
 
@@ -418,7 +468,14 @@ time, before anything else: {fields}
 """
 
 
-def claude_turn(req: InterviewRequest) -> InterviewResponse:
+REPAIR_NOTE = """
+
+Your last draft reply mentioned {items}, which do not appear in the facts, the documents, the \
+rules check or anything the person said. Write the reply again without those numbers or dates. \
+Only state a number, date or rule ID if it appears above or in the conversation."""
+
+
+def claude_turn(req: InterviewRequest, repair_items: list[str] | None = None) -> InterviewResponse:
     lang = req.lang
     open_fields = open_questions(req.facts, priority=req.missing_facts)
     targeted = [f for f in dict.fromkeys(req.missing_facts) if getattr(req.facts, f, 0) is None]
@@ -428,6 +485,8 @@ def claude_turn(req: InterviewRequest) -> InterviewResponse:
         open_fields=", ".join(open_fields) or "(none: wrap up)",
         facts_json=req.facts.model_dump_json(indent=1),
     )
+    if repair_items:
+        system += REPAIR_NOTE.format(items=", ".join(f'"{i}"' for i in repair_items))
     raw = llm.structured(
         messages=_api_messages(req.messages),
         schema=INTERVIEW_SCHEMA,
@@ -451,13 +510,67 @@ def claude_turn(req: InterviewRequest) -> InterviewResponse:
     return InterviewResponse(reply=reply, facts=facts, done=done)
 
 
-def run_interview(req: InterviewRequest) -> InterviewResponse:
+def _draft(req: InterviewRequest, repair_items: list[str] | None = None) -> InterviewResponse:
+    """One reply: the model in live mode (script if the call fails), the script in DEMO_MODE."""
     if get_settings().demo_mode:
         return scripted_turn(req)
     try:
-        return claude_turn(req)
+        return claude_turn(req, repair_items)
     except llm.RECOVERABLE_ERRORS as e:  # network / auth / refusal: keep the conversation going
         log.warning("interview: model call failed, using script: %s", e)
     except (ValidationError, ValueError, TypeError, AttributeError, KeyError) as e:
         log.warning("interview: bad model output, using script: %s", e)
     return scripted_turn(req)
+
+
+def _template_reply(req: InterviewRequest, facts: Facts) -> tuple[str, bool]:
+    """A safe reply with no numbers of its own: the next scripted question, or the done line."""
+    remaining = open_questions(facts, skip=_asked_fields(req.messages), priority=req.missing_facts)
+    if not remaining:
+        return DONE[req.lang], True
+    first_turn = not any(m.role == "assistant" for m in req.messages)
+    lead = INTRO[req.lang] if first_turn else THANKS[req.lang]
+    return f"{lead} {QUESTIONS[remaining[0]][req.lang]}", False
+
+
+def _trusted_texts() -> list[str]:
+    texts = [t for d in (INTRO, DONE, THANKS) for t in d.values()]
+    return texts + [t for by_lang in QUESTIONS.values() for t in by_lang.values()]
+
+
+def run_interview(req: InterviewRequest) -> InterviewResponse:
+    """Draft a reply, then run the provenance guard on it: repair once, then use a template."""
+    tamper = req.tamper or get_settings().guard_tamper
+    resp = _draft(req)
+    allowed = guard.build_allowed(
+        [req.facts, resp.facts],
+        documents=req.documents,
+        user_texts=[m.content for m in req.messages if m.role == "user"],
+        trusted_texts=_trusted_texts(),
+    )
+    report = GuardReport(tampered=tamper)
+
+    for attempt in (1, 2):
+        if tamper:
+            resp.reply = guard.tamper(resp.reply, allowed, req.lang)
+        result = guard.check(resp.reply, allowed)
+        report.checked += result.checked
+        if result.ok:
+            report.verified = result.checked
+            report.repaired = attempt == 2
+            break
+        report.rejected += [r for r in result.rejected if r not in report.rejected]
+        guard.log_rejection(
+            "interview", result.rejected, attempt=attempt, tampered=tamper,
+            demo_mode=get_settings().demo_mode,
+        )  # fmt: skip
+        if attempt == 1:
+            resp = _draft(req, repair_items=result.rejected)
+    else:
+        reply, done = _template_reply(req, resp.facts)
+        resp = InterviewResponse(reply=reply, facts=resp.facts, done=done or resp.done)
+        report.fallback_used = True
+        report.verified = guard.check(reply, allowed).checked
+
+    resp.guard = report
+    return resp
