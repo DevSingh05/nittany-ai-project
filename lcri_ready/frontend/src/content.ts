@@ -7,10 +7,146 @@ export const content = {
   skip: 'Skip to main content',
   nav: {
     label: 'Main sections',
+    home: 'Start here',
     lookup: 'Look up an address',
     system: 'Water system view',
+    timeline: 'Timeline',
+    how: 'How it works',
+    about: 'About the data',
     upload: 'Your inventory',
   },
+
+  titles: {
+    home: 'LCRI-Ready',
+    lookup: 'Look up an address',
+    system: 'Water system view',
+    timeline: 'Timeline',
+    how: 'How it works',
+    about: 'About the data',
+    upload: 'Your inventory',
+    missing: 'Page not found',
+  },
+
+  sceneNames: {
+    street: 'Cutaway of a street with a water main and service lines',
+    journey: 'Water travelling from the plant to a tap',
+    pipe: 'Lead pipe and copper pipe in cross section',
+    timeline: 'A road with milestones',
+    lookup: 'A parent looking up a school on a phone',
+    inspect: 'A crew inspecting a service line',
+    empty: 'An empty result',
+  },
+
+  captions: {
+    street:
+      'What you are looking at: a cutaway of a street. The water main runs under the road. A thin service line branches off to each home and to the school. One line is called out because nobody has checked what it is made of.',
+    journey:
+      'What you are looking at: the path of drinking water, from the treatment plant to the main, along a service line and out of a tap. The question mark sits on the service line, the part nobody has checked yet.',
+    pipe:
+      'What you are looking at: two pipes cut open. One is lead and one is copper. An inventory records which material each service line is made of.',
+    timeline:
+      'What you are looking at: a road with a milestone for each date in the rules. The stop marked today shows where you are now.',
+    lookup:
+      'What you are looking at: a parent looking up a child\'s school on a phone and reading what the inventory records about it.',
+    inspect:
+      'What you are looking at: a crew inspecting a service line. An inspection is how an unknown material becomes a known one.',
+    empty: 'What you are looking at: an empty result. Nothing matched.',
+  },
+
+  story: {
+    kicker: 'Lead and Copper Rule Improvements, made readable',
+    title: 'Most of the pipe is out of sight. Some of it is still unchecked.',
+    lede:
+      'Every home and school is joined to the water main by a service line. Water systems must keep an inventory of what those lines are made of. Where the material is unknown, someone has to go and look. LCRI-Ready helps with that.',
+    ctaLookup: 'Look up a school or child care',
+    ctaSystem: 'See the water system demo',
+    liveHeading: 'The loaded inventory right now',
+    liveLede: 'These numbers are read from the inventory the service loaded for this page.',
+    liveLines: 'lines in the inventory',
+    liveUnknown: 'percent with an unknown material',
+    liveFirst: 'lines ranked inspect first',
+    journeyHeading: 'The part nobody has checked',
+    journeyBody:
+      'Water leaves the plant and passes through the main. Then it enters the service line that runs to a building. In many places, the record for that last stretch is missing or has never been confirmed by looking.',
+    pipeHeading: 'Why the material matters',
+    pipeBody:
+      'Old service lines can be made of lead. The rule asks every system to know which of its lines are lead, galvanized steel that may need replacement, or something else. This tool shows what an inventory records. It does not test water.',
+    twoHeading: 'Two ways in',
+    forParents: 'For parents and child care directors',
+    forParentsBody:
+      'Type the address of a school or child care. See what the inventory records, with its source and time, and send a polite request for confirmation.',
+    forSystems: 'For small water systems',
+    forSystemsBody:
+      'Walk through your inventory, see which unknown lines to inspect first, and read the dates the rule sets, with a plan for this month.',
+    inspectHeading: 'Looking is how unknown becomes known',
+    inspectBody:
+      'The ranking points a crew at the lines to inspect first. The crew decides what each line is. Only inspection or records can settle it.',
+  },
+
+  pageIntro: {
+    lookup: 'Find out what the inventory says about a school or child care address.',
+    system: 'Walk through a water system inventory in four short steps.',
+    timeline: 'The dates the rule sets, counted from today.',
+    how: 'Plain answers to four questions about lead service lines and this tool.',
+    about: 'Where the data comes from and what is real or synthetic.',
+    upload: 'Check your own inventory file and bring it into the demo.',
+  },
+
+  timeline: {
+    lede:
+      'Dates and statuses come from the compliance rules in the service. Each stop shows a rule, its date, how far away it is and whether the rule text has been confirmed.',
+    today: 'Today',
+    asOf: 'Dates counted from',
+    roadLabel: 'Road to the compliance dates, in date order',
+    noDated: 'The service returned no dated rules for this inventory.',
+    undated: 'Rules without a date',
+    waiting: 'Reading the rules from the service.',
+  },
+
+  how: {
+    lede: 'Four short answers. Each one stands on its own.',
+    q1: 'What is a lead service line?',
+    a1: 'A service line is the small pipe that joins the water main in the street to a building. If that pipe is made of lead, or has a lead connector, it is a lead service line. Galvanized steel pipe can also be a concern when it sits downstream of lead, which the rule calls galvanized requiring replacement.',
+    q2: 'Why do unknown lines matter?',
+    a2: 'A line with an unknown material cannot be treated as not lead. The rule asks systems to resolve unknown lines. Until someone looks at a line or finds a record, nothing can be said about it.',
+    q3: 'How is a ranking different from a finding?',
+    a3: 'A finding is a statement about a rule or a recorded material and it comes from code that follows the rule. A ranking is a model score that orders unknown lines for inspection. It is not a finding about any line, and the model is shown on synthetic data only. The reasons beside each rank are the factors the model weighed.',
+    q4: 'What is verified and what is not?',
+    a4: 'Every rule carries a citation and a flag. A verified rule had its text read from a primary source. An unverified rule could not be confirmed, so no decision is made for it and it never shows as done.',
+    ruleCount: (v: number, u: number) =>
+      `In the checklist loaded now, ${v} ${v === 1 ? 'rule is' : 'rules are'} verified and ${u} ${u === 1 ? 'is' : 'are'} not.`,
+    notWaterTest: 'An inventory record is not a water test.',
+    next: 'Try it',
+  },
+
+  about: {
+    lede: 'What this tool reads, where it comes from and what it cannot tell you.',
+    nowHeading: 'The data on screen right now',
+    nowType: 'Data type',
+    nowSource: 'Source',
+    nowFetched: 'Fetched',
+    nowSystem: 'Water system',
+    types: {
+      synthetic: 'Synthetic. Generated with a known answer to test the tool. Not a real water system.',
+      public_record: 'Real public data. A public inventory is not a determination for that system.',
+      system_supplied: 'Supplied by you. Processed in memory and not stored by the service.',
+    } as Record<string, string>,
+    datasetsHeading: 'Datasets the service offers',
+    datasetsNone: 'The service does not list public datasets yet. Only the synthetic sample and your own uploads are available.',
+    realHeading: 'What is real and what is not',
+    realBody:
+      'The rule dates, citations and verified flags come from the compliance rules in the service. The sample inventory and the ranking model are synthetic. Nothing here has been tested on a real water system.',
+    privacyHeading: 'What is stored',
+    privacyBody:
+      'Nothing. Searches run in your browser. Uploaded files are processed in memory for one request. Requests for confirmation are text for you to copy or open in your own email app.',
+    limitsHeading: 'What this cannot tell you',
+    limitsBody:
+      'It cannot tell you about the water that comes out of any tap. For that you need a water test, which you can ask the utility or child care director about.',
+  },
+
+  missing: { body: 'There is nothing at this address.', home: 'Back to the start' },
+
+  scenePlaceholder: 'Illustration coming soon.',
 
   banner: {
     synthetic: 'Synthetic demo data. Not a real water system.',
