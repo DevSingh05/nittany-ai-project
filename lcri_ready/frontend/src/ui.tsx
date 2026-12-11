@@ -143,7 +143,8 @@ export function CountUp({ value, digits = 0 }: { value: number; digits?: number 
     return () => c.stop()
   }, [seen, value, reduce])
   return (
-    <span ref={ref} aria-label={value.toFixed(digits)}>
+    <span ref={ref}>
+      <span className="sr-only">{value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}</span>
       <span aria-hidden="true">{shown.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}</span>
     </span>
   )

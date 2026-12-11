@@ -259,6 +259,7 @@ export function Lookup({ data }: { data: Data }) {
                   <div>
                     <h3 style={{ fontSize: '1.6rem' }}>{c.hero.noMatchTitle}</h3>
                     <p>{c.hero.noMatchBody}</p>
+                    {loaded.truncated && <p>{c.hero.partialNotFound}</p>}
                   </div>
                 </div>
               </div>

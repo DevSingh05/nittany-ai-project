@@ -157,6 +157,8 @@ export const content = {
     publicNoSource: 'Source not reported',
     supplied: 'Your uploaded inventory. It is processed in memory for each request and the service stores nothing.',
     loading: 'Loading data from the service.',
+    partial: (shown: string, total: string) =>
+      `This view holds ${shown} of the ${total} lines in the source inventory. An address that is not found here may still be in the full inventory.`,
   },
 
   hero: {
@@ -173,6 +175,7 @@ export const content = {
     matchCount: (n: number, shown: number) =>
       n > shown ? `${n} records match. Showing the first ${shown}.` : `${n} ${n === 1 ? 'record matches' : 'records match'}.`,
     noMatchTitle: 'No record found for that address',
+    partialNotFound: 'Only part of the source inventory is loaded here, so a missing address may still appear in the full inventory.',
     noMatchBody:
       'This inventory has no line at that address. That does not tell you anything about the water there. We do not guess. Ask the child care director or the water utility directly using the request below.',
     tooShort: 'Keep typing. Two or more characters are needed to search.',

@@ -38,6 +38,14 @@ export function Banner({ loaded, busy }: { loaded: Loaded | null; busy: boolean 
               <strong>{c.banner.supplied}</strong>
             </p>
           )}
+          {loaded.truncated && loaded.totalLines !== null && (
+            <p>
+              {c.banner.partial(
+                loaded.inventory.lines.length.toLocaleString('en-US'),
+                loaded.totalLines.toLocaleString('en-US'),
+              )}
+            </p>
+          )}
           {loaded.stub && <p>{c.banner.stub}</p>}
         </div>
       </div>

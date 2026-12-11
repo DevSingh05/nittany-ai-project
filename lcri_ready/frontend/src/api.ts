@@ -55,20 +55,22 @@ function asProvenance(v: unknown, fallback: Provenance): Provenance {
 /** Normalise any inventory-bearing response into the shape the app uses. */
 export function toLoaded(data: Record<string, unknown>, loadedAt = new Date()): Loaded {
   const inventory = data.inventory as Inventory
-  const meta = (data.dataset ?? data.meta ?? data) as Record<string, unknown>
-  const apiTime = [meta.fetched_at, meta.fetchedAt, meta.retrieved_at].find((x) => typeof x === 'string') as
-    | string
-    | undefined
-  const src = [meta.source, meta.source_label, meta.source_name].find((x) => typeof x === 'string') as
-    | string
-    | undefined
+  const ds = (data.dataset ?? {}) as Record<string, unknown>
+  const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
+  const apiTime = str(data.fetched_at) ?? str(ds.fetched_at)
+  const title = str(ds.title) ?? str(ds.name)
+  const publisher = str(ds.publisher)
+  const total = typeof data.total_lines === 'number' ? data.total_lines : null
   return {
     inventory,
     stub: data.stub === true,
-    provenance: asProvenance(data.provenance, inventory.system.provenance),
-    sourceLabel: src ?? null,
+    provenance: asProvenance(data.provenance ?? ds.provenance, inventory.system.provenance),
+    sourceLabel: title ? (publisher ? `${title}, ${publisher}` : title) : null,
+    sourceUrl: str(ds.source_url) ?? null,
     fetchedAt: apiTime ?? loadedAt.toISOString(),
     fetchedAtFromApi: Boolean(apiTime),
+    truncated: data.inventory_truncated === true,
+    totalLines: total,
   }
 }
 
@@ -94,8 +96,10 @@ export async function listDatasets(): Promise<DatasetInfo[]> {
       .filter((r) => typeof r.id === 'string')
       .map((r) => ({
         id: r.id as string,
-        name: typeof r.name === 'string' ? r.name : (r.id as string),
-        description: typeof r.description === 'string' ? r.description : null,
+        name: typeof r.title === 'string' ? r.title : typeof r.name === 'string' ? r.name : (r.id as string),
+        description: typeof r.note === 'string' ? r.note : typeof r.description === 'string' ? r.description : null,
+        sourceUrl: typeof r.source_url === 'string' ? r.source_url : null,
+        rowCount: typeof r.row_count === 'number' ? r.row_count : null,
         provenance:
           r.provenance === 'synthetic' || r.provenance === 'system_supplied' || r.provenance === 'public_record'
             ? (r.provenance as Provenance)

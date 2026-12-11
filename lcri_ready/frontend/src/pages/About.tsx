@@ -31,7 +31,7 @@ export function About() {
               </div>
               <div>
                 <dt>{a.nowSource}</dt>
-                <dd>{loaded.sourceLabel ?? c.banner.publicNoSource}</dd>
+                <dd>{loaded.sourceLabel ?? c.banner.publicNoSource}{loaded.sourceUrl && (<> <a href={loaded.sourceUrl} target="_blank" rel="noreferrer">{c.tabs.compliance.sourceLink}</a></>)}</dd>
               </div>
               <div>
                 <dt>{a.nowFetched}</dt>
@@ -62,6 +62,7 @@ export function About() {
                   <strong>{d.name}</strong>
                   {d.provenance && <span className="muted"> {a.types[d.provenance]}</span>}
                   {d.description && <p className="muted">{d.description}</p>}
+                  {d.rowCount !== null && <p className="muted">{d.rowCount.toLocaleString("en-US")} lines in the source</p>}
                 </li>
               ))}
             </ul>

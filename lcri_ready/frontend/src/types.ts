@@ -91,6 +91,10 @@ export interface Loaded {
   provenance: Provenance
   /** Short label for where the data came from, as reported by the API. */
   sourceLabel: string | null
+  sourceUrl: string | null
+  /** True when the service loaded only part of a larger inventory. */
+  truncated: boolean
+  totalLines: number | null
   /** ISO time the data was fetched or loaded. For a sample or upload this is the load time in this browser. */
   fetchedAt: string
   /** True when fetchedAt came from the API rather than from this browser. */
@@ -101,5 +105,7 @@ export interface DatasetInfo {
   id: string
   name: string
   description: string | null
+  sourceUrl: string | null
+  rowCount: number | null
   provenance: Provenance | null
 }
