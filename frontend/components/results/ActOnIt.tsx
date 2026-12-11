@@ -4,13 +4,13 @@
 // and the "What to tell DHS" script. Nothing here calls a model. The script comes from
 // POST /api/script (fixed templates) and the card is hidden if that call fails.
 
-import { CalendarPlus, Copy, ExternalLink, Square, Volume2 } from "lucide-react";
+import { CalendarPlus, Copy, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getScript } from "@/lib/api";
 import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
 import { buildIcsMany, downloadIcs } from "@/lib/ics";
 import type { EvaluateResponse, Facts, Lang, ProgramResult, ProgramScript, ScriptResponse } from "@/lib/types";
-import { Button, Tag } from "@/components/shared/ui";
+import { Button } from "@/components/shared/ui";
 
 const noopSubscribe = () => () => {};
 const SPEECH_LANG: Record<Lang, string> = { en: "en-US", es: "es-US" };
@@ -164,35 +164,73 @@ export function OverTime({ lang, result }: { lang: Lang; result: EvaluateRespons
   );
 }
 
-export function ScriptCard({ script, lang }: { script: ScriptResponse; lang: Lang }) {
+export function ScriptCard({
+  script,
+  lang,
+  results,
+  name,
+  onAnswer,
+}: {
+  script: ScriptResponse;
+  lang: Lang;
+  results: ProgramResult[];
+  name: string;
+  onAnswer: (missingFacts: string[]) => void;
+}) {
   return (
-    <section className="flex animate-fade flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <p className="text-ink">{t(lang, "scriptIntro")}</p>
-        <Tag className="self-start">{t(lang, "scriptNoAi")}</Tag>
-      </div>
-      <ul className={`grid gap-4 ${script.scripts.length > 1 ? "md:grid-cols-2" : ""}`}>
-        {script.scripts.map((s) => (
-          <li key={s.program}>
-            <ProgramScriptBlock s={s} lang={lang} disclaimer={script.disclaimer} />
-          </li>
-        ))}
-      </ul>
-      <p className="border-l-2 border-line-strong pl-3 text-sm text-ink">{script.disclaimer}</p>
-    </section>
+    <ul className={`grid gap-6 ${script.scripts.length > 1 ? "md:grid-cols-2" : ""}`}>
+      {script.scripts.map((s) => (
+        <li key={s.program}>
+          <ProgramScriptBlock
+            s={s}
+            lang={lang}
+            result={results.find((r) => r.program === s.program)}
+            name={name}
+            onAnswer={onAnswer}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function ProgramScriptBlock({ s, lang, disclaimer }: { s: ProgramScript; lang: Lang; disclaimer: string }) {
+const MAX_LINES = 2;
+const MAX_ITEMS = 2;
+
+/**
+ * Plain card for one program: up to two sentences to say, one "bring or keep" line and the date.
+ * A sentence is shown only when the rules engine says its rule is met for this person's facts.
+ */
+function ProgramScriptBlock({
+  s,
+  lang,
+  result,
+  name,
+  onAnswer,
+}: {
+  s: ProgramScript;
+  lang: Lang;
+  result?: ProgramResult;
+  name: string;
+  onAnswer: (missingFacts: string[]) => void;
+}) {
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const program = programLabels[lang][s.program] ?? s.program;
-  const full = `${program}\n${s.text}\n\n${disclaimer}`;
+  const metIds = new Set((result?.hits ?? []).filter((h) => h.met === true).map((h) => h.rule_id));
+  const lines = s.lines.filter((ln) => metIds.has(ln.rule_id)).slice(0, MAX_LINES);
+  const items = (s.attach_now.length > 0 ? s.attach_now : s.keep_for_later).slice(0, MAX_ITEMS);
+  const bring = items.length > 0 ? t(lang, "scriptBring", { items: items.join(", ") }) : "";
+  const date = result?.deadline ?? s.deadline;
+  const dateLine = date ? t(lang, "scriptAnswerBy", { date: formatDate(date, lang) }) : "";
   // Proof names come from the rules engine, which writes them in English.
   const proofLang = lang === "en" ? undefined : "en";
 
   const copy = async () => {
+    const text = [name.trim(), t(lang, "scriptHeading", { program }), ...lines.map((l) => l.say), bring, dateLine]
+      .filter(Boolean)
+      .join("\n");
     try {
-      await navigator.clipboard.writeText(full);
+      await navigator.clipboard.writeText(text);
       setCopied("ok");
     } catch {
       setCopied("failed");
@@ -200,88 +238,59 @@ function ProgramScriptBlock({ s, lang, disclaimer }: { s: ProgramScript; lang: L
   };
 
   return (
-    <article
-      aria-labelledby={`script-${s.program}`}
-      className="flex h-full flex-col gap-3 rounded-xl border border-line p-4"
-    >
-      <h3 id={`script-${s.program}`} className="font-display text-lg text-ink">
-        {program}
+    <article aria-labelledby={`script-${s.program}`} className="flex h-full flex-col gap-4 rounded-xl border border-line p-5 sm:p-6">
+      <h3 id={`script-${s.program}`} className="font-display text-2xl text-ink">
+        {t(lang, "scriptHeading", { program })}
       </h3>
-      <p className="text-ink">{s.intro}</p>
-      {s.lines.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {s.lines.map((ln) => (
-            <li key={ln.rule_id} className="flex flex-col gap-1 border-l-2 border-brand px-3 py-1">
-              <p className="text-lg leading-snug font-semibold text-ink">“{ln.say}”</p>
-              {!ln.templated && ln.detail && (
-                <p lang={proofLang} className="text-sm text-ink">
-                  {ln.detail}
-                </p>
-              )}
-              <details className="text-xs text-muted">
-                <summary className="min-h-6 cursor-pointer">{t(lang, "detailsLabel")}</summary>
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
-                  <span>{t(lang, "scriptRule", { id: ln.rule_id })}</span>
-                  {ln.citation_url && (
-                    <a
-                      href={ln.citation_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-6 items-center gap-1 font-semibold text-brand underline underline-offset-2"
-                    >
-                      {t(lang, "readRule")}
-                      <ExternalLink aria-hidden className="size-3.5" />
-                      <span className="sr-only">{t(lang, "opensNewTab")}</span>
-                    </a>
-                  )}
-                </p>
-              </details>
-            </li>
-          ))}
-        </ul>
+      {lines.length === 0 ? (
+        <>
+          <p className="text-xl leading-snug text-ink">{t(lang, "scriptEmpty")}</p>
+          <Button variant="secondary" className="self-start" onClick={() => onAnswer(result?.missing_facts ?? [])}>
+            {t(lang, "scriptGoQuestions")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-3">
+            {lines.map((ln) => (
+              <li key={ln.rule_id} className="text-xl leading-snug text-ink">
+                “{ln.say}”
+              </li>
+            ))}
+          </ul>
+          {bring && (
+            <p lang={proofLang} className="text-lg leading-snug text-ink">
+              {bring}
+            </p>
+          )}
+          {dateLine && <p className="text-lg leading-snug font-semibold text-ink">{dateLine}</p>}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="secondary" onClick={copy}>
+              <Copy aria-hidden className="size-4" />
+              {t(lang, "scriptCopyAll")}
+              <span className="sr-only">: {program}</span>
+            </Button>
+            <span aria-live="polite" className="text-sm font-medium text-ink">
+              {copied === "ok" && t(lang, "scriptCopied")}
+              {copied === "failed" && t(lang, "scriptCopyFailed")}
+            </span>
+          </div>
+        </>
       )}
-      {s.attach_note && <ProofList note={s.attach_note} items={s.attach_now} itemLang={proofLang} />}
-      {s.keep_note && <ProofList note={s.keep_note} items={s.keep_for_later} itemLang={proofLang} />}
-      {s.deadline_text && <p className="border-l-2 border-warn pl-3 text-sm text-ink">{s.deadline_text}</p>}
       {s.source_url && (
-        <a
-          href={s.source_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 self-start text-sm font-semibold text-brand underline underline-offset-2"
-        >
-          {t(lang, "scriptSourceDhs")}
-          <ExternalLink aria-hidden className="size-4 shrink-0" />
-          <span className="sr-only">{t(lang, "opensNewTab")}</span>
-        </a>
+        <details className="text-sm text-muted">
+          <summary className="min-h-8 cursor-pointer">{t(lang, "detailsLabel")}</summary>
+          <a
+            href={s.source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-8 items-center font-medium text-brand underline underline-offset-2"
+          >
+            {t(lang, "scriptSource")}
+            <span className="sr-only"> {t(lang, "opensNewTab")}</span>
+          </a>
+        </details>
       )}
-      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-        <Button variant="secondary" size="sm" onClick={copy} aria-label={t(lang, "scriptCopyFor", { program })}>
-          <Copy aria-hidden className="size-4" />
-          {t(lang, "scriptCopy")}
-        </Button>
-        <span aria-live="polite" className="text-sm font-medium text-ink">
-          {copied === "ok" && t(lang, "scriptCopied")}
-          {copied === "failed" && t(lang, "scriptCopyFailed")}
-        </span>
-      </div>
     </article>
-  );
-}
-
-function ProofList({ note, items, itemLang }: { note: string; items: string[]; itemLang?: string }) {
-  return (
-    <div className="text-sm text-ink">
-      <p className="font-semibold">{note}</p>
-      {items.length > 0 && (
-        <ul className="list-disc pl-5">
-          {items.map((e) => (
-            <li key={e} lang={itemLang}>
-              {e}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
