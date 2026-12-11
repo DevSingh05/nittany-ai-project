@@ -1,4 +1,8 @@
-"""Thin wrapper around the Claude API. Every model call in the app goes through here."""
+"""Thin wrapper around the model API. Every model call in the app goes through here.
+
+Callers use Anthropic-style content blocks (image_block, pdf_block). When the provider is Gemini,
+those blocks are translated to Gemini parts here, so callers never need to know which one is live.
+"""
 
 import base64
 import json
@@ -6,6 +10,7 @@ import re
 from typing import Any
 
 import anthropic
+import httpx
 from anthropic import Anthropic
 
 from .config import get_settings
@@ -19,14 +24,28 @@ class LLMError(RuntimeError):
 
 
 # Everything a caller should catch to fall back gracefully: API, network, auth, refusal, bad JSON.
-RECOVERABLE_ERRORS: tuple[type[Exception], ...] = (anthropic.AnthropicError, LLMError)
+RECOVERABLE_ERRORS: tuple[type[Exception], ...] = (anthropic.AnthropicError, httpx.HTTPError, LLMError)
 
 
 def get_client() -> Anthropic:
     return Anthropic(api_key=get_settings().anthropic_api_key)
 
 
+def provider() -> str:
+    """The provider in use: "anthropic" or "gemini"."""
+    s = get_settings()
+    if s.llm_provider in ("anthropic", "gemini"):
+        return s.llm_provider
+    if s.anthropic_api_key:
+        return "anthropic"
+    if s.gemini_api_key:
+        return "gemini"
+    return "anthropic"
+
+
 def complete(prompt: str, *, system: str = "", heavy: bool = False, max_tokens: int = 2048) -> str:
+    if provider() == "gemini":
+        return _gemini_generate([{"role": "user", "content": prompt}], system, max_tokens)
     settings = get_settings()
     msg = get_client().messages.create(
         model=settings.claude_model_heavy if heavy else settings.claude_model,
@@ -113,6 +132,12 @@ def structured(
         if content is None:
             raise ValueError("pass content or messages")
         messages = [{"role": "user", "content": content}]
+    if provider() == "gemini":
+        gemini_system = (
+            f"{system}\n\nReply with ONLY a JSON object that matches this JSON Schema:\n"
+            f"{json.dumps(schema)}"
+        )
+        return _loads_lenient(_gemini_generate(messages, gemini_system, max_tokens, json_mode=True))
     settings = get_settings()
     model = settings.claude_model_heavy if heavy else settings.claude_model
     client = get_client()
@@ -147,3 +172,67 @@ def structured(
     if getattr(msg, "stop_reason", None) == "max_tokens":
         raise LLMError("model output was cut off")
     return _loads_lenient(_text_of(msg))
+
+
+# ---------- Gemini (free tier) ----------
+
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+
+def _gemini_parts(content: str | list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Translate Anthropic-style content into Gemini parts."""
+    if isinstance(content, str):
+        return [{"text": content}]
+    parts: list[dict[str, Any]] = []
+    for block in content:
+        kind = block.get("type")
+        if kind == "text":
+            parts.append({"text": block["text"]})
+        elif kind in ("image", "document") and block.get("source", {}).get("type") == "base64":
+            src = block["source"]
+            parts.append({"inline_data": {"mime_type": src["media_type"], "data": src["data"]}})
+        else:
+            raise LLMError(f"unsupported content block for Gemini: {kind}")
+    return parts
+
+
+def _gemini_generate(
+    messages: list[dict[str, Any]], system: str, max_tokens: int, *, json_mode: bool = False
+) -> str:
+    settings = get_settings()
+    if not settings.gemini_api_key:
+        raise LLMError("GEMINI_API_KEY is not set")
+    body: dict[str, Any] = {
+        "contents": [
+            {
+                "role": "model" if m["role"] == "assistant" else "user",
+                "parts": _gemini_parts(m["content"]),
+            }
+            for m in messages
+        ],
+        # No maxOutputTokens: Gemini counts thinking tokens against it, which truncates answers.
+        "generationConfig": {},
+    }
+    if system.strip():
+        body["systemInstruction"] = {"parts": [{"text": system}]}
+    if json_mode:
+        body["generationConfig"]["responseMimeType"] = "application/json"
+    res = httpx.post(
+        GEMINI_URL.format(model=settings.gemini_model),
+        headers={"x-goog-api-key": settings.gemini_api_key},
+        json=body,
+        timeout=60,
+    )
+    res.raise_for_status()
+    data = res.json()
+    candidates = data.get("candidates") or []
+    if not candidates:
+        reason = data.get("promptFeedback", {}).get("blockReason", "no candidates")
+        raise LLMError(f"Gemini returned no answer ({reason})")
+    cand = candidates[0]
+    if cand.get("finishReason") == "MAX_TOKENS":
+        raise LLMError("model output was cut off")
+    text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", []))
+    if not text:
+        raise LLMError(f"Gemini returned empty text ({cand.get('finishReason')})")
+    return text
