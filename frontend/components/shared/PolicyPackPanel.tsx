@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, CircleCheck, CircleHelp, ExternalLink, Scale, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDate } from "@/lib/i18n";
 import { getPolicyPack, pt, type PackMetadata } from "@/lib/policyPack";
 import type { Lang } from "@/lib/types";
@@ -27,6 +27,18 @@ const readable = (path: string) => path.replace(/[._]/g, " ");
 /** A small About-the-rules panel: which state pack is active, how fresh, and what is verified. */
 export function PolicyPackPanel({ lang }: { lang: Lang }) {
   const { pack, loaded } = usePolicyPack();
+  const ref = useRef<HTMLDetailsElement>(null);
+
+  // Footer links (#policy-pack, #sources) open this panel.
+  useEffect(() => {
+    const openIfTargeted = () => {
+      if (["policy-pack", "sources"].includes(window.location.hash.slice(1)) && ref.current) ref.current.open = true;
+    };
+    openIfTargeted();
+    window.addEventListener("hashchange", openIfTargeted);
+    return () => window.removeEventListener("hashchange", openIfTargeted);
+  }, []);
+
   const byProgram = new Map<string, PackMetadata["fields"]>();
   for (const f of pack?.fields ?? []) {
     const key = f.path.split(".")[0];
@@ -34,8 +46,8 @@ export function PolicyPackPanel({ lang }: { lang: Lang }) {
   }
 
   return (
-    <section aria-labelledby="policy-pack-heading" className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
-      <details className="group rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
+    <section id="policy-pack" aria-labelledby="policy-pack-heading" className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 pt-6 sm:px-6">
+      <details ref={ref} className="group rounded-xl border border-line">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 [&::-webkit-details-marker]:hidden">
           <Scale aria-hidden className="size-5 shrink-0 text-brand" />
           <span className="flex flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
@@ -100,7 +112,7 @@ export function PolicyPackPanel({ lang }: { lang: Lang }) {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <h2 className="font-semibold text-ink">{pt(lang, "sources")}</h2>
+                <h2 id="sources" className="scroll-mt-20 font-semibold text-ink">{pt(lang, "sources")}</h2>
                 <ul className="grid gap-x-6 gap-y-0.5 sm:grid-cols-2">
                   {pack.sources.map((s) => (
                     <li key={s.id}>
@@ -121,7 +133,7 @@ export function PolicyPackPanel({ lang }: { lang: Lang }) {
             </>
           )}
 
-          <p className="max-w-3xl rounded-xl bg-brand-tint p-3 leading-relaxed font-medium text-ink">{pt(lang, "addState")}</p>
+          <p className="max-w-3xl border-l-2 border-brand pl-3 leading-relaxed text-ink">{pt(lang, "addState")}</p>
         </div>
       </details>
     </section>
@@ -132,7 +144,7 @@ export function PolicyPackPanel({ lang }: { lang: Lang }) {
 export function UnverifiedNotice({ lang, fields }: { lang: Lang; fields?: string[] }) {
   if (!fields || fields.length === 0) return null;
   return (
-    <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-warn-soft p-4 text-warn">
+    <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-warn bg-warn-soft p-4 text-warn">
       <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="flex flex-col gap-1">
         <p className="font-semibold">{pt(lang, "unverifiedNoticeTitle")}</p>

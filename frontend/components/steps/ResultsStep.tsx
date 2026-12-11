@@ -2,6 +2,7 @@
 
 import {
   CalendarClock,
+  CalendarDays,
   ChevronDown,
   CircleCheck,
   CircleHelp,
@@ -9,9 +10,11 @@ import {
   Download,
   ExternalLink,
   FileCheck,
-  Info,
   FlaskConical,
+  Info,
+  ListChecks,
   MessageCircle,
+  MessageSquareQuote,
   RefreshCw,
   Scale,
   ThumbsDown,
@@ -19,14 +22,34 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useId, useState } from "react";
-import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } from "@/lib/i18n";
-import type { EvaluateResponse, ExtractedDocument, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
-import { ActOnIt } from "@/components/results/ActOnIt";
+import { ENFORCEMENT_DATE } from "@/lib/figures";
+import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
+import type { EvaluateResponse, ExtractedDocument, Facts, Lang, ProgramResult, RuleHit, Status } from "@/lib/types";
+import { OverTime, ScriptCard, useScript } from "@/components/results/ActOnIt";
 import { NextSteps } from "@/components/results/NextSteps";
 import { WhyPanel } from "@/components/results/WhyPanel";
+import { CalendarDoodle, QuestionDoodle, StampDoodle } from "@/components/shared/Doodles";
 import { FactsPanel } from "@/components/shared/FactsPanel";
-import { InsightsCard } from "@/components/landing/InsightsPanel";
-import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "@/components/shared/ui";
+import {
+  Button,
+  Disclosure,
+  PageHeader,
+  STATUS_STYLE,
+  ShowMore,
+  Spinner,
+  Tag,
+  daysBetween,
+  useToday,
+} from "@/components/shared/ui";
+
+type Packet = {
+  name: string;
+  setName: (v: string) => void;
+  onDownload: () => void;
+  state: "idle" | "building" | "done" | "error";
+};
+
+const SEVERITY: Record<Status, number> = { at_risk: 3, needs_info: 2, exempt: 1, compliant: 0 };
 
 export function ResultsStep({
   lang,
@@ -47,50 +70,28 @@ export function ResultsStep({
   error: string | null;
   onRetry: () => void;
   onMoreQuestions: (missingFacts: string[]) => void;
-  packet: {
-    name: string;
-    setName: (v: string) => void;
-    onDownload: () => void;
-    state: "idle" | "building" | "done" | "error";
-  };
+  packet: Packet;
 }) {
-  const missing = Array.from(new Set(result?.results.flatMap((r) => r.missing_facts) ?? []));
-  const proof = Array.from(
-    new Set(result?.results.flatMap((r) => r.hits.filter((h) => h.met).flatMap((h) => h.evidence_needed)) ?? []),
-  );
-
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t(lang, "resultsTitle")} intro={t(lang, "resultsIntro")} />
-
-      {lang !== "en" && t(lang, "englishOnlyNote") && (
-        <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-950">
-          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {t(lang, "englishOnlyNote")}
-        </p>
-      )}
+    <div className="flex flex-col gap-8">
+      <PageHeader title={t(lang, "resultsTitle")} />
 
       {loading && (
         <div className="flex flex-col gap-4">
-          <p role="status" className="flex items-center gap-3 text-lg font-medium text-ink">
+          <p role="status" className="flex items-center gap-3 text-lg text-ink">
             <Spinner className="size-6 text-brand" />
             {t(lang, "checking")}
           </p>
-          <div aria-hidden className="grid gap-4 md:grid-cols-2">
-            {[0, 1].map((i) => (
-              <div key={i} className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
-                <span className="skeleton h-6 w-1/3" />
-                <span className="skeleton h-4 w-3/4" />
-                <span className="skeleton h-12 w-full" />
-                <span className="skeleton h-12 w-full" />
-              </div>
-            ))}
+          <div aria-hidden className="flex flex-col gap-3 rounded-2xl border border-line p-6">
+            <span className="skeleton h-5 w-1/4" />
+            <span className="skeleton h-10 w-1/2" />
+            <span className="skeleton h-5 w-3/4" />
           </div>
         </div>
       )}
 
       {error && !loading && (
-        <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-danger-soft p-5 text-danger">
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-danger p-5 text-danger">
           <p className="font-semibold">{t(lang, "resultsError")}</p>
           <p className="text-sm">{error}</p>
           <Button variant="secondary" onClick={onRetry}>
@@ -101,128 +102,222 @@ export function ResultsStep({
       )}
 
       {result && !loading && (
-        <>
-          <ul className={`grid gap-4 ${result.results.length > 1 ? "md:grid-cols-2" : ""}`}>
-            {result.results.map((r, i) => (
-              <li key={r.program} className="animate-rise" style={{ animationDelay: `${i * 90}ms` }}>
-                <ProgramCard result={r} lang={lang} decidedBy={result.decided_by} decisionNote={result.decision_note} />
-              </li>
-            ))}
-          </ul>
-
-          <ActOnIt lang={lang} facts={facts} result={result} />
-          <WhyPanel lang={lang} facts={facts} />
-
-          {missing.length > 0 && (
-            <section
-              aria-labelledby="missing-heading"
-              className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-warn-soft p-5"
-            >
-              <h2 id="missing-heading" className="flex items-center gap-2 text-lg font-bold text-amber-950">
-                <CircleHelp aria-hidden className="size-5" />
-                {t(lang, "missingTitle")}
-              </h2>
-              <ul className="list-disc pl-6 text-amber-950">
-                {missing.map((m) => (
-                  <li key={m}>{factLabels[lang][m as FactKey] ?? humanizeKey(m)}</li>
-                ))}
-              </ul>
-              <Button variant="secondary" onClick={() => onMoreQuestions(missing)} className="self-start">
-                <MessageCircle aria-hidden className="size-5" />
-                {t(lang, "answerMore")}
-              </Button>
-            </section>
-          )}
-
-          <div className="grid gap-4 lg:grid-cols-[1fr_19rem] lg:items-start">
-            <section
-              aria-labelledby="packet-heading"
-              className="flex flex-col gap-4 rounded-3xl border-2 border-brand bg-gradient-to-b from-brand-tint to-surface to-40% p-5 shadow-[var(--shadow-lift)] sm:p-6"
-            >
-              <h2 id="packet-heading" className="flex items-center gap-3 font-display text-2xl font-semibold text-ink">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand">
-                  <FileCheck aria-hidden className="size-6 text-white" />
-                </span>
-                {t(lang, "packetTitle")}
-              </h2>
-              <p className="text-ink">{t(lang, "packetIntro")}</p>
-              {proof.length > 0 && (
-                <div>
-                  <h3 className="mb-1 font-semibold text-ink">{t(lang, "proofNeeded")}</h3>
-                  <ul className="flex flex-col gap-1">
-                    {proof.map((p) => (
-                      <li key={p} className="flex items-start gap-2 text-ink">
-                        <span aria-hidden className="mt-1 size-4 shrink-0 rounded border-2 border-brand" />
-                        {p}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <div className="flex flex-col gap-1">
-                <label htmlFor="packet-name" className="font-medium text-ink">
-                  {t(lang, "packetName")}
-                </label>
-                <input
-                  id="packet-name"
-                  value={packet.name}
-                  onChange={(e) => packet.setName(e.target.value)}
-                  autoComplete="name"
-                  className="min-h-12 rounded-xl border-2 border-line-strong bg-surface px-4 text-base text-ink focus:border-brand"
-                />
-              </div>
-              <Button
-                onClick={packet.onDownload}
-                disabled={packet.state === "building"}
-                aria-busy={packet.state === "building"}
-                className="w-full sm:w-auto sm:self-start"
-              >
-                {packet.state === "building" ? <Spinner /> : <Download aria-hidden className="size-5" />}
-                {packet.state === "building" ? t(lang, "packetBuilding") : t(lang, "packetDownload")}
-              </Button>
-              <div aria-live="polite">
-                {packet.state === "done" && (
-                  <p className="flex animate-fade items-center gap-2 rounded-xl bg-ok-soft p-3 font-medium text-ok">
-                    <CircleCheck aria-hidden className="size-5" />
-                    {t(lang, "packetReady")}
-                  </p>
-                )}
-                {packet.state === "error" && (
-                  <p role="alert" className="flex items-center gap-2 rounded-xl bg-danger-soft p-3 font-medium text-danger">
-                    <TriangleAlert aria-hidden className="size-5" />
-                    {t(lang, "packetError")}
-                  </p>
-                )}
-              </div>
-            </section>
-            <FactsPanel facts={facts} lang={lang} />
-          </div>
-
-          <NextSteps lang={lang} facts={facts} results={result.results} documents={documents} name={packet.name} />
-
-          {result.results.some((r) => r.program === "snap") && <InsightsCard lang={lang} />}
-
-          <Feedback lang={lang} />
-
-          <aside className="flex gap-3 rounded-2xl bg-sand p-4 text-sm leading-relaxed text-ink">
-            <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
-            <div className="flex flex-col gap-1">
-              {lang !== "en" && <p>{t(lang, "disclaimerFallback")}</p>}
-              {result.disclaimer ? (
-                <p lang="en">{result.disclaimer}</p>
-              ) : (
-                lang === "en" && <p>{t(lang, "disclaimerFallback")}</p>
-              )}
-              {result.rules_version && <p className="text-muted">{t(lang, "rulesVersion", { v: result.rules_version })}</p>}
-            </div>
-          </aside>
-        </>
+        <ResultBody
+          lang={lang}
+          facts={facts}
+          result={result}
+          documents={documents}
+          packet={packet}
+          onMoreQuestions={onMoreQuestions}
+        />
       )}
     </div>
   );
 }
 
-function Deadline({ iso, lang }: { iso: string; lang: Lang }) {
+function ResultBody({
+  lang,
+  facts,
+  result,
+  documents,
+  packet,
+  onMoreQuestions,
+}: {
+  lang: Lang;
+  facts: Facts;
+  result: EvaluateResponse;
+  documents: ExtractedDocument[];
+  packet: Packet;
+  onMoreQuestions: (missingFacts: string[]) => void;
+}) {
+  const script = useScript(lang, facts, result.results);
+  const missing = Array.from(new Set(result.results.flatMap((r) => r.missing_facts)));
+  const proof = Array.from(
+    new Set(result.results.flatMap((r) => r.hits.filter((h) => h.met).flatMap((h) => h.evidence_needed))),
+  );
+  const worst = result.results.reduce<Status>(
+    (acc, r) => (SEVERITY[r.status] > SEVERITY[acc] ? r.status : acc),
+    result.results[0]?.status ?? "needs_info",
+  );
+  const soonest = result.results
+    .filter((r): r is ProgramResult & { deadline: string } => Boolean(r.deadline))
+    .sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
+  const answerFirst = missing.length > 0;
+  const showScript = Boolean(script && script.scripts.length > 0);
+
+  return (
+    <>
+      <section className="grid animate-rise gap-6 rounded-2xl border border-line p-6 sm:grid-cols-[auto_1fr] sm:gap-8 sm:p-8">
+        <VerdictDoodle status={worst} />
+        <div className="flex flex-col gap-6">
+          <ul className={`grid gap-6 ${result.results.length > 1 ? "md:grid-cols-2" : ""}`}>
+            {result.results.map((r) => (
+              <li key={r.program}>
+                <Verdict result={r} lang={lang} />
+              </li>
+            ))}
+          </ul>
+          {soonest && <DateLine iso={soonest.deadline} program={programLabels[lang][soonest.program]} lang={lang} />}
+          <div className="flex flex-col gap-3">
+            {answerFirst ? (
+              <Button onClick={() => onMoreQuestions(missing)} className="self-start">
+                <MessageCircle aria-hidden className="size-5" />
+                {missing.length === 1 ? t(lang, "ctaAnswerOne") : t(lang, "ctaAnswer", { n: missing.length })}
+              </Button>
+            ) : (
+              <Button
+                onClick={packet.onDownload}
+                disabled={packet.state === "building"}
+                aria-busy={packet.state === "building"}
+                className="self-start"
+              >
+                {packet.state === "building" ? <Spinner /> : <Download aria-hidden className="size-5" />}
+                {packet.state === "building" ? t(lang, "packetBuilding") : t(lang, "packetDownload")}
+              </Button>
+            )}
+            <PacketStatus lang={lang} state={packet.state} />
+          </div>
+        </div>
+      </section>
+
+      <p className="flex items-start gap-2 text-sm leading-relaxed text-ink">
+        <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+        <span>
+          <span className="font-semibold">{t(lang, "goodToKnow")}: </span>
+          {t(lang, "goodToKnowBody")}
+          {lang !== "en" && t(lang, "englishOnlyNote") && <> {t(lang, "englishOnlyNote")}</>}
+        </span>
+      </p>
+
+      <div className="border-y border-line">
+        <Disclosure title={t(lang, "discWhy")} icon={ListChecks}>
+          <WhyList results={result.results} lang={lang} />
+        </Disclosure>
+
+        {showScript && script && (
+          <Disclosure title={t(lang, "discTell")} icon={MessageSquareQuote}>
+            <ScriptCard script={script} lang={lang} />
+          </Disclosure>
+        )}
+
+        <Disclosure title={t(lang, "discNext")} icon={FileCheck}>
+          {proof.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3 className="font-semibold text-ink">{t(lang, "proofNeeded")}</h3>
+              <ShowMore
+                items={proof}
+                moreLabel={t(lang, "showMore", { n: "{n}" })}
+                lessLabel={t(lang, "showLess")}
+                render={(p) => (
+                  <li key={p} className="flex items-start gap-2 text-ink">
+                    <span aria-hidden className="mt-1.5 size-3.5 shrink-0 rounded-sm border border-brand" />
+                    {p}
+                  </li>
+                )}
+              />
+            </div>
+          )}
+          <div className="flex flex-col gap-1">
+            <label htmlFor="packet-name" className="font-medium text-ink">
+              {t(lang, "packetName")}
+            </label>
+            <input
+              id="packet-name"
+              value={packet.name}
+              onChange={(e) => packet.setName(e.target.value)}
+              autoComplete="name"
+              className="min-h-12 max-w-md rounded-lg border border-line-strong bg-surface px-4 text-base text-ink focus:border-brand"
+            />
+          </div>
+          {answerFirst && (
+            <Button
+              variant="secondary"
+              onClick={packet.onDownload}
+              disabled={packet.state === "building"}
+              aria-busy={packet.state === "building"}
+              className="self-start"
+            >
+              {packet.state === "building" ? <Spinner /> : <Download aria-hidden className="size-5" />}
+              {packet.state === "building" ? t(lang, "packetBuilding") : t(lang, "packetDownload")}
+            </Button>
+          )}
+          <NextSteps lang={lang} facts={facts} results={result.results} documents={documents} name={packet.name} />
+        </Disclosure>
+
+        <Disclosure title={t(lang, "discTime")} icon={CalendarDays}>
+          <OverTime lang={lang} result={result} />
+          <p className="flex items-start gap-2 text-sm text-ink">
+            <CalendarClock aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
+            {t(lang, "overTimeEnforce", { date: formatDate(ENFORCEMENT_DATE, lang) })}
+          </p>
+        </Disclosure>
+
+        <Disclosure title={t(lang, "discFacts")} icon={ListChecks}>
+          <FactsPanel facts={facts} lang={lang} />
+        </Disclosure>
+
+        <Disclosure title={t(lang, "discRules")} icon={Scale}>
+          <div className="flex flex-col gap-2 text-sm text-ink">
+            <p>{t(lang, "decidedHelp")}</p>
+            {result.decision_note ? (
+              <p lang="en" className="text-muted">
+                {result.decision_note}
+              </p>
+            ) : (
+              result.decided_by && <p className="text-muted">{t(lang, "decidedSource", { v: result.decided_by })}</p>
+            )}
+            {result.rules_version && <p className="text-muted">{t(lang, "rulesVersion", { v: result.rules_version })}</p>}
+            {result.disclaimer && (
+              <p lang="en" className="text-muted">
+                {result.disclaimer}
+              </p>
+            )}
+          </div>
+          <WhyPanel lang={lang} facts={facts} />
+          <Feedback lang={lang} />
+        </Disclosure>
+      </div>
+    </>
+  );
+}
+
+function VerdictDoodle({ status }: { status: Status }) {
+  const cls = `hidden size-24 sm:block ${STATUS_STYLE[status].iconColor}`;
+  if (status === "at_risk") return <CalendarDoodle className={cls} />;
+  if (status === "needs_info") return <QuestionDoodle className={cls} />;
+  return <StampDoodle className={cls} />;
+}
+
+/** Program name, one plain-word verdict and one short reason. */
+function Verdict({ result, lang }: { result: ProgramResult; lang: Lang }) {
+  const style = STATUS_STYLE[result.status] ?? STATUS_STYLE.needs_info;
+  const label = statusLabels[lang][result.status] ?? statusLabels[lang].needs_info;
+  const Icon = style.icon;
+  const unsettled = result.status === "at_risk" || result.status === "needs_info";
+  const decisive = result.hits.find((h) => h.met === true);
+  const blocking = unsettled ? result.hits.find((h) => h.met !== true && h.rule_id.includes("-CE-")) : undefined;
+  const reason = unsettled
+    ? blocking
+      ? t(lang, "verdictHolding", { reason: blocking.title })
+      : label.help
+    : decisive
+      ? t(lang, "verdictReason", { reason: decisive.title })
+      : label.help;
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="text-sm font-medium tracking-wide text-muted uppercase">
+        {programLabels[lang][result.program] ?? result.program}
+      </h2>
+      <p className={`flex items-center gap-3 font-display text-4xl leading-tight sm:text-5xl ${style.iconColor}`}>
+        <Icon aria-hidden className="size-8 shrink-0 sm:size-10" strokeWidth={1.5} />
+        {label.label}
+      </p>
+      <p className="text-lg leading-snug text-ink">{reason}</p>
+    </div>
+  );
+}
+
+function DateLine({ iso, program, lang }: { iso: string; program: string; lang: Lang }) {
   const today = useToday();
   const days = today ? daysBetween(today, iso) : null;
   let countdown = "";
@@ -233,148 +328,67 @@ function Deadline({ iso, lang }: { iso: string; lang: Lang }) {
     else countdown = t(lang, "daysLeft", { n: days });
   }
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-white/85 px-3.5 py-2.5">
-      <CalendarClock aria-hidden className="size-5 shrink-0 text-ink" />
-      <p className="text-base leading-snug text-ink">
-        <span className="font-semibold">{t(lang, "deadline")}:</span> {formatDate(iso, lang)}
-        {countdown && (
-          <>
-            {" · "}
-            <span className="inline-block rounded-full bg-ink px-2.5 py-0.5 text-sm font-bold whitespace-nowrap text-white">{countdown}</span>
-          </>
-        )}
-      </p>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-4 text-lg text-ink">
+      <CalendarClock aria-hidden className="size-5 shrink-0 text-ink" strokeWidth={1.5} />
+      <span className="font-semibold">{t(lang, "deadline")}:</span>
+      <span>
+        {formatDate(iso, lang)} ({program})
+      </span>
+      {countdown && <span className="text-muted">{countdown}</span>}
+    </p>
+  );
+}
+
+function PacketStatus({ lang, state }: { lang: Lang; state: Packet["state"] }) {
+  return (
+    <div aria-live="polite">
+      {state === "done" && (
+        <p className="flex animate-fade items-center gap-2 text-sm font-medium text-ok">
+          <CircleCheck aria-hidden className="size-5" />
+          {t(lang, "packetReady")}
+        </p>
+      )}
+      {state === "error" && (
+        <p role="alert" className="flex items-center gap-2 text-sm font-medium text-danger">
+          <TriangleAlert aria-hidden className="size-5" />
+          {t(lang, "packetError")}
+        </p>
+      )}
     </div>
   );
 }
 
-// Show what decided the result first: rules that are met, then open questions, then rules that don't apply.
+// Rules that decided come first, then open questions, then rules that do not apply.
 const HIT_ORDER = (h: RuleHit) => (h.met === true ? 0 : h.met === null ? 1 : 2);
-function sortHits(hits: RuleHit[]): RuleHit[] {
-  return [...hits].sort((a, b) => HIT_ORDER(a) - HIT_ORDER(b));
-}
 
-function ProgramCard({
-  result,
-  lang,
-  decidedBy,
-  decisionNote,
-}: {
-  result: ProgramResult;
-  lang: Lang;
-  decidedBy?: string;
-  decisionNote?: string;
-}) {
-  const style = STATUS_STYLE[result.status] ?? STATUS_STYLE.needs_info;
-  const label = statusLabels[lang][result.status] ?? statusLabels[lang].needs_info;
-  const Icon = style.icon;
+/** Per program: the rules that decided, then what is holding it up, then the rest. Three visible, the rest on request. */
+function WhyList({ results, lang }: { results: ProgramResult[]; lang: Lang }) {
   return (
-    <article
-      aria-labelledby={`prog-${result.program}`}
-      className={`flex h-full flex-col overflow-hidden rounded-3xl border-2 bg-surface shadow-[var(--shadow-card)] ${style.card}`}
-    >
-      <div className={`flex flex-col gap-3 p-5 sm:p-6 ${style.band}`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 id={`prog-${result.program}`} className="font-display text-2xl font-semibold sm:text-3xl">
-            {programLabels[lang][result.program] ?? result.program}
-          </h2>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-base font-bold shadow-sm ${style.chip}`}>
-            <Icon aria-hidden className="size-5" />
-            {label.label}
-          </span>
-        </div>
-        <p className="flex items-start gap-2 text-lg leading-snug font-medium">
-          <Icon aria-hidden className={`mt-0.5 size-6 shrink-0 ${style.iconColor}`} />
-          {label.help}
-        </p>
-        {result.deadline && <Deadline iso={result.deadline} lang={lang} />}
-        <DecidedBadge lang={lang} decidedBy={decidedBy} note={decisionNote} />
-      </div>
-      <WhyList result={result} lang={lang} />
-    </article>
-  );
-}
-
-/**
- * Splits the rule trail so the rules that decided the verdict come first.
- * Uses only what the rules engine returned: met (Yes), not met (No), unknown (null).
- * Compliance rules ("-CE-": hours, income, school) that are not met or unknown are shown
- * as "what's holding this up" when the result is at risk or needs more info.
- * Every other rule stays reachable in a collapsed group, unchanged.
- */
-function WhyList({ result, lang }: { result: ProgramResult; lang: Lang }) {
-  const decisive = result.hits.filter((h) => h.met === true);
-  const unsettled = result.status === "at_risk" || result.status === "needs_info";
-  const blocking = unsettled ? result.hits.filter((h) => h.met !== true && h.rule_id.includes("-CE-")) : [];
-  const shown = new Set([...decisive, ...blocking].map((h) => h.rule_id));
-  const rest = sortHits(result.hits.filter((h) => !shown.has(h.rule_id)));
-  const notApply = rest.filter((h) => h.met === false).length;
-  const unknown = rest.filter((h) => h.met === null).length;
-
-  return (
-    <div className="flex flex-col gap-5 p-5 sm:p-6">
-      {decisive.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ok uppercase">
-            <CircleCheck aria-hidden className="size-4" />
-            {t(lang, unsettled ? "confirmedSoFar" : "decidedThis")}
-          </h3>
-          <ul className="flex flex-col gap-2">
-            {decisive.map((h) => (
-              <li key={h.rule_id}>
-                <RuleRow hit={h} lang={lang} emphasis />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {blocking.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-warn uppercase">
-            <TriangleAlert aria-hidden className="size-4" />
-            {t(lang, "holdingUp")}
-          </h3>
-          <ul className="flex flex-col gap-2">
-            {blocking.map((h) => (
-              <li key={h.rule_id}>
-                <RuleRow hit={h} lang={lang} emphasis />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {decisive.length === 0 && blocking.length === 0 && (
-        <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">{t(lang, "whyTitle")}</h3>
-      )}
-
-      {rest.length > 0 && (
-        <details className="group/others rounded-2xl border border-dashed border-line-strong bg-surface-2">
-          <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 hover:bg-sand">
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="font-semibold text-ink">{t(lang, "otherRules", { n: rest.length })}</span>
-              <span className="text-sm text-muted">
-                {notApply > 0 && <span className="whitespace-nowrap">{t(lang, "otherNotApply", { n: notApply })}</span>}
-                {notApply > 0 && unknown > 0 && " · "}
-                {unknown > 0 && <span className="whitespace-nowrap">{t(lang, "otherUnknown", { n: unknown })}</span>}
-                {unknown > 0 && <span className="block">{t(lang, "otherUnknownHint")}</span>}
-              </span>
-            </span>
-            <ChevronDown
-              aria-hidden
-              className="size-5 shrink-0 text-muted transition-transform group-open/others:rotate-180"
+    <div className="flex flex-col gap-6">
+      {results.map((r) => {
+        const unsettled = r.status === "at_risk" || r.status === "needs_info";
+        const blocking = (h: RuleHit) => unsettled && h.met !== true && h.rule_id.includes("-CE-");
+        const ordered = [...r.hits].sort((a, b) => {
+          const ka = a.met === true ? 0 : blocking(a) ? 1 : 2 + HIT_ORDER(a);
+          const kb = b.met === true ? 0 : blocking(b) ? 1 : 2 + HIT_ORDER(b);
+          return ka - kb;
+        });
+        return (
+          <div key={r.program} className="flex flex-col gap-2">
+            <h3 className="font-display text-xl text-ink">{programLabels[lang][r.program] ?? r.program}</h3>
+            <ShowMore
+              items={ordered}
+              moreLabel={t(lang, "showMore", { n: "{n}" })}
+              lessLabel={t(lang, "showLess")}
+              render={(h) => (
+                <li key={h.rule_id}>
+                  <RuleRow hit={h} lang={lang} emphasis={h.met === true || blocking(h)} />
+                </li>
+              )}
             />
-          </summary>
-          <ul className="flex flex-col gap-2 border-t border-line p-3">
-            {rest.map((h) => (
-              <li key={h.rule_id}>
-                <RuleRow hit={h} lang={lang} />
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -382,24 +396,20 @@ function WhyList({ result, lang }: { result: ProgramResult; lang: Lang }) {
 function RuleRow({ hit, lang, emphasis = false }: { hit: RuleHit; lang: Lang; emphasis?: boolean }) {
   const met =
     hit.met === true
-      ? { icon: CircleCheck, text: t(lang, "ruleMet"), cls: "text-emerald-800 bg-emerald-50" }
+      ? { icon: CircleCheck, text: t(lang, "ruleMet"), cls: "text-green-800" }
       : hit.met === false
-        ? { icon: CircleX, text: t(lang, "ruleNotMet"), cls: "text-stone-700 bg-stone-100" }
-        : { icon: CircleHelp, text: t(lang, "ruleUnknown"), cls: "text-amber-900 bg-amber-50" };
+        ? { icon: CircleX, text: t(lang, "ruleNotMet"), cls: "text-muted" }
+        : { icon: CircleHelp, text: t(lang, "ruleUnknown"), cls: "text-amber-800" };
   const MetIcon = met.icon;
   return (
-    <details
-      className={`group rounded-xl border transition-colors open:bg-surface-2 ${
-        emphasis ? "border-line-strong bg-surface shadow-[var(--shadow-card)]" : "border-line bg-surface"
-      }`}
-    >
-      <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-surface-2">
+    <details className="group rounded-lg border border-line open:bg-surface-2">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-2">
         <span className="flex flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
-          <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-bold ${met.cls}`}>
+          <span className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold ${met.cls}`}>
             <MetIcon aria-hidden className="size-4" />
             {met.text}
           </span>
-          <span className={`text-ink ${emphasis ? "font-semibold" : "font-medium"}`}>{hit.title}</span>
+          <span className={`text-ink ${emphasis ? "font-semibold" : ""}`}>{hit.title}</span>
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
       </summary>
@@ -432,30 +442,6 @@ function RuleRow({ hit, lang, emphasis = false }: { hit: RuleHit; lang: Lang; em
   );
 }
 
-/** Makes clear the verdict comes from deterministic rules, with a short expander that explains it. */
-function DecidedBadge({ lang, decidedBy, note }: { lang: Lang; decidedBy?: string; note?: string }) {
-  return (
-    <details className="group rounded-xl border border-black/10 bg-white/80 text-sm">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-ink">
-        <Scale aria-hidden className="size-4 shrink-0 text-brand" />
-        <span className="flex-1 font-semibold">{t(lang, "decidedBadge")}</span>
-        <span className="sr-only">: {t(lang, "decidedWhat")}</span>
-        <ChevronDown aria-hidden className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="flex flex-col gap-1.5 border-t border-black/10 px-3 py-3 leading-relaxed text-ink">
-        <p>{t(lang, "decidedHelp")}</p>
-        {note ? (
-          <p lang="en" className="text-xs text-muted">
-            {note}
-          </p>
-        ) : (
-          decidedBy && <p className="text-xs text-muted">{t(lang, "decidedSource", { v: decidedBy })}</p>
-        )}
-      </div>
-    </details>
-  );
-}
-
 /** "Was this right?" Held in local state only: this is the prototype of our feedback loop. */
 function Feedback({ lang }: { lang: Lang }) {
   const [vote, setVote] = useState<"up" | "down" | null>(null);
@@ -464,19 +450,16 @@ function Feedback({ lang }: { lang: Lang }) {
   const noteId = useId();
 
   return (
-    <section
-      aria-labelledby="feedback-heading"
-      className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
-    >
+    <section aria-labelledby="feedback-heading" className="flex flex-col gap-4 border-t border-line pt-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="feedback-heading" className="font-display text-xl font-semibold text-ink">
+        <h3 id="feedback-heading" className="font-display text-xl text-ink">
           {t(lang, "feedbackTitle")}
-        </h2>
+        </h3>
         <Tag icon={FlaskConical}>{t(lang, "feedbackPrototype")}</Tag>
       </div>
       <div aria-live="polite">
         {sent ? (
-          <p className="flex animate-fade items-center gap-2 rounded-xl bg-ok-soft p-3 font-medium text-ok">
+          <p className="flex animate-fade items-center gap-2 font-medium text-ok">
             <CircleCheck aria-hidden className="size-5" />
             {t(lang, "feedbackThanks")}
           </p>
@@ -488,7 +471,6 @@ function Feedback({ lang }: { lang: Lang }) {
               if (vote) setSent(true);
             }}
           >
-            <p className="text-muted">{t(lang, "feedbackIntro")}</p>
             <div role="group" aria-labelledby="feedback-heading" className="flex flex-col gap-2 sm:flex-row">
               {(
                 [
@@ -501,10 +483,10 @@ function Feedback({ lang }: { lang: Lang }) {
                   type="button"
                   aria-pressed={vote === o.v}
                   onClick={() => setVote(o.v)}
-                  className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 px-4 font-semibold transition-colors ${
+                  className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border px-4 font-medium transition-colors ${
                     vote === o.v
                       ? "border-brand bg-brand text-white"
-                      : "border-line-strong bg-surface text-ink hover:border-brand hover:bg-brand-tint"
+                      : "border-line-strong text-ink hover:border-brand hover:bg-brand-tint"
                   }`}
                 >
                   <o.icon aria-hidden className="size-5" />
@@ -522,7 +504,7 @@ function Feedback({ lang }: { lang: Lang }) {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   rows={3}
-                  className="rounded-xl border-2 border-line-strong bg-surface px-4 py-3 text-base text-ink focus:border-brand"
+                  className="rounded-lg border border-line-strong bg-surface px-4 py-3 text-base text-ink focus:border-brand"
                 />
               </div>
             )}

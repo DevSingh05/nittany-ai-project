@@ -33,8 +33,8 @@ export const DEMO_PERSONAS: {
 }[] = [
   { id: "jordan", name: "Jordan", blurb: "personaJordan", icon: BookOpen, tint: "bg-emerald-100 text-emerald-900", docs: 2 },
   { id: "maria", name: "Maria", blurb: "personaMaria", icon: Briefcase, tint: "bg-clay-soft text-clay", docs: 2 },
-  { id: "james", name: "James", blurb: "personaJames", icon: HeartHandshake, tint: "bg-sky-100 text-sky-900", docs: 2 },
-  { id: "priya", name: "Priya", blurb: "personaPriya", icon: GraduationCap, tint: "bg-violet-100 text-violet-900", docs: 3 },
+  { id: "james", name: "James", blurb: "personaJames", icon: HeartHandshake, tint: "bg-brand-soft text-brand-dark", docs: 2 },
+  { id: "priya", name: "Priya", blurb: "personaPriya", icon: GraduationCap, tint: "bg-warn-soft text-warn", docs: 3 },
 ];
 
 const ENFORCEMENT = "2027-07-01";
@@ -119,7 +119,7 @@ export function Landing({
       {/* What's changing */}
       <section
         aria-labelledby="changing-heading"
-        className="grid gap-6 rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:grid-cols-[1fr_auto] sm:items-center sm:p-8"
+        className="grid gap-6 rounded-2xl border border-line bg-surface p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-8"
       >
         <div className="flex flex-col gap-3">
           <h2 id="changing-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
@@ -148,7 +148,7 @@ export function Landing({
           {how.map((h, i) => (
             <li
               key={h.title}
-              className="relative flex gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:flex-col sm:gap-4 sm:p-6"
+              className="relative flex gap-4 rounded-2xl border border-line bg-surface p-5 sm:flex-col sm:gap-4 sm:p-6"
             >
               <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white">
                 <h.icon aria-hidden className="size-5" />
@@ -185,7 +185,7 @@ export function Landing({
             return (
               <li
                 key={p.id}
-                className="group flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] transition-[box-shadow,border-color] hover:border-line-strong hover:shadow-[var(--shadow-lift)]"
+                className="group flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 transition-[box-shadow,border-color] hover:border-line-strong"
               >
                 <div className="flex items-center gap-3">
                   <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${p.tint}`}>
@@ -215,7 +215,7 @@ export function Landing({
           })}
         </ul>
         {personaError && (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-danger-soft p-4 text-danger">
+          <p role="alert" className="rounded-xl border border-danger bg-danger-soft p-4 text-danger">
             {personaError}
           </p>
         )}
@@ -229,7 +229,7 @@ function HeroPreview({ lang }: { lang: Lang }) {
   return (
     <figure className="relative mx-auto w-full max-w-md animate-rise [animation-delay:120ms] lg:mr-2 lg:ml-auto">
       <div aria-hidden className="absolute -inset-3 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-soft via-sand to-clay-soft sm:-inset-5" />
-      <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-lift)] sm:p-7">
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-7">
         <figcaption className="text-xs font-semibold tracking-wide text-muted uppercase">{t(lang, "previewLabel")}</figcaption>
         <div className="flex items-center justify-between gap-3">
           <p className="font-display text-2xl font-semibold text-ink">{t(lang, "previewName")}</p>

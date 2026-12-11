@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CircleCheck, CircleHelp, CircleX, ExternalLink, FlaskConical, GitBranch, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowRight, CircleCheck, CircleHelp, CircleX, ExternalLink, FlaskConical, RotateCcw, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { explain, whatIf } from "@/lib/api";
 import type { ExplainResponse, TraceProgram, TraceResult, TraceRule, WhatIfResponse } from "@/lib/explain-types";
@@ -31,20 +31,13 @@ export function WhyPanel({ lang, facts }: { lang: Lang; facts: Facts }) {
   const headingId = useId();
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col gap-5 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
-    >
+    <section aria-labelledby={headingId} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <h2 id={headingId} className="flex items-center gap-3 font-display text-2xl font-semibold text-ink">
-          <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft">
-            <GitBranch aria-hidden className="size-6 text-brand" />
-          </span>
+        <h3 id={headingId} className="font-display text-xl text-ink">
           {t(lang, "whyPanelTitle")}
-        </h2>
-        <p className="text-ink">{t(lang, "whyIntro")}</p>
-        <p className="flex items-start gap-2 rounded-xl bg-brand-tint p-3 text-sm font-medium text-brand-dark">
-          <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+        </h3>
+        <p className="flex items-start gap-2 text-sm text-muted">
+          <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
           {t(lang, "whyEngineNote")}
         </p>
       </div>
@@ -63,7 +56,7 @@ export function WhyPanel({ lang, facts }: { lang: Lang; facts: Facts }) {
       {current?.data && (
         <>
           {current.mocked && (
-            <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-950">
+            <p className="flex items-start gap-2 rounded-xl bg-brand-tint p-3 text-sm text-ink">
               <FlaskConical aria-hidden className="mt-0.5 size-4 shrink-0" />
               {t(lang, "whyOffline")}
             </p>
@@ -128,7 +121,7 @@ function PathDiagram({ lang, program, trace }: { lang: Lang; program: TraceProgr
   const factCount = new Set(
     trace.rules.filter((r) => r.program === program.program).flatMap((r) => Object.keys(r.facts_used)),
   ).size;
-  const node = "min-w-0 flex-1 rounded-2xl border-2 px-3 py-2 text-sm";
+  const node = "min-w-0 flex-1 rounded-2xl border px-3 py-2 text-sm";
   return (
     <div aria-hidden className="flex flex-col gap-1">
       <p className="text-xs font-bold tracking-wide text-clay uppercase">{programLabels[lang][program.program]}</p>
@@ -432,7 +425,7 @@ function NumberControl({
           min={0}
           value={shown}
           onChange={(e) => setText(e.target.value)}
-          className="min-h-12 w-full min-w-0 rounded-xl border-2 border-line-strong bg-surface px-4 text-base text-ink focus:border-brand"
+          className="min-h-12 w-full min-w-0 rounded-xl border border-line-strong bg-surface px-4 text-base text-ink focus:border-brand"
         />
         <Button type="submit" variant="secondary" size="sm">
           {t(lang, "whatIfApply")}
@@ -445,7 +438,7 @@ function NumberControl({
 function Switch({ lang, label, checked, onChange }: { lang: Lang; label: string; checked: boolean; onChange: (on: boolean) => void }) {
   const id = useId();
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-line-strong bg-surface px-4 py-2">
+    <div className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-line-strong bg-surface px-4 py-2">
       <label htmlFor={id} className="font-medium text-ink">
         {label}
       </label>
@@ -471,7 +464,7 @@ function Outcome({ lang, outcome }: { lang: Lang; outcome: { id: number; data: W
     .filter((m): m is { pa: TraceProgram; pb: TraceProgram } => Boolean(m.pb));
   const res = (r: string) => (r === "not_shown" ? "-" : t(lang, RESULT_UI[r as TraceResult].key));
   return (
-    <div key={outcome.id} className="flex animate-rise flex-col gap-3 rounded-2xl border-2 border-brand bg-brand-tint p-4">
+    <div key={outcome.id} className="flex animate-rise flex-col gap-3 rounded-2xl border border-brand bg-brand-tint p-4">
       <ul className="flex flex-col gap-2">
         {moves.map(({ pa, pb }) => (
           <li key={pa.program} className="flex flex-wrap items-center gap-2">

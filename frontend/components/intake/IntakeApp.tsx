@@ -118,7 +118,7 @@ function StartScreen({
         intro={it(lang, params.track === "student" ? "introStudent" : "introGeneral")}
       />
 
-      <section aria-labelledby="privacy-heading" className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+      <section aria-labelledby="privacy-heading" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
         <h2 id="privacy-heading" className="flex items-center gap-2 font-semibold text-ink">
           <Lock aria-hidden className="size-5 text-brand" />
           {it(lang, "privacyTitle")}

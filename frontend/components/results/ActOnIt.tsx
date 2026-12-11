@@ -1,10 +1,10 @@
 "use client";
 
-// "Act on it" block for the results page (issue #48): read aloud, add the deadline to a calendar,
+// Act-on-it pieces for the results page (issue #48): read aloud, add the deadline to a calendar,
 // and the "What to tell DHS" script. Nothing here calls a model. The script comes from
 // POST /api/script (fixed templates) and the card is hidden if that call fails.
 
-import { CalendarPlus, CircleCheck, Copy, ExternalLink, MessageSquareQuote, Square, Volume2 } from "lucide-react";
+import { CalendarPlus, CircleCheck, Copy, ExternalLink, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getScript } from "@/lib/api";
 import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
@@ -132,7 +132,7 @@ function summaryText(results: ProgramResult[], lang: Lang): string {
 }
 
 /** Fetches the script for the current facts, results and language. Null while loading or on any failure. */
-function useScript(lang: Lang, facts: Facts, results: ProgramResult[]): ScriptResponse | null {
+export function useScript(lang: Lang, facts: Facts, results: ProgramResult[]): ScriptResponse | null {
   const key = useMemo(() => JSON.stringify([lang, facts, results]), [lang, facts, results]);
   const [state, setState] = useState<{ key: string; data: ScriptResponse | null } | null>(null);
   useEffect(() => {
@@ -148,62 +148,37 @@ function useScript(lang: Lang, facts: Facts, results: ProgramResult[]): ScriptRe
   return state?.key === key ? state.data : null;
 }
 
-export function ActOnIt({ lang, facts, result }: { lang: Lang; facts: Facts; result: EvaluateResponse }) {
-  const script = useScript(lang, facts, result.results);
+/** Calendar reminders and a spoken summary, for the "Over time" section. */
+export function OverTime({ lang, result }: { lang: Lang; result: EvaluateResponse }) {
   const [calendarDone, setCalendarDone] = useState(false);
   const withDeadline = result.results.filter((r) => r.deadline);
   const summary = summaryText(result.results, lang);
 
   return (
     <div className="flex flex-col gap-4">
-      <section
-        aria-labelledby="act-heading"
-        className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="act-heading" className="font-display text-xl font-semibold text-ink">
-            {t(lang, "actTitle")}
-          </h2>
-          <ListenButton text={summary} lang={lang} label={t(lang, "listenSummary")} />
-        </div>
-        {withDeadline.length > 0 && (
-          <>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {withDeadline.map((r) => (
-                <CalendarButton key={r.program} result={r} lang={lang} onDone={() => setCalendarDone(true)} />
-              ))}
-            </div>
-            <p className="text-sm text-muted">{t(lang, "calendarHelp")}</p>
-          </>
+      <p className="text-ink">{t(lang, "overTimeBody")}</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {withDeadline.map((r) => (
+          <CalendarButton key={r.program} result={r} lang={lang} onDone={() => setCalendarDone(true)} />
+        ))}
+        <ListenButton text={summary} lang={lang} label={t(lang, "listenSummary")} />
+      </div>
+      <div aria-live="polite">
+        {calendarDone && (
+          <p className="flex animate-fade items-center gap-2 text-sm font-medium text-ok">
+            <CircleCheck aria-hidden className="size-5" />
+            {t(lang, "calendarDone")}
+          </p>
         )}
-        <div aria-live="polite">
-          {calendarDone && (
-            <p className="flex animate-fade items-center gap-2 rounded-xl bg-ok-soft p-3 text-sm font-medium text-ok">
-              <CircleCheck aria-hidden className="size-5" />
-              {t(lang, "calendarDone")}
-            </p>
-          )}
-        </div>
-      </section>
-
-      {script && script.scripts.length > 0 && <ScriptCard script={script} lang={lang} />}
+      </div>
     </div>
   );
 }
 
-function ScriptCard({ script, lang }: { script: ScriptResponse; lang: Lang }) {
+export function ScriptCard({ script, lang }: { script: ScriptResponse; lang: Lang }) {
   return (
-    <section
-      aria-labelledby="script-heading"
-      className="flex animate-fade flex-col gap-4 rounded-3xl border-2 border-brand bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
-    >
+    <section className="flex animate-fade flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <h2 id="script-heading" className="flex items-center gap-3 font-display text-2xl font-semibold text-ink">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-soft">
-            <MessageSquareQuote aria-hidden className="size-6 text-brand" />
-          </span>
-          {t(lang, "scriptTitle")}
-        </h2>
         <p className="text-ink">{t(lang, "scriptIntro")}</p>
         <Tag className="self-start">{t(lang, "scriptNoAi")}</Tag>
       </div>
@@ -214,7 +189,7 @@ function ScriptCard({ script, lang }: { script: ScriptResponse; lang: Lang }) {
           </li>
         ))}
       </ul>
-      <p className="rounded-xl bg-sand p-3 text-sm font-medium text-ink">{script.disclaimer}</p>
+      <p className="border-l-2 border-line-strong pl-3 text-sm text-ink">{script.disclaimer}</p>
     </section>
   );
 }
@@ -238,16 +213,16 @@ function ProgramScriptBlock({ s, lang, disclaimer }: { s: ProgramScript; lang: L
   return (
     <article
       aria-labelledby={`script-${s.program}`}
-      className="flex h-full flex-col gap-3 rounded-2xl border border-line-strong bg-surface-2 p-4"
+      className="flex h-full flex-col gap-3 rounded-xl border border-line p-4"
     >
-      <h3 id={`script-${s.program}`} className="font-display text-lg font-semibold text-ink">
+      <h3 id={`script-${s.program}`} className="font-display text-lg text-ink">
         {program}
       </h3>
       <p className="text-ink">{s.intro}</p>
       {s.lines.length > 0 && (
         <ul className="flex flex-col gap-2">
           {s.lines.map((ln) => (
-            <li key={ln.rule_id} className="flex flex-col gap-1 rounded-xl border-l-4 border-brand bg-surface px-3 py-2">
+            <li key={ln.rule_id} className="flex flex-col gap-1 border-l-2 border-brand px-3 py-1">
               <p className="text-lg leading-snug font-semibold text-ink">“{ln.say}”</p>
               {!ln.templated && ln.detail && (
                 <p lang={proofLang} className="text-sm text-ink">
@@ -275,7 +250,7 @@ function ProgramScriptBlock({ s, lang, disclaimer }: { s: ProgramScript; lang: L
       )}
       {s.attach_note && <ProofList note={s.attach_note} items={s.attach_now} itemLang={proofLang} />}
       {s.keep_note && <ProofList note={s.keep_note} items={s.keep_for_later} itemLang={proofLang} />}
-      {s.deadline_text && <p className="rounded-xl bg-warn-soft px-3 py-2 text-sm font-medium text-amber-950">{s.deadline_text}</p>}
+      {s.deadline_text && <p className="border-l-2 border-warn pl-3 text-sm text-ink">{s.deadline_text}</p>}
       {s.source_url && (
         <a
           href={s.source_url}

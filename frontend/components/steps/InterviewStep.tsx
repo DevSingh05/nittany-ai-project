@@ -56,7 +56,7 @@ export function InterviewStep({
       <PageHeader title={t(lang, "interviewTitle")} intro={t(lang, "interviewIntro")} />
 
       <div className="grid gap-5 lg:grid-cols-[1fr_19rem] lg:items-start">
-        <div className="flex flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-card)]">
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
           <div
             ref={logRef}
             role="log"
@@ -122,7 +122,7 @@ export function InterviewStep({
               onChange={(e) => setDraft(e.target.value)}
               placeholder={t(lang, "typeAnswer")}
               autoComplete="off"
-              className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-line-strong bg-surface px-4 text-base text-ink placeholder:text-stone-500 focus:border-brand"
+              className="min-h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-4 text-base text-ink placeholder:text-stone-500 focus:border-brand"
             />
             <Button type="submit" disabled={!draft.trim() || pending} aria-label={t(lang, "send")} className="px-4">
               <Send aria-hidden className="size-5" />
