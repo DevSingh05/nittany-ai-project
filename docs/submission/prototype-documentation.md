@@ -12,7 +12,7 @@ Nittany AI Challenge 2026-27, Prototype Phase. Submitted Dec 11 2026.
 
 **Primary point of contact:** Dev Singh (email and phone in the portal)
 
-**Faculty/staff adviser (optional):** [name or "none"]
+**Faculty/staff adviser (optional):** none
 
 **Repository:** https://github.com/DevSingh05/nittany-ai-project
 
