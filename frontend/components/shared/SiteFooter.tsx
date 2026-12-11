@@ -4,7 +4,6 @@ import Link from "next/link";
 import { BUILD, SITE } from "@/lib/site";
 import { formatDate, t, type MessageKey } from "@/lib/i18n";
 import { useHtmlLang, useLang, withLang } from "@/lib/lang";
-import { StampDoodle } from "@/components/shared/Doodles";
 import type { Lang } from "@/lib/types";
 
 const linkClass =
@@ -49,7 +48,8 @@ export function SiteFooter() {
     <footer className="mt-16 border-t border-line print:hidden">
       <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 pt-10 pb-6 sm:px-6">
         <div className="flex items-start gap-3">
-          <StampDoodle className="size-12 shrink-0 text-brand" float={false} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-128.png" alt="" aria-hidden width={40} height={40} className="size-10 shrink-0 rounded-lg" />
           <div className="flex flex-col gap-1">
             <p className="font-display text-xl text-ink">{t(lang, "appName")}</p>
             <p className="max-w-md text-sm text-muted">{t(lang, "footerTagline")}</p>

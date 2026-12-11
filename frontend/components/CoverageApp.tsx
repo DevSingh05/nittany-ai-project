@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, FlaskConical, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, FlaskConical, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
 import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
@@ -396,7 +396,8 @@ export function CoverageApp({
             className="flex min-h-11 items-center gap-2.5 rounded-lg text-ink"
             aria-label={`${t(lang, "appName")}: ${t(lang, "startOver")}`}
           >
-            <ShieldCheck aria-hidden className="size-6 text-brand" strokeWidth={1.5} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-128.png" alt="" aria-hidden width={32} height={32} className="size-8 rounded-lg" />
             <span className="font-display text-xl tracking-tight">{t(lang, "appName")}</span>
           </button>
 
