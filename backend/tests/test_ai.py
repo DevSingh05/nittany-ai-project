@@ -1,0 +1,422 @@
+"""AI layer tests: extract, interview, packet, personas. app.llm is mocked; no network."""
+
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import llm
+from app.config import get_settings
+from app.demo.personas import PERSONAS
+from app.interview import open_questions
+from app.main import app
+from app.schemas import Facts, Program, ProgramResult, RuleHit, Status
+
+client = TestClient(app)
+REPO = Path(__file__).resolve().parents[2]
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+PDF = b"%PDF-1.7\n" + b"\x00" * 64
+
+
+@pytest.fixture
+def live(monkeypatch):
+    """Non-demo mode. Any un-mocked model call fails loudly."""
+    monkeypatch.setenv("DEMO_MODE", "false")
+    get_settings.cache_clear()
+
+    def boom(*a, **k):
+        raise AssertionError("unexpected model call")
+
+    monkeypatch.setattr(llm, "structured", boom)
+    yield
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def demo(monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    get_settings.cache_clear()
+
+    def boom(*a, **k):
+        raise AssertionError("demo mode must not call the model")
+
+    monkeypatch.setattr(llm, "structured", boom)
+    monkeypatch.setattr(llm, "get_client", boom)
+    yield
+    get_settings.cache_clear()
+
+
+def mock_structured(monkeypatch, result: Any, calls: list | None = None):
+    def fake(*args, **kwargs):
+        if calls is not None:
+            calls.append((args, kwargs))
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(llm, "structured", fake)
+
+
+def upload(name: str, data: bytes = PNG, ctype: str = "image/png"):
+    return client.post("/api/documents/extract", files={"file": (name, data, ctype)})
+
+
+# ---------- extract ----------
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"doc_type": "banana", "summary": "x", "fields": [], "facts_update": {}, "confidence": 1},
+        {"doc_type": "paystub", "facts_update": {"age": "not a number"}, "confidence": 0.9},
+        ["not", "a", "dict"],
+        {"doc_type": "dhs_notice", "confidence": "high"},
+    ],
+)
+def test_extract_bad_model_output_falls_back(live, monkeypatch, bad):
+    mock_structured(monkeypatch, bad)
+    res = upload("x.png")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["doc_type"] == "other"
+    assert body["confidence"] <= 0.2
+    assert body["filename"] == "x.png"
+
+
+def test_extract_model_error_falls_back(live, monkeypatch):
+    mock_structured(monkeypatch, llm.LLMError("refused"))
+    body = upload("x.png").json()
+    assert body["doc_type"] == "other" and body["confidence"] <= 0.2
+
+
+def test_extract_paystub_converts_to_monthly(live, monkeypatch):
+    calls: list = []
+    mock_structured(
+        monkeypatch,
+        {
+            "doc_type": "paystub",
+            "summary": "Pay stub from TidyNow for two weeks.",
+            "fields": [{"name": "employer", "value": "TidyNow"}],
+            "facts_update": {"monthly_work_hours": 999},  # ignored in favor of our math
+            "paystub": {
+                "pay_frequency": "biweekly",
+                "period_hours": 28.5,
+                "period_gross_pay": 528.0,
+            },
+            "confidence": 0.9,
+        },
+        calls,
+    )
+    body = upload("stub.png").json()
+    assert body["doc_type"] == "paystub"
+    assert body["facts_update"]["monthly_work_hours"] == pytest.approx(61.75)
+    assert body["facts_update"]["monthly_earned_income"] == pytest.approx(1144.0)
+    assert "26 / 12" in body["summary"]
+    assert body["fields"]["employer"] == "TidyNow"
+    # image went to the model as a base64 image block
+    content = calls[0][0][0]
+    assert content[0]["type"] == "image" and content[0]["source"]["media_type"] == "image/png"
+
+
+def test_extract_paystub_from_period_dates(live, monkeypatch):
+    mock_structured(
+        monkeypatch,
+        {
+            "doc_type": "paystub",
+            "summary": "Weekly stub.",
+            "fields": [],
+            "facts_update": {},
+            "paystub": {
+                "period_start": "2027-01-04",
+                "period_end": "2027-01-10",
+                "period_hours": 10,
+                "period_gross_pay": 100,
+            },
+            "confidence": 0.8,
+        },
+    )
+    fu = upload("stub.png").json()["facts_update"]
+    assert fu["monthly_work_hours"] == pytest.approx(43.48, abs=0.01)
+
+
+def test_extract_pdf_uses_document_block(live, monkeypatch):
+    calls: list = []
+    mock_structured(
+        monkeypatch,
+        {
+            "doc_type": "dhs_notice",
+            "summary": "A DHS notice.",
+            "fields": [{"name": "case_number", "value": "123"}],
+            "facts_update": {"notice_date": "2027-01-08", "county": "Clinton"},
+            "confidence": 0.95,
+        },
+        calls,
+    )
+    body = upload("notice.pdf", PDF, "application/pdf").json()
+    assert body["doc_type"] == "dhs_notice"
+    assert body["facts_update"]["notice_date"] == "2027-01-08"
+    assert calls[0][0][0][0]["type"] == "document"
+
+
+def test_extract_rejects_unsupported_file(live):
+    assert upload("notes.txt", b"hello", "text/plain").status_code == 415
+
+
+# ---------- llm.structured with a fake client ----------
+
+
+def _fake_client(text: str, stop_reason: str = "end_turn"):
+    msg = SimpleNamespace(
+        content=[SimpleNamespace(type="text", text=text)], stop_reason=stop_reason
+    )
+    create = lambda **kw: msg
+    return SimpleNamespace(
+        beta=SimpleNamespace(messages=SimpleNamespace(create=create)),
+        messages=SimpleNamespace(create=create),
+    )
+
+
+def test_llm_structured_parses_json(monkeypatch):
+    monkeypatch.setattr(llm, "get_client", lambda: _fake_client('```json\n{"a": 1}\n```'))
+    assert llm.structured("hi", schema={"type": "object"}) == {"a": 1}
+
+
+@pytest.mark.parametrize(
+    ("text", "stop"), [("not json", "end_turn"), ('{"a": 1}', "refusal"), ("{", "max_tokens")]
+)
+def test_llm_structured_raises_on_bad_output(monkeypatch, text, stop):
+    monkeypatch.setattr(llm, "get_client", lambda: _fake_client(text, stop))
+    with pytest.raises(llm.LLMError):
+        llm.structured("hi", schema={"type": "object"})
+
+
+# ---------- interview ----------
+
+
+def test_interview_updates_facts(live, monkeypatch):
+    calls: list = []
+    mock_structured(
+        monkeypatch,
+        {
+            "reply": "Thanks for telling me. Are you in school right now?",
+            "facts_update": {"monthly_work_hours": 20, "age": None},
+            "done": False,
+        },
+        calls,
+    )
+    res = client.post(
+        "/api/interview",
+        json={
+            "messages": [
+                {"role": "assistant", "content": "How many hours do you work?"},
+                {"role": "user", "content": "About 20 a month"},
+            ],
+            "facts": {"age": 30},
+            "lang": "en",
+        },
+    )
+    body = res.json()
+    assert res.status_code == 200
+    assert body["facts"]["monthly_work_hours"] == 20
+    assert body["facts"]["age"] == 30  # null in update does not erase a known fact
+    assert body["done"] is False
+    kwargs = calls[0][1]
+    assert "ONE question" in kwargs["system"] and "English" in kwargs["system"]
+    msgs = kwargs["messages"]
+    assert msgs[0]["role"] == "user" and msgs[-1]["role"] == "user"
+
+
+def test_interview_spanish_prompt(live, monkeypatch):
+    calls: list = []
+    mock_structured(
+        monkeypatch, {"reply": "¿Estudia ahora?", "facts_update": {}, "done": False}, calls
+    )
+    body = client.post("/api/interview", json={"messages": [], "facts": {}, "lang": "es"}).json()
+    assert body["reply"] == "¿Estudia ahora?"
+    assert "Spanish" in calls[0][1]["system"]
+
+
+def test_interview_never_states_eligibility(live, monkeypatch):
+    mock_structured(
+        monkeypatch,
+        {"reply": "Good news, you are exempt!", "facts_update": {}, "done": False},
+    )
+    body = client.post("/api/interview", json={"messages": [], "facts": {}, "lang": "en"}).json()
+    assert "exempt" not in body["reply"].lower()
+    assert body["reply"].endswith("?")
+
+
+def test_interview_done_when_exemption_found(live, monkeypatch):
+    mock_structured(
+        monkeypatch,
+        {
+            "reply": "Thank you. That's all I need.",
+            "facts_update": {"caregiver_of_disabled_person": True},
+            "done": False,
+        },
+    )
+    body = client.post(
+        "/api/interview",
+        json={"messages": [{"role": "user", "content": "I care for my mom"}], "facts": {"age": 51}},
+    ).json()
+    assert body["facts"]["caregiver_of_disabled_person"] is True
+    assert body["done"] is True
+
+
+def test_interview_model_failure_uses_script(live, monkeypatch):
+    mock_structured(monkeypatch, llm.LLMError("boom"))
+    body = client.post("/api/interview", json={"messages": [], "facts": {}}).json()
+    assert body["done"] is False and body["reply"].endswith("?")
+
+
+def test_open_questions_priority():
+    q = open_questions(Facts())
+    assert q[0] == "caregiver_of_disabled_person"
+    assert (
+        q.index("medically_frail") < q.index("enrolled_in_school") < q.index("monthly_work_hours")
+    )
+    assert open_questions(Facts(age=40, monthly_work_hours=90)) == []
+
+
+# ---------- packet ----------
+
+
+def _results() -> list[dict]:
+    return [
+        ProgramResult(
+            program=Program.medicaid,
+            status=Status.exempt,
+            hits=[
+                RuleHit(
+                    rule_id="MA-EX-CAREGIVER",
+                    title="Caregiver of a person with a disability",
+                    met=True,
+                    explanation="You care for someone with a disability \u2014 that\u2019s an exemption.",
+                    citation_url="https://example.gov/rule",
+                    evidence_needed=["Statement from the person's doctor", "Pay stubs"],
+                )
+            ],
+            deadline="2027-02-08",
+        ).model_dump(mode="json")
+    ]
+
+
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_packet_pdf(live, lang):
+    james = PERSONAS[1]
+    res = client.post(
+        "/api/packet",
+        json={
+            "facts": james.facts.model_dump(mode="json"),
+            "results": _results(),
+            "documents": [d.model_dump(mode="json") for d in james.documents],
+            "lang": lang,
+            "name": "José Núñez",
+        },
+    )
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "application/pdf"
+    assert res.content.startswith(b"%PDF")
+    assert len(res.content) > 2000
+
+
+def test_packet_minimal_request(live):
+    res = client.post("/api/packet", json={"facts": {}, "results": [], "lang": "es"})
+    assert res.status_code == 200 and res.content.startswith(b"%PDF")
+
+
+def test_packet_text_and_letter():
+    from app.packet import build_checklist, needs_clinician_letter
+    from app.schemas import ExtractedDocument
+
+    results = [ProgramResult.model_validate(r) for r in _results()]
+    docs = [ExtractedDocument.model_validate(d.model_dump()) for d in PERSONAS[1].documents]
+    items = dict(build_checklist(results, docs))
+    assert items["Statement from the person's doctor"] is True  # medical note uploaded
+    assert items["Pay stubs"] is False
+    assert needs_clinician_letter(PERSONAS[1].facts, results) == "caregiver"
+    assert needs_clinician_letter(Facts(medically_frail=True), []) == "frail"
+    assert needs_clinician_letter(Facts(), []) is None
+
+
+# ---------- personas ----------
+
+
+def test_personas(live):
+    res = client.get("/api/personas")
+    assert res.status_code == 200
+    body = res.json()
+    assert [p["id"] for p in body] == ["maria", "james", "priya"]
+    counts = {p["id"]: len(p["documents"]) for p in body}
+    assert counts == {"maria": 2, "james": 2, "priya": 3}
+    for p in body:
+        assert p["facts"]["renewal_date"].startswith("2027")
+        assert len(p["sample_files"]) == len(p["documents"])
+        for path in p["sample_files"]:
+            assert path.startswith("/demo-docs/")
+            assert (REPO / "frontend" / "public" / path.lstrip("/")).is_file(), path
+
+
+# ---------- demo mode: every endpoint, no network ----------
+
+
+def test_demo_extract_matches_filename(demo):
+    body = upload("maria-paystub-2.png").json()
+    assert body["doc_type"] == "paystub"
+    assert body["facts_update"]["monthly_earned_income"] == pytest.approx(1155.92)
+    assert upload("C:\\Users\\me\\priya-enrollment-letter.png").json()["doc_type"] == (
+        "school_enrollment"
+    )
+    assert upload("my_doctor_note.jpg").json()["doc_type"] == "medical_note"
+
+
+def test_demo_extract_generic(demo):
+    body = upload("IMG_0001.png").json()
+    assert body["doc_type"] == "other"
+    assert body["filename"] == "IMG_0001.png"
+
+
+def test_demo_interview_scripted_conversation(demo):
+    messages: list[dict] = []
+    facts: dict = {"age": 34}
+    answers = iter(["no", "no", "no", "no", "no", "nope", "no", "62", "1150", "0"])
+    for _ in range(15):
+        body = client.post(
+            "/api/interview", json={"messages": messages, "facts": facts, "lang": "en"}
+        ).json()
+        facts = body["facts"]
+        messages.append({"role": "assistant", "content": body["reply"]})
+        if body["done"]:
+            break
+        messages.append({"role": "user", "content": next(answers)})
+    assert body["done"] is True
+    assert facts["caregiver_of_disabled_person"] is False
+    assert facts["monthly_work_hours"] == 62
+    assert facts["monthly_earned_income"] == 1150
+    assert messages[0]["content"].startswith("Hi!")
+
+
+def test_demo_interview_spanish_and_early_stop(demo):
+    first = client.post("/api/interview", json={"messages": [], "facts": {}, "lang": "es"}).json()
+    assert first["reply"].startswith("¡Hola!") and "cuida" in first["reply"]
+    second = client.post(
+        "/api/interview",
+        json={
+            "messages": [
+                {"role": "assistant", "content": first["reply"]},
+                {"role": "user", "content": "Sí, cuido a mi mamá"},
+            ],
+            "facts": {"age": 51},
+            "lang": "es",
+        },
+    ).json()
+    assert second["facts"]["caregiver_of_disabled_person"] is True
+    assert second["done"] is True
+
+
+def test_demo_packet_and_personas(demo):
+    assert client.get("/api/personas").status_code == 200
+    res = client.post("/api/packet", json={"facts": {}, "results": _results(), "lang": "en"})
+    assert res.status_code == 200 and res.content.startswith(b"%PDF")
