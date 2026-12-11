@@ -20,8 +20,10 @@ import {
 } from "lucide-react";
 import { useId, useState } from "react";
 import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } from "@/lib/i18n";
-import type { EvaluateResponse, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
+import type { EvaluateResponse, ExtractedDocument, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
 import { ActOnIt } from "@/components/results/ActOnIt";
+import { NextSteps } from "@/components/results/NextSteps";
+import { WhyPanel } from "@/components/results/WhyPanel";
 import { FactsPanel } from "@/components/shared/FactsPanel";
 import { InsightsCard } from "@/components/landing/InsightsPanel";
 import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "@/components/shared/ui";
@@ -35,7 +37,9 @@ export function ResultsStep({
   onRetry,
   onMoreQuestions,
   packet,
+  documents = [],
 }: {
+  documents?: ExtractedDocument[];
   lang: Lang;
   facts: Facts;
   result: EvaluateResponse | null;
@@ -107,6 +111,7 @@ export function ResultsStep({
           </ul>
 
           <ActOnIt lang={lang} facts={facts} result={result} />
+          <WhyPanel lang={lang} facts={facts} />
 
           {missing.length > 0 && (
             <section
@@ -192,6 +197,8 @@ export function ResultsStep({
             </section>
             <FactsPanel facts={facts} lang={lang} />
           </div>
+
+          <NextSteps lang={lang} facts={facts} results={result.results} documents={documents} name={packet.name} />
 
           {result.results.some((r) => r.program === "snap") && <InsightsCard lang={lang} />}
 

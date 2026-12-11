@@ -158,6 +158,8 @@ class EvaluateResponse(BaseModel):
     decided_by: str = "rules-engine"
     # e.g. "Decision made by CoverageKeeper rules engine v2026-12-10 (MA-EX-CAREGIVER), not by AI."
     decision_note: str = ""
+    # Policy-pack fields that are not verified yet. Empty means every number is verified.
+    unverified_fields: list[str] = Field(default_factory=list)
 
 
 # ---------- Interview (Claude) ----------

@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 from app.rules import medicaid, snap
 from app.rules.base import Context, Kind, Rule, Tri
+from app.rules.pack_guard import hold_unverified, note
 from app.schemas import EvaluateResponse, Facts, Lang, Program, ProgramResult, RuleHit, Status
 
 RULES_VERSION = "2026-12-11"
@@ -143,10 +144,12 @@ def evaluate(facts: Facts) -> EvaluateResponse:
     # Keep the order the caller asked for.
     seen = dict.fromkeys(facts.programs)
     results = [by_program[p] for p in seen]
+    unverified = hold_unverified(results)
     return EvaluateResponse(
         results=results,
         rules_version=RULES_VERSION,
         disclaimer=DISCLAIMER,
         decided_by="rules-engine",
-        decision_note=decision_note(results),
+        decision_note=decision_note(results) + note(unverified),
+        unverified_fields=unverified,
     )
