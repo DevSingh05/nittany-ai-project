@@ -5,12 +5,11 @@ from typing import Annotated
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import Response
 
-from ..demo.personas import list_personas
-from ..extract import extract_document
-from ..interview import run_interview
-from ..packet import build_packet
-from ..rules.engine import evaluate as evaluate_facts
-from ..schemas import (
+from app.ai.extract import extract_document
+from app.ai.interview import run_interview
+from app.demo.personas import list_personas
+from app.rules.engine import evaluate as evaluate_facts
+from app.schemas import (
     EvaluateRequest,
     EvaluateResponse,
     ExtractedDocument,
@@ -19,7 +18,8 @@ from ..schemas import (
     PacketRequest,
     Persona,
 )
-from ..script import ScriptResponse, build_script
+from app.services.packet import build_packet
+from app.services.script import ScriptResponse, build_script
 
 router = APIRouter(prefix="/api", tags=["coverage"])
 

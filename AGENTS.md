@@ -43,12 +43,12 @@ When you finish or pause, leave this on the issue:
 ## Ground rules for code
 
 - Keep `main` working. Run `make test` and `make lint` before you open a PR.
-- All Claude calls go through `backend/app/llm.py`. Don't create clients elsewhere.
+- All Claude calls go through `backend/app/ai/llm.py`. Don't create clients elsewhere.
 - Never commit secrets, `.env`, or large data files. Put datasets in `data/raw/` (ignored) and write down where they came from in `data/README.md`.
 - Small PRs. One issue, one PR.
 - The frontend uses a recent Next.js. Read `frontend/AGENTS.md` before touching it.
 
-## Deadlines (see docs/challenge.md)
+## Deadlines (see docs/research/challenge.md)
 
 - **Prototype: Fri Dec 11 2026, 5 p.m. ET**: working demo + video + documentation through the Challenge Portal.
 - MVP code + docs: Tue Mar 16 2027, 5 p.m. ET.

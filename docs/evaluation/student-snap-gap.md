@@ -1,12 +1,12 @@
 # PA college students who look SNAP-eligible but aren't in SNAP households
 
-Issue #32. Data: ACS 2023 1-year PUMS, Pennsylvania. Code: [`ml/student_snap_gap/`](../ml/student_snap_gap/README.md). As of Dec 11 2026.
+Issue #32. Data: ACS 2023 1-year PUMS, Pennsylvania. Code: [`ml/student_snap_gap/`](../../ml/student_snap_gap/README.md). As of Dec 11 2026.
 
 ## Headline
 
 **About 66,500 Pennsylvania college students (±6,700, 90% MOE) look SNAP-eligible under the student rules. About 76% of them (±4 points), or roughly 50,900 students (±6,000), live in households that did not receive SNAP in the past year.**
 
-This is a proxy. It is not a count of eligible students; see the caveats below before quoting it. The exact wording for public use is row E8 in [facts.md](facts.md).
+This is a proxy. It is not a count of eligible students; see the caveats below before quoting it. The exact wording for public use is row E8 in [facts.md](../product/facts.md).
 
 For comparison, GAO found 59% of potentially eligible students nationally did not report receiving SNAP (2020 data, F7). Our share is higher, but the definitions differ (GAO used a student survey with work-study and enrollment detail; we use a household flag in the ACS, which is known to under-report SNAP), so don't read the gap between the two as a PA finding.
 
@@ -45,7 +45,7 @@ Region estimates (8 regions built from PUMA codes):
 
 The margins overlap a lot. The safe reading is that the gap is large everywhere, with Allegheny and Central PA (the Pitt and Penn State areas) at the high end.
 
-![Map](../ml/student_snap_gap/out/gap_by_puma.png)
+![Map](../../ml/student_snap_gap/out/gap_by_puma.png)
 
 **PUMA level:** 85 of 95 PUMAs have fewer than 10 sample records, so we publish no number for them. Eight have 10–29 records and are flagged unreliable. Only Centre County (n=46, 92% ±12 not in SNAP) and Pittsburgh North (n=45, 98% ±5) have 30 or more. The map fills each PUMA with its region's value and outlines the PUMAs that have their own estimate. The GeoJSON at `/api/insights/geo` carries every PUMA's value and status.
 

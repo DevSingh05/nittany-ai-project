@@ -21,10 +21,10 @@ import {
 import { useId, useState } from "react";
 import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } from "@/lib/i18n";
 import type { EvaluateResponse, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
-import { ActOnIt } from "./ActOnIt";
-import { FactsPanel } from "./FactsPanel";
-import { InsightsCard } from "./InsightsPanel";
-import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "./ui";
+import { ActOnIt } from "@/components/results/ActOnIt";
+import { FactsPanel } from "@/components/shared/FactsPanel";
+import { InsightsCard } from "@/components/landing/InsightsPanel";
+import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "@/components/shared/ui";
 
 export function ResultsStep({
   lang,

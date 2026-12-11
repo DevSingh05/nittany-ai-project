@@ -13,11 +13,11 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from . import guard, llm
-from .config import get_settings
-from .rules.engine import evaluate
-from .rules.snap import student_exemption_met, student_rule_applies
-from .schemas import (
+from app.ai import guard, llm
+from app.config import get_settings
+from app.rules.engine import evaluate
+from app.rules.snap import student_exemption_met, student_rule_applies
+from app.schemas import (
     ChatMessage,
     Facts,
     GuardReport,

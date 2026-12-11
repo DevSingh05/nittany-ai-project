@@ -1,6 +1,6 @@
 # PA college student SNAP gap (issue #32)
 
-Estimates how many Pennsylvania college students look SNAP-eligible under the student rules, how many of them live in households that don't get SNAP, and which regions and groups are most often missing. Source: ACS 2023 1-year PUMS for Pennsylvania. Full write-up: [docs/student-snap-gap.md](../../docs/student-snap-gap.md).
+Estimates how many Pennsylvania college students look SNAP-eligible under the student rules, how many of them live in households that don't get SNAP, and which regions and groups are most often missing. Source: ACS 2023 1-year PUMS for Pennsylvania. Full write-up: [docs/evaluation/student-snap-gap.md](../../docs/evaluation/student-snap-gap.md).
 
 **Use:** outreach planning by region and group. **Never** for scoring, ranking or screening individual people.
 

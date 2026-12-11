@@ -14,7 +14,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
-DATA_DIR = Path(__file__).parent / "data"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SUMMARY = DATA_DIR / "student_snap_gap.json"
 GEOJSON = DATA_DIR / "student_snap_gap.geojson"
 

@@ -4,7 +4,7 @@ For each program, turns the rule hits that are met into short first-person lines
 say or select when DHS asks, plus what to attach now, what to keep, and the deadline. Every line
 carries the rule ID and the rule's citation.
 
-Facts behind the 2027 / 2028 split (docs/facts.md):
+Facts behind the 2027 / 2028 split (docs/product/facts.md):
 - F14: in 2027 most Medicaid activities and exemptions can be self-attested.
 - F15: paid work must always be verified, e.g. with pay stubs.
 - F16: in 2028 documents are needed for everything.
@@ -16,9 +16,9 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 
-from .packet import _fmt_date
-from .rules import medicaid
-from .schemas import Facts, Lang, PacketRequest, Program, ProgramResult, RuleHit, Status
+from app.rules import medicaid
+from app.schemas import Facts, Lang, PacketRequest, Program, ProgramResult, RuleHit, Status
+from app.services.packet import _fmt_date
 
 DHS_FAQ_URL = "https://www.pa.gov/agencies/dhs/resources/medicaid/faq-medicaid-changes"
 

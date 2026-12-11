@@ -1,6 +1,6 @@
 # CoverageKeeper: build plan
 
-**One line:** Pennsylvanians photograph their DHS letter and paystubs. CoverageKeeper says whether they're exempt, compliant or at risk under the new Medicaid and SNAP work requirements, and builds their proof packet. Background: [ideas.md](ideas.md) and issue #4.
+**One line:** Pennsylvanians photograph their DHS letter and paystubs. CoverageKeeper says whether they're exempt, compliant or at risk under the new Medicaid and SNAP work requirements, and builds their proof packet. Background: [ideas.md](../research/ideas.md) and issue #4.
 
 ## Principle: the LLM never decides eligibility
 
@@ -21,11 +21,11 @@ chat ────────► /api/interview (Claude asks for missing) ─┘
 | Endpoint | Files | Issue |
 |---|---|---|
 | `POST /api/evaluate` | `backend/app/rules/*`, `backend/tests/test_rules.py` | Rules engine |
-| `POST /api/documents/extract`, `POST /api/interview`, `POST /api/packet`, `GET /api/personas` | `backend/app/extract.py`, `interview.py`, `packet.py`, `demo/*`, `frontend/public/demo-docs/*` | AI layer |
+| `POST /api/documents/extract`, `POST /api/interview`, `POST /api/packet`, `GET /api/personas` | `backend/app/ai/extract.py`, `interview.py`, `packet.py`, `demo/*`, `frontend/public/demo-docs/*` | AI layer |
 | Web UI | `frontend/**` except `public/demo-docs` | Frontend |
 | Submission write-up, video script, pitch | `docs/submission/*` | Submission |
 
-Only the lead edits `backend/app/routers/coverage.py`, `schemas.py`, `main.py` and `pyproject.toml`. Each owner implements a function in their own module, and the lead wires it in when merging. (Owners may also edit the single route body for their endpoint in `coverage.py`. Keep that to a one-line call into your module.)
+Only the lead edits `backend/app/api/coverage.py`, `schemas.py`, `main.py` and `pyproject.toml`. Each owner implements a function in their own module, and the lead wires it in when merging. (Owners may also edit the single route body for their endpoint in `coverage.py`. Keep that to a one-line call into your module.)
 
 ## Branches
 

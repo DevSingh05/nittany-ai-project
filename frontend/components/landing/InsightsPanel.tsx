@@ -16,7 +16,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { getInsights } from "@/lib/api";
 import { INSIGHTS_DOC_URL, regionLabels, t, type MessageKey } from "@/lib/i18n";
 import type { GapEstimate, InsightsResponse, Lang } from "@/lib/types";
-import { Spinner, Tag } from "./ui";
+import { Spinner, Tag } from "@/components/shared/ui";
 
 // The non-demographic model factors we show. Race and sex coefficients are left out on purpose:
 // they describe who is already in SNAP households, not who to reach.

@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from app import guard, llm
+from app.ai import guard, llm
 from app.config import get_settings
 from app.demo.personas import PERSONAS
 from app.main import app
@@ -171,7 +171,7 @@ def test_repair_succeeds_on_second_try(live, monkeypatch):
 
     monkeypatch.setattr(llm, "structured", fake)
     req = InterviewRequest(messages=[], facts=Facts(monthly_earned_income=1150))
-    from app.interview import run_interview
+    from app.ai.interview import run_interview
 
     res = run_interview(req)
     assert len(calls) == 2 and '"$9,999"' in calls[1]["system"]
@@ -190,7 +190,7 @@ def test_live_repair_fails_then_template(live, monkeypatch):
             "done": False,
         },
     )
-    from app.interview import run_interview
+    from app.ai.interview import run_interview
 
     res = run_interview(InterviewRequest(messages=[], facts=Facts()))
     assert res.guard.fallback_used and "Mar 3" not in res.reply and res.reply.endswith("?")
@@ -200,7 +200,7 @@ def test_live_repair_fails_then_template(live, monkeypatch):
 
 
 def test_packet_document_summary_is_guarded():
-    from app.packet import S, safe_summary
+    from app.services.packet import S, safe_summary
 
     doc = MARIA.documents[0]
     bad = doc.model_copy(update={"summary": "Pay statement: 99 hours and $4,000 gross."})

@@ -23,9 +23,9 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
-from .schemas import ExtractedDocument, Facts, Lang, ProgramResult
+from app.schemas import ExtractedDocument, Facts, Lang, ProgramResult
 
-log = logging.getLogger("app.guard")
+log = logging.getLogger("app.ai.guard")
 
 WEEKS_PER_MONTH = 4.33
 WORK_HOURS = 80.0
@@ -279,7 +279,7 @@ def build_allowed(
     trusted_texts: Iterable[str] = (),
 ) -> Allowed:
     """Everything a reply may cite. If `results` is None the rules engine is run on the facts."""
-    from .rules import engine  # local import: engine -> rules -> schemas only, but keep it lazy
+    from app.rules import engine  # local import: engine -> rules -> schemas only, but keep it lazy
 
     facts_list = [facts] if isinstance(facts, Facts) else list(facts)
     a = Allowed()

@@ -3,7 +3,7 @@
 from evals.run_blind import run
 
 # Disagreements on the first, untuned run (Dec 11 2026). Both are documented in
-# docs/submission/blind-eval.md. Do not edit the engine to make these pass without a policy source.
+# docs/evaluation/blind-eval.md. Do not edit the engine to make these pass without a policy source.
 KNOWN_DISAGREEMENTS = {"blind-14", "blind-26"}
 
 

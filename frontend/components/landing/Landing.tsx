@@ -20,8 +20,8 @@ import {
 } from "lucide-react";
 import { statusLabels, t, type MessageKey } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
-import { InsightsPanel } from "./InsightsPanel";
-import { Button, Spinner, daysBetween, useToday } from "./ui";
+import { InsightsPanel } from "@/components/landing/InsightsPanel";
+import { Button, Spinner, daysBetween, useToday } from "@/components/shared/ui";
 
 export const DEMO_PERSONAS: {
   id: string;
