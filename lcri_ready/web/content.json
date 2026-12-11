@@ -46,7 +46,7 @@
     "real_label": "Use a real public dataset",
     "real_help": "Published service line records from a public source. Each item shows where it came from and when it was fetched.",
     "synthetic_label": "Use synthetic demo data",
-    "synthetic_help": "A made-up water system with a known answer. Safe for trying the tool.",
+    "synthetic_help": "A made-up water system with a known answer. Good for trying the tool.",
     "dataset_label": "Dataset",
     "datasets_loading": "Looking for real public datasets",
     "datasets_none": "No real public datasets are listed yet.",
