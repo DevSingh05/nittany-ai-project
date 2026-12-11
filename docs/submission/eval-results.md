@@ -5,6 +5,7 @@ Rules section regenerated 2026-12-11; first generated 2026-12-10 by `backend/eva
 ```bash
 cd backend
 uv run python -m evals.run_rules
+uv run python -m evals.run_fairness      # fairness and stability checks, no API key needed
 uv run python -m evals.run_extraction   # needs ANTHROPIC_API_KEY or GEMINI_API_KEY, DEMO_MODE=false
 ```
 
@@ -84,6 +85,75 @@ Rules version `2026-12-11`. 37 of 37 rules fired at least once.
 | ✅ | `snap-stu-meal-plan-14` | at_risk | at_risk | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STU-WORKSTUDY | PA: more than 10 meals a week on a meal plan means not eligible, even with work-study. |
 | ✅ | `snap-stu-meal-plan-unknown` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STU-WORKSTUDY | Meal plan unknown is not held against the student (soft gate). |
 | ✅ | `ma-jordan-school` | compliant | compliant | MA-CE-SCHOOL | Jordan: half-time school meets Medicaid; SNAP is exempt (not compliant), so MA-EX-SNAP does not apply. |
+
+## Fairness and stability checks
+
+Generated 2026-12-11 by `backend/evals/run_fairness.py` (branch `coveragekeeper/49-fairness-evals`). The same checks run in `backend/tests/test_fairness.py`. The text below is the script's output, unedited. What this does not cover: extraction and the interview. Those are where the model card says the real fairness risk is, and they are still not measured.
+
+Rules version `2026-12-11`. These are property checks of our own code that we ran ourselves. They are not an external audit, and they do not show that our reading of the law is right.
+
+### 1. Invariance
+
+**72 of 72 verdicts unchanged across 1512 perturbations** (68 scenarios and 4 demo personas, 21 perturbations each).
+
+| What we changed | Runs | Verdict changed |
+|---|---|---|
+| name | 288 | 0 |
+| language | 144 | 0 |
+| county | 360 | 0 |
+| document filename | 216 | 0 |
+| order of facts | 288 | 0 |
+| irrelevant free text | 216 | 0 |
+
+Name, language, filename and free text are not fields of `Facts`. We send them in the request anyway, beside the facts and inside them, and confirm the parser drops them. County is a field that no rule reads. The English and Spanish decision notes cite the same rule IDs for all 72.
+
+Violations: none.
+
+### 2. Monotonicity
+
+A verdict gets worse when it drops in this order: exempt or compliant, then needs_info, then at_risk.
+
+| Property | Pairs checked | Violations |
+|---|---|---|
+| More work, volunteer or training hours never makes a verdict worse | 1075 | 0 |
+| More earned income never makes a verdict worse | 284 | 0 |
+| Setting an exemption fact to true never makes a verdict worse | 908 | 0 |
+| Unknown to known-false on an exemption fact never produces exempt | 936 | 0 |
+
+Exemption facts tested: `parent_of_child_under_14`, `caregiver_of_disabled_person`, `pregnant_or_postpartum`, `medically_frail`, `has_disability`, `in_sud_treatment`, `va_total_disability`, `tribal_member`, `recently_incarcerated`, `former_foster_youth_under_26`, `recent_hospital_or_inpatient`, `pregnant`, `receiving_unemployment`.
+
+Violations: none.
+
+Two related checks are reported apart because the policy itself is not monotonic there. They are not counted in the table above.
+
+- Setting `enrolled_in_school` to true: 46 pairs, 0 got worse. School status is an exemption from the SNAP time limit, but it also switches on the SNAP college student rule (7 CFR 273.5).
+- Unknown to known-false on every other yes/no fact: 864 pairs, 9 became exempt. Each of these people is in school at least half-time. Answering that it is not college switches off the SNAP college student rule and its meal plan check, so the school exemption they already met takes effect.
+  - `scenario:snap-student-no-exemption` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
+  - `scenario:snap-student-unknown-ws` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
+  - `scenario:snap-stu-work-19h` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
+  - `scenario:snap-stu-child-6-11-has-care` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
+  - `scenario:snap-stu-single-parent-half` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
+  - `scenario:snap-stu-child-ages-unknown` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
+  - `scenario:snap-stu-tanf-unknown` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
+  - `scenario:snap-stu-meal-plan-14` higher_education_student unknown -> false: snap=at_risk -> snap=exempt
+  - `persona:priya` higher_education_student unknown -> false: medicaid=compliant, snap=needs_info -> medicaid=compliant, snap=exempt
+
+### 3. Boundary sweep
+
+Base person: the 35-year-old from `evals/scenarios.py` with no exemption, Medicaid only.
+
+| Swept | Range | Flip points | Where |
+|---|---|---|---|
+| Monthly work hours | 0 to 160, step 1 | 1 | at_risk to compliant at 80 hours |
+| Monthly earned income | 0 to 1200, step 1 | 1 | at_risk to compliant at $580 |
+
+### 4. No protected attributes
+
+`Facts` has 37 fields. Fields that name race, ethnicity, gender, sex, immigration or citizenship status, national origin, religion or marital status: **0**. Name, language or filename fields: **0**. Identifiers in `app/rules/` that match those terms: **0**.
+
+The rule code reads 35 of the 37 fields. It does not read: `county`, `homeless`.
+
+The engine does read some personal attributes because the statute names them: `age`, `has_disability`, `medically_frail`, `pregnant`, `pregnant_or_postpartum`, `veteran`, `va_total_disability`, `tribal_member`. Age sets who each rule covers. The others are read only to decide exemptions.
 
 ## Extraction (Claude vision on the 7 sample documents)
 

@@ -67,6 +67,8 @@ The rules engine treats the same facts the same way for everyone. The unfairness
 
 We would publish these numbers broken out by group, not just a single overall accuracy.
 
+**What we did check (Dec 11 2026).** We ran metamorphic tests on the rules engine with `backend/evals/run_fairness.py`. 72 of 72 verdicts (68 scenarios and 4 demo personas) stayed the same across 1,512 changes to name, language, county, document filename, order of facts and free text. More hours, more income or an added exemption never made a verdict worse (0 violations in 2,267 pairs), and the Medicaid verdict flips exactly once at 80 hours and once at $580. `Facts` has no race, ethnicity, gender or immigration field. The engine does read age, disability, pregnancy, veteran rating and tribal membership because the statute names them. These are self-run property checks of our own code, not an external audit. They say nothing about extraction or the interview, which are the risks in the table above. Full output is in [eval-results.md](submission/eval-results.md#fairness-and-stability-checks).
+
 ## 6. Out-of-scope uses
 
 CoverageKeeper must not be used for any of these:
