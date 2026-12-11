@@ -115,6 +115,7 @@ chat ─────────► Claude interviewer ────────�
 - **Backend:** FastAPI (Python). A shared Pydantic schema defines the `Facts` object that every part of the system reads and writes.
 - **Claude (Anthropic API):** two jobs only. (1) Vision extraction turns a photo of a document into structured fields plus a confidence score. (2) The interviewer looks at which facts the rules engine still needs and asks for them in plain language, one question at a time.
 - **Rules engine:** deterministic Python with no LLM in it. Each rule has an ID (e.g. `MA-EX-CAREGIVER`), a met/not met/unknown result, an explanation, a citation URL and the evidence that would prove it. Unit tests cover the three personas.
+- **Measured accuracy (Dec 10):** the rules engine returns the expected result on **51 of 51 labeled policy scenarios** covering every Medicaid and SNAP exemption, both ways to comply, the boundaries ($579 vs. $580, 79 vs. 80 hours, ages 18/19/64/65) and the "needs more information" cases. All 27 rules fire at least once ([eval-results.md](eval-results.md); `backend/evals/`). Our team wrote both the rules and the labels, so this shows the code matches our reading of the policy. A legal aid partner will check that reading on the 50-case MVP set. Extraction accuracy on the sample documents is measured with the same harness (see eval-results.md).
 - **Packet:** server-generated PDF.
 - **Demo mode:** every Claude endpoint has a `DEMO_MODE` path that returns canned output, so the demo runs without a network connection.
 
@@ -147,6 +148,10 @@ Claude is good at reading a crumpled paystub and at asking a nervous person the 
 | Language and literacy barriers | Plain-language output at about a 6th-grade reading level; Spanish in the MVP; screen-reader-friendly HTML and large tap targets. |
 | Unequal access (no smartphone, no data plan) | Navigator mode lets a health center or library worker run it for someone. |
 
+**Fairness and bias.** The rules engine treats everyone with the same facts the same way, and anyone can read the rules. The bias risk is in **extraction**: Claude may misread handwritten paystubs, photos taken in poor light, cash-income notes, or documents in Spanish more often than clean printed English documents. If it does, the people most likely to lose coverage get the worst service. Mitigations: (1) every extracted field is shown to the user to confirm before the rules run; (2) the interview can establish any fact without a document; (3) the MVP eval set will include handwritten, low-light, gig-platform and Spanish documents, and **we report extraction accuracy separately for each group**, not just overall; (4) the plain-language reading level and Spanish output are tested with real users, not assumed.
+
+**Misuse.** Someone could enter false facts to get a reassuring answer. CoverageKeeper can't change a case, and DHS still verifies everything, so the harm is limited to the person misleading themselves. Every packet lists the proof DHS will ask for.
+
 **Broader effects.** We're helping people meet a rule some of us think is a bad policy. We're fine with that. The rule is law now, and the people it hurts most are eligible people who lose coverage over paperwork, which is the specific harm this tool exists to reduce.
 
 ---
@@ -168,7 +173,12 @@ What's different: CoverageKeeper works from the enrollee's side, focuses on exem
 
 ## 8. Customer-discovery plan
 
-We haven't interviewed users yet; this is the plan for December through February. Target: 20 conversations before the MVP code freeze.
+**Evidence so far.** The need is documented in published research and official data: the state's own 310,000 projection, DHS's statement that most losses come from paperwork, about 98,000 Pennsylvanians already off SNAP under the expanded work rules, the 7% response rate on Louisiana's income-verification pilot, and GAO's finding that 59% of potentially eligible students don't get SNAP (sources in section 2).
+
+<!-- TEAM: fill in before submitting, or delete this line. Only list what really happened. -->
+**First conversations (Dec 10–11):** [N] conversations with [Penn State students / pantry users / navigators]. What we heard: [1–2 lines]. Outreach sent Dec [date] to [PHLP, Lion's Pantry, ...].
+
+The plan below runs from December through February. Target: 20 conversations before the MVP code freeze.
 
 | Organization | Why them | Ask |
 |---|---|---|
@@ -182,6 +192,13 @@ We haven't interviewed users yet; this is the plan for December through February
 We'll ask every partner the same three questions: what makes people lose coverage today, what would you trust a tool to do, and what would you never let it do.
 
 ---
+
+### Gathering user feedback once people use it
+
+- **In the app:** every verdict card gets a "Was this right?" control (yes / no / not sure, plus an optional note). The answer is stored with the rule IDs that fired, never with documents or personal details. A "no" on a rule sends that rule to review.
+- **Extraction corrections:** when a user edits a field Claude extracted, we log which field changed and the document type, without the value. That points us at document layouts the model misreads.
+- **Pilot sessions:** a navigator sits with a client and notes where they got stuck. We review the notes every two weeks.
+- **Turning feedback into changes:** a disputed verdict becomes a new labeled test case, so the eval set grows with real confusion. A misread field becomes a new sample document.
 
 ## 9. Roadmap to the MVP (Mar 16 2027) and the pitch (Apr 15 2027)
 
@@ -213,4 +230,11 @@ After launch, the number that matters is whether people who used CoverageKeeper 
 
 ## 11. Costs and keeping it running
 
-Claude API cost per session is small (a few document images plus a short chat), and DEMO_MODE and caching keep development cheap. The real ongoing cost is people's time: someone has to update the rules when DHS changes them and keep a legal aid reviewer in the loop. We plan to ask a partner (PHLP, PORH or a health center network) to own rule review, with the team maintaining the code, and to apply for the extra development funding the Alliance offers to teams working with a partner.
+| Item | Estimate | Basis |
+|---|---|---|
+| Claude per session | **about $0.10** | Claude Sonnet 5.5 at $2 per million input tokens and $10 per million output. Assumes 3 document photos (about 3,500 input tokens each with instructions, about 600 output) and a 5-turn interview (about 3,000 input and 300 output per turn). That's ≈26k input + ≈3.5k output ≈ $0.09. This is an estimate; the extraction eval logs real token counts. |
+| 10,000 sessions (a large county pilot) | about $1,000 in API costs | The same estimate scaled up. Prompt caching on the fixed instructions lowers it. |
+| Hosting | $0 to about $50/month | Small web app and API. Free student tiers for the prototype; Penn State or partner-approved hosting for a pilot. No database of documents to secure. |
+| Rule maintenance | about 2–4 staff hours per DHS update, plus 1 hour of legal aid review | Change one rule and its test, rerun the 51-scenario eval, bump the rules version. |
+
+The real ongoing cost is people's time: someone has to update the rules when DHS changes them and keep a legal aid reviewer in the loop. We plan to ask a partner (PHLP, PORH or a health center network) to own rule review, with the team maintaining the code, and to apply for the extra development funding the Alliance offers to teams working with a partner.
