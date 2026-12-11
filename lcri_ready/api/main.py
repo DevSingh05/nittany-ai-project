@@ -17,6 +17,9 @@ Endpoints
     POST /api/lcri/export/findings.csv      body: {inventory, as_of?} -> CSV checklist
     POST /api/lcri/whatif                   body: {line, context?} -> {score, sweep, basis, ...}
     GET  /api/lcri/rules                    the loaded rule table (ids, titles, citations, dates, notes)
+    GET  /api/lcri/pa/violations?days=365   PA lead and copper violations by county (EPA Envirofacts)
+    GET  /api/lcri/pa/counties              PA county outlines as GeoJSON (US Census TIGERweb)
+    GET  /api/lcri/pa/headline?days=365     headline figures: computed live or published, each with its source
     GET  /api/lcri/data-practices           verified facts about storage, logging, caching, hosts, cookies
 Static UI is served from lcri_ready/web/ at /.
 
@@ -38,6 +41,8 @@ from pydantic import BaseModel, Field, ValidationError
 from ..schemas import Inventory, Material, Provenance, ServiceLine, WaterSystem
 from ..data import datasets as real_datasets
 from ..data import systems as real_systems
+from ..data import headline as real_headline
+from ..data import pa_counties, pa_violations
 from ..data.http import SourceUnreachable
 from . import adapters, csv_io, practices, privacy_log
 from ..engine import rules as engine_rules
@@ -299,6 +304,30 @@ async def whatif(request: Request) -> dict:
 def rules() -> dict:
     """The loaded rule table, so a UI never hardcodes rule text. Verified rules were read from a primary source."""
     return engine_rules.rule_table()
+
+
+def _upstream(call):
+    try:
+        return call()
+    except SourceUnreachable as e:
+        raise HTTPException(502, f"Source unreachable. Nothing was substituted. {e}") from None
+
+
+@app.get("/api/lcri/pa/violations")
+def pa_violations_route(days: int = Query(365, ge=1, le=pa_violations.MAX_DAYS)) -> dict:
+    """Lead and Copper Rule violations in the last `days` days for Pennsylvania systems, by county and by item."""
+    return _upstream(lambda: pa_violations.build(days, settings.default_as_of()))
+
+
+@app.get("/api/lcri/pa/counties")
+def pa_counties_route() -> dict:
+    return _upstream(pa_counties.load)
+
+
+@app.get("/api/lcri/pa/headline")
+def pa_headline(days: int = Query(365, ge=1, le=pa_violations.MAX_DAYS)) -> dict:
+    """Home page figures. A figure that cannot be fetched is omitted and listed in `unavailable`."""
+    return real_headline.build(days, settings.default_as_of())
 
 
 @app.get("/api/lcri/data-practices")

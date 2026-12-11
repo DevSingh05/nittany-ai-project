@@ -1,0 +1,50 @@
+{
+  "retrieved": "2026-12-11",
+  "note": "Each figure was read in the source document named here, not taken from memory. quote and location say where. Keep the definition with the number.",
+  "figures": [
+    {
+      "id": "epa_pa_projected_lead_service_lines",
+      "value": 662717,
+      "unit": "projected lead service lines in Pennsylvania",
+      "label": "EPA projects about 663,000 lead service lines in Pennsylvania",
+      "source": "EPA, 2023 Update to the 7th Drinking Water Infrastructure Needs Survey and Assessment, Lead Service Line Information (addendum to the Report to Congress)",
+      "source_url": "https://www.epa.gov/system/files/documents/2025-01/update-to-the-7th-drinking-water-infrastructure-needs-survey-and-assessment-lead-service-line-information-adde_0.pdf",
+      "as_of": "2023",
+      "caveat": "A projection. EPA assumes unknown and unreported lines are lead in the same proportion as known lines. It is not an inventory count and says nothing about illness.",
+      "location": "page 51 of 69, Pennsylvania Projected Service Lines: Lead 662,717, Galvanized 57,306, Not lead 3,039,293 (total 3,759,316)"
+    },
+    {
+      "id": "epa_pa_reported_lead_service_lines",
+      "value": 261024,
+      "unit": "lead service lines reported by Pennsylvania systems in the survey",
+      "label": "Water systems reported 261,024 lead service lines in Pennsylvania in the EPA survey",
+      "source": "EPA, 2023 Update to the 7th Drinking Water Infrastructure Needs Survey and Assessment, Lead Service Line Information (addendum to the Report to Congress)",
+      "source_url": "https://www.epa.gov/system/files/documents/2025-01/update-to-the-7th-drinking-water-infrastructure-needs-survey-and-assessment-lead-service-line-information-adde_0.pdf",
+      "as_of": "2023",
+      "caveat": "Counts what responding systems reported. The same table lists 1,586,412 unknown and 692,223 unreported lines, so this is a floor and not a total.",
+      "location": "page 51 of 69, Pennsylvania Service Lines Estimated from Survey Responses: Lead 261,024, Galvanized 22,571, Not lead 1,197,085, Unknown 1,586,412, Unreported 692,223"
+    },
+    {
+      "id": "epa_us_projected_lead_service_lines",
+      "value": 9031938,
+      "unit": "projected lead service lines in the United States",
+      "label": "EPA projects about 9.0 million lead service lines nationwide",
+      "source": "EPA, 2023 Update to the 7th Drinking Water Infrastructure Needs Survey and Assessment, Lead Service Line Information (addendum to the Report to Congress)",
+      "source_url": "https://www.epa.gov/system/files/documents/2025-01/update-to-the-7th-drinking-water-infrastructure-needs-survey-and-assessment-lead-service-line-information-adde_0.pdf",
+      "as_of": "2023",
+      "caveat": "A projection for the states, Puerto Rico and the District of Columbia. It replaces the 9.2 million in the original 7th survey report. It is not an inventory count.",
+      "location": "Exhibit 3 and Exhibit 6: Lead Content 9,031,938 of 100,182,373 projected service lines. The text says 9.0 million, down from 9.2 million"
+    },
+    {
+      "id": "pa_doh_children_confirmed_ebll_under_6",
+      "value": 7840,
+      "unit": "children under 6 with a confirmed elevated blood lead level, Pennsylvania, 2023",
+      "label": "7,840 Pennsylvania children under age 6 had a confirmed elevated blood lead level in 2023",
+      "source": "Pennsylvania Department of Health, 2023 Childhood Lead Surveillance Annual Report (February 2024)",
+      "source_url": "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/documents/environmental-health/2023%20Childhood%20Lead%20Surveillance%20Annual%20Report.pdf",
+      "as_of": "2023",
+      "caveat": "Elevated means at or above the 3.5 micrograms per deciliter reference value, confirmed by a venous test or two capillary tests within 12 weeks. The report counts 7,840 of 166,915 children under 6 who were tested, 4.7 percent of those tested and 0.97 percent of the population. Blood lead has many sources, and this figure does not say how many came from drinking water.",
+      "location": "Executive Summary: 'There were 7,840 children under the age of 6 years (4.7% of those tested and 0.97% of the population) with a confirmed EBLL'. Definitions give the 3.5 reference value and the confirmation rule"
+    }
+  ]
+}
