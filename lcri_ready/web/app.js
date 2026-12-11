@@ -135,9 +135,9 @@
     const c = { lead: 0, grr: 0, non_lead: 0, unknown: 0, total: inv.lines.length };
     inv.lines.forEach((l) => {
       const s = [l.utility_side, l.customer_side];
-      if (s.includes("unknown")) c.unknown++;
-      else if (s.includes("lead")) c.lead++;
+      if (s.includes("lead")) c.lead++;
       else if (s.includes("galvanized_requiring_replacement")) c.grr++;
+      else if (s.includes("unknown")) c.unknown++;
       else c.non_lead++;
     });
     return c;

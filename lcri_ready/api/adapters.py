@@ -85,12 +85,12 @@ def run_evaluate(inv: Inventory, as_of: date) -> tuple[ComplianceReport, bool]:
     counts = {"lead": 0, "grr": 0, "non_lead": 0, "unknown": 0, "total": len(inv.lines)}
     for ln in inv.lines:
         sides = {ln.utility_side, ln.customer_side}
-        if Material.UNKNOWN in sides:
-            counts["unknown"] += 1
-        elif Material.LEAD in sides:
+        if Material.LEAD in sides:
             counts["lead"] += 1
         elif Material.GRR in sides:
             counts["grr"] += 1
+        elif Material.UNKNOWN in sides:
+            counts["unknown"] += 1
         else:
             counts["non_lead"] += 1
     pct = round(100 * counts["unknown"] / counts["total"], 1) if counts["total"] else 0.0
