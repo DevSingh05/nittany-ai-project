@@ -123,10 +123,10 @@ Chat ───► AI asks questions ──┘
 
 Label on the rules box: **No AI here. Every rule cites its source.**
 
-Under the diagram: *Rules engine: 68/68 regression tests against our reading of the rules (self-graded: our team wrote the rules and the tests). Next: independent review by legal aid. Extraction accuracy on real documents: not yet measured.* If the extraction eval has been run by recording time, add the real line from eval-results.md (e.g. *Extraction: N/16 fields on 7 synthetic documents*).
+Under the diagram: *Rules engine: 68/68 of our own regression tests. Blind check: an independent reading of the policy agreed on 28 of 30 cases, and we publish the 2 it didn't. Next: review by legal aid. Extraction accuracy on real documents: not yet measured.* If the extraction eval has been run by recording time, add the real line from eval-results.md (e.g. *Extraction: N/16 fields on 7 synthetic documents*).
 
 **Narration:**
-> "The AI reads documents and asks questions; it never decides eligibility. Plain code does, and every rule links to its source. It passes all sixty-eight regression tests we wrote against our reading of the rules; next, legal aid should check that reading. And we haven't measured how well the AI reads real letters yet."
+> "The AI reads documents and asks questions; it never decides eligibility. Plain code does, and every rule links to its source. It passes our own sixty-eight tests, and a blind second reading of the policy agreed on twenty-eight of thirty cases; legal aid review is next. And we haven't measured how well the AI reads real letters yet."
 
 If recording in DEMO_MODE, add on screen: *"Recorded with saved AI responses for reliability; the same pipeline runs live with an API key."* Only use this if it's true.
 
@@ -189,7 +189,7 @@ Narration ends about 4:39; total about 4:44. Segment lengths are set from the wo
 - [ ] Window at 1920×1080. Close Slack, email and anything with personal data.
 - [ ] Use only the synthetic persona documents in `frontend/public/demo-docs/`. Never show a real person's document.
 - [ ] Record narration separately in a quiet room if the live voice-over is shaky; a phone in a closet works.
-- [ ] Check every number on screen against [facts.md](../facts.md): 310,000, scoped to H.R. 1's Medicaid changes as a whole (F1); self-attestation in 2027, paid work always verified, documents in 2028 (F14–F16); 80 hours (F8); $580 (F9); 30 days (F11); Jan 1 and Jul 1 2027 (D5, D7); **68/68** regression tests against our reading of the rules, and 37 of 37 rules (E1); Jordan's $2,500 work-study, 90 days and **Mar 1 2027** (E10, F12); **≈50,900 (±6,000)** students in households not receiving SNAP (E8); model **AUC 0.76** vs 0.50 (E9).
+- [ ] Check every number on screen against [facts.md](../facts.md): 310,000, scoped to H.R. 1's Medicaid changes as a whole (F1); self-attestation in 2027, paid work always verified, documents in 2028 (F14–F16); 80 hours (F8); $580 (F9); 30 days (F11); Jan 1 and Jul 1 2027 (D5, D7); **68/68** regression tests against our reading of the rules, and 37 of 37 rules (E1); Jordan's $2,500 work-study, 90 days and **Mar 1 2027** (E10, F12); **≈50,900 (±6,000)** students in households not receiving SNAP (E8); model **AUC 0.76** vs 0.50 (E9); blind check **28 of 30** (E12).
 - [ ] Start the backend before recording and confirm the **Jordan** card appears and the packet shows the fair-hearing section. Jordan's document cards read "Financial aid offer" and "SNAP notice".
 - [ ] Don't show partner logos or say anyone has partnered with us unless it's true on recording day.
 - [ ] Add captions (YouTube auto-captions, then fix them). This counts toward accessibility in the rubric.
