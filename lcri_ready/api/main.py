@@ -140,10 +140,25 @@ def sample(n: int = 200, seed: int = 7) -> dict:
     return {"inventory": inv.model_dump(mode="json"), "provenance_detail": provenance_detail(inv), **_banner(inv)}
 
 
+def model_basis(inv: Inventory) -> dict[str, str]:
+    """Which model scores this inventory, in words. The Norfolk model is used only for the Norfolk public record."""
+    from ..model import real_train
+    if real_train.applies(inv):
+        return {"model": "norfolk_real_labels", "model_basis": real_train.BASIS}
+    return {"model": "synthetic", "model_basis": "Model trained on SYNTHETIC data only. Treat as untested on this system."}
+
+
 def provenance_detail(inv: Inventory) -> dict[str, Any]:
     """Say plainly which parts of an inventory are real and which are not."""
     p = inv.system.provenance
     if p == Provenance.PUBLIC_RECORD:
+        from ..model import real_train
+        if real_train.applies(inv):
+            return {"overall": "public_record",
+                    "system_name_county_population": "real, from EPA Envirofacts SDWIS (public record)",
+                    "line_materials_and_install_years": "real, from the published dataset named in each line's `source`",
+                    "risk_scores": real_train.BASIS + " Evaluated on held-out Norfolk streets only (see /api/lcri/evaluation).",
+                    "synthetic_fields": []}
         return {"overall": "public_record",
                 "system_name_county_population": "real, from EPA Envirofacts SDWIS (public record)",
                 "line_materials_and_install_years": "real, from the published dataset named in each line's `source`",
@@ -244,7 +259,7 @@ def load_dataset(dataset_id: str, as_of: date | None = None, limit: int = Query(
 async def risk(request: Request) -> dict:
     inv = _inventory_from_json(_json(await _read_body(request)))
     scores = adapters.run_score(inv)
-    return {"scores": [s.model_dump(mode="json") for s in scores], **_banner(inv)}
+    return {"scores": [s.model_dump(mode="json") for s in scores], **model_basis(inv), **_banner(inv)}
 
 
 @app.post("/api/lcri/compliance")
@@ -311,10 +326,31 @@ def rules() -> dict:
 
 
 @app.get("/api/lcri/evaluation")
-def evaluation(refresh: bool = False) -> dict:
-    """Evaluation on real recorded Norfolk materials (model/realeval.py). The first call can take a minute or two."""
+def evaluation(refresh: bool = False):
+    """Evaluation on real recorded Norfolk materials (model/realeval.py and model/real_train.py).
+
+    Results are cached in memory and on disk with the cache TTL. If a background computation is running and no fresh
+    result exists, this answers 202 with a status field instead of holding the request for a minute or two.
+    """
     from ..model import realeval
-    return _upstream(lambda: realeval.cached(refresh))
+    if not refresh:
+        got = realeval.peek()
+        if got is not None:
+            return {**got, "evaluation_status": "ready"}
+        st = realeval.status()
+        if st["status"] == "computing":
+            return JSONResponse(status_code=202, content={"evaluation_status": "computing", "started_at": st["started_at"],
+                                                          "note": "Computing on recorded Norfolk data. Ask again shortly."})
+    return {**_upstream(lambda: realeval.cached(refresh)), "evaluation_status": "ready"}
+
+
+@app.on_event("startup")
+def _warm_evaluation() -> None:
+    """Opt in with LCRI_EVAL_WARMUP=1. Starts the evaluation in a background thread so the first request is not slow."""
+    import os
+    if os.environ.get("LCRI_EVAL_WARMUP") == "1":
+        from ..model import realeval
+        realeval.start_background()
 
 
 def _upstream(call):

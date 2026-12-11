@@ -40,6 +40,9 @@ def run_score(inv: Inventory) -> list[RiskScore]:
     except ImportError as e:
         raise AdapterError(f"The risk model is not available: {e}", 503) from e
     try:
+        from ..model import real_train
+        if real_train.applies(inv):  # Norfolk public record only. Every other inventory keeps the synthetic model
+            return real_train.score(inv)
         return score(inv)
     except NotImplementedError as e:
         raise AdapterError("The risk model is not implemented.", 503) from e
