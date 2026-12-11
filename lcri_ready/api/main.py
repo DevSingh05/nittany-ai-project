@@ -5,13 +5,13 @@ stored between requests, or logged (request bodies are never logged). The browse
 
 Endpoints
     GET  /api/lcri/health
-    GET  /api/lcri/sample?n=200&seed=7      synthetic Inventory (+ "stub": true if the generator is a demo stub)
+    GET  /api/lcri/sample?n=200&seed=7      synthetic Inventory 
     GET  /api/lcri/template.csv             CSV template with the documented columns
     POST /api/lcri/inventory/validate       body: raw CSV (Content-Type text/csv) OR Inventory JSON.
-                                            Returns {ok, inventory, summary, problems[], stub:false}. Bad rows are
+                                            Returns {ok, inventory, summary, problems[]}. Bad rows are
                                             reported in `problems`, valid rows are kept.
-    POST /api/lcri/risk                     body: Inventory JSON -> {scores[], stub}
-    POST /api/lcri/compliance               body: {inventory, as_of?} or Inventory JSON -> {report, stub}
+    POST /api/lcri/risk                     body: Inventory JSON -> {scores[]}
+    POST /api/lcri/compliance               body: {inventory, as_of?} or Inventory JSON -> {report}
     POST /api/lcri/export/risk.csv          body: Inventory JSON -> CSV ranking
     POST /api/lcri/export/findings.csv      body: {inventory, as_of?} -> CSV checklist
 Static UI is served from lcri_ready/web/ at /.
@@ -32,23 +32,33 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from ..schemas import Inventory, Material, Provenance, WaterSystem
+from ..data import datasets as real_datasets
+from ..data import systems as real_systems
+from ..data.http import SourceUnreachable
 from . import adapters, csv_io
+from .. import settings
 
-MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MB, roughly 20,000 lines
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 app = FastAPI(title="LCRI-Ready", description=__doc__)
 
 
+@app.exception_handler(adapters.AdapterError)
+async def _adapter_error(_: Request, exc: adapters.AdapterError) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+
 async def _read_body(request: Request) -> bytes:
+    limit = settings.max_upload_bytes()
+    too_big = HTTPException(413, f"Upload too large. The limit is {limit // (1024 * 1024)} MB.")
     declared = request.headers.get("content-length")
-    if declared and declared.isdigit() and int(declared) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, f"Upload too large. The limit is {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+    if declared and declared.isdigit() and int(declared) > limit:
+        raise too_big
     chunks, size = [], 0
     async for chunk in request.stream():
         size += len(chunk)
-        if size > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, f"Upload too large. The limit is {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+        if size > limit:
+            raise too_big
         chunks.append(chunk)
     return b"".join(chunks)
 
@@ -73,7 +83,7 @@ def _inventory_from_json(data: Any) -> Inventory:
 def _as_of(data: Any) -> date:
     raw = data.get("as_of") if isinstance(data, dict) else None
     if not raw:
-        return date.today()
+        return settings.default_as_of()
     try:
         return date.fromisoformat(str(raw))
     except ValueError:
@@ -96,9 +106,9 @@ def summarize(inv: Inventory) -> dict[str, Any]:
     return {"counts": counts, "percent_unknown": pct}
 
 
-def _banner(inv: Inventory, stub: bool) -> dict[str, Any]:
-    return {"provenance": inv.system.provenance.value, "stub": stub,
-            "show_synthetic_banner": stub or inv.system.provenance == Provenance.SYNTHETIC}
+def _banner(inv: Inventory) -> dict[str, Any]:
+    return {"provenance": inv.system.provenance.value,
+            "show_synthetic_banner": inv.system.provenance == Provenance.SYNTHETIC}
 
 
 @app.get("/api/lcri/health")
@@ -107,9 +117,32 @@ def health() -> dict:
 
 
 @app.get("/api/lcri/sample")
-def sample(n: int = Query(200, ge=10, le=2000), seed: int = 7) -> dict:
-    inv, stub = adapters.get_sample(n, seed)
-    return {"inventory": inv.model_dump(mode="json"), "stub": stub, **_banner(inv, stub)}
+def sample(n: int = 200, seed: int = 7) -> dict:
+    lo, hi = settings.sample_limits()
+    if not lo <= n <= hi:
+        raise HTTPException(422, f"n must be between {lo} and {hi}.")
+    inv = adapters.get_sample(n, seed)
+    return {"inventory": inv.model_dump(mode="json"), "provenance_detail": provenance_detail(inv), **_banner(inv)}
+
+
+def provenance_detail(inv: Inventory) -> dict[str, Any]:
+    """Say plainly which parts of an inventory are real and which are not."""
+    p = inv.system.provenance
+    if p == Provenance.PUBLIC_RECORD:
+        return {"overall": "public_record",
+                "system_name_county_population": "real, from EPA Envirofacts SDWIS (public record)",
+                "line_materials_and_install_years": "real, from the published dataset named in each line's `source`",
+                "risk_scores": "model trained on synthetic data only, not on this system. Treat as untested",
+                "synthetic_fields": []}
+    if p == Provenance.SYSTEM_SUPPLIED:
+        return {"overall": "system_supplied", "system_name_county_population": "as typed by the uploader",
+                "line_materials_and_install_years": "as uploaded, not independently checked",
+                "risk_scores": "model trained on synthetic data only. Treat as untested",
+                "synthetic_fields": []}
+    return {"overall": "synthetic", "system_name_county_population": "synthetic, not a real system",
+            "line_materials_and_install_years": "synthetic, generated with a known answer",
+            "risk_scores": "model trained on synthetic data only",
+            "synthetic_fields": ["system", "lines", "scores"]}
 
 
 @app.get("/api/lcri/template.csv")
@@ -146,30 +179,71 @@ async def validate(
         "problems": problems,
         "rows_read": len(inv.lines),
         "rows_rejected": len(problems),
-        "stub": False,
-        **_banner(inv, False),
+        "provenance_detail": provenance_detail(inv),
+        **_banner(inv),
     })
+
+
+@app.get("/api/lcri/systems")
+def systems(q: str = Query(..., min_length=3), state: str = "PA") -> dict:
+    """Search real public water systems (EPA Envirofacts SDWIS)."""
+    try:
+        found = real_systems.search_systems(q, state)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    except SourceUnreachable as e:
+        raise HTTPException(502, f"Source unreachable. EPA Envirofacts could not be read, so no systems are shown. {e}") from None
+    return {"query": q, "state": state.upper(), "count": len(found), "systems": found,
+            "source": "EPA Envirofacts SDWIS", "source_url": real_systems.DOCS_URL,
+            "fetched_at": found[0]["fetched_at"] if found else None,
+            "note": "At most 25 active systems. Real public records, not synthetic."}
+
+
+@app.get("/api/lcri/datasets")
+def list_datasets() -> dict:
+    return {"datasets": real_datasets.list_datasets()}
+
+
+@app.post("/api/lcri/datasets/{dataset_id}/load")
+def load_dataset(dataset_id: str, as_of: date | None = None, limit: int = Query(2000, ge=0, le=20000)) -> dict:
+    """Download (cached) a real public dataset, map it, and run the engine on ALL its lines.
+
+    `inventory` holds only the first `limit` lines (the full set can be 70,000+). The report uses every line.
+    """
+    try:
+        loaded = real_datasets.load_dataset(dataset_id)
+    except KeyError:
+        raise HTTPException(404, f"Unknown dataset {dataset_id!r}.") from None
+    except SourceUnreachable as e:
+        raise HTTPException(502, f"Source unreachable. The dataset could not be loaded and nothing was substituted. {e}") from None
+    inv: Inventory = loaded.pop("inventory")
+    report = adapters.run_evaluate(inv, as_of or settings.default_as_of())
+    shown = inv.model_copy(update={"lines": inv.lines[:limit]})
+    return {**loaded, "inventory": shown.model_dump(mode="json"), "inventory_truncated": len(inv.lines) > limit,
+            "total_lines": len(inv.lines), "summary": summarize(inv),
+            "report": report.model_dump(mode="json"), "provenance_detail": provenance_detail(inv),
+            **_banner(inv)}
 
 
 @app.post("/api/lcri/risk")
 async def risk(request: Request) -> dict:
     inv = _inventory_from_json(_json(await _read_body(request)))
-    scores, stub = adapters.run_score(inv)
-    return {"scores": [s.model_dump(mode="json") for s in scores], "stub": stub, **_banner(inv, stub)}
+    scores = adapters.run_score(inv)
+    return {"scores": [s.model_dump(mode="json") for s in scores], **_banner(inv)}
 
 
 @app.post("/api/lcri/compliance")
 async def compliance(request: Request) -> dict:
     data = _json(await _read_body(request))
     inv = _inventory_from_json(data)
-    report, stub = adapters.run_evaluate(inv, _as_of(data))
-    return {"report": report.model_dump(mode="json"), "stub": stub, **_banner(inv, stub)}
+    report = adapters.run_evaluate(inv, _as_of(data))
+    return {"report": report.model_dump(mode="json"), **_banner(inv)}
 
 
 @app.post("/api/lcri/export/risk.csv")
 async def export_risk(request: Request) -> Response:
     inv = _inventory_from_json(_json(await _read_body(request)))
-    scores, _ = adapters.run_score(inv)
+    scores = adapters.run_score(inv)
     return PlainTextResponse(csv_io.risk_to_csv(scores, inv), media_type="text/csv",
                              headers={"Content-Disposition": 'attachment; filename="inspection_priority.csv"'})
 
@@ -178,7 +252,7 @@ async def export_risk(request: Request) -> Response:
 async def export_findings(request: Request) -> Response:
     data = _json(await _read_body(request))
     inv = _inventory_from_json(data)
-    report, _ = adapters.run_evaluate(inv, _as_of(data))
+    report = adapters.run_evaluate(inv, _as_of(data))
     return PlainTextResponse(csv_io.findings_to_csv(report), media_type="text/csv",
                              headers={"Content-Disposition": 'attachment; filename="compliance_checklist.csv"'})
 

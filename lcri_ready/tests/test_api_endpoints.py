@@ -1,4 +1,4 @@
-"""API endpoint tests (FastAPI TestClient). Work with the real engine/model or with the demo stubs."""
+"""API endpoint tests (FastAPI TestClient). Run on the real engine and model."""
 import re
 
 from fastapi.testclient import TestClient
@@ -30,7 +30,7 @@ def test_sample_is_a_valid_synthetic_inventory():
     assert j["inventory"]["system"]["provenance"] == "synthetic"
     assert len(j["inventory"]["lines"]) >= 10
     assert j["show_synthetic_banner"] is True
-    assert isinstance(j["stub"], bool)
+    assert "stub" not in j and j["provenance_detail"]["overall"] == "synthetic"
 
 
 def test_template_csv_round_trips():

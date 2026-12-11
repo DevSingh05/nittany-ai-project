@@ -71,22 +71,38 @@ def test_validation_not_applicable_without_non_lead_lines():
     assert finding(report([line(1, L, L)]), "LCRI-INV-VALIDATION").status.value == "not_applicable"
 
 
-def test_school_queue_lists_flagged_lines():
+def _schools_verified():
+    """The queue logic only runs if someone verifies the rule in rules.json. Tested here with an override."""
+    return tuple(replace(r, verified=True) if r.rule_id == "LCRI-SCHOOLS" else r for r in R.RULES)
+
+
+def test_school_rule_is_unverified_and_makes_no_decision():
+    lines = [line(1, U, U, is_school_or_childcare=True), line(3, L, N, is_school_or_childcare=True)]
+    for as_of in (date(2026, 1, 1), date(2032, 11, 1), date(2040, 1, 1)):
+        f = finding(report(lines, as_of=as_of), "LCRI-SCHOOLS")
+        assert f.status.value == "unverified_rule" and f.verified is False and f.due_date is None
+
+
+def test_school_finding_states_duty_window_and_unconfirmed_schedule():
+    f = finding(report([line(1)]), "LCRI-SCHOOLS")
+    text = (f.detail + " " + f.action).lower()
+    assert "five years" in text and "not confirmed" in text and "pa dep" in text
+    assert "20 percent" not in text and "per year" not in text and "at least" not in text
+
+
+def test_school_queue_logic_when_verified_has_no_per_year_claim():
     lines = [line(1, U, U, is_school_or_childcare=True), line(2, N, N), line(3, L, N, is_school_or_childcare=True)]
-    f = finding(report(lines), "LCRI-SCHOOLS")
-    assert f.status.value == "due" and "1, 3" in f.detail
-    assert f.due_date == date(2032, 11, 1)
+    rep = evaluate(inv(lines), date(2032, 11, 1), rules=_schools_verified())
+    f = finding(rep, "LCRI-SCHOOLS")
+    assert f.status.value == "due" and "1, 3" in f.detail and f.due_date == date(2032, 11, 1)
+    assert "per year" not in (f.detail + f.action) and "percent" not in (f.detail + f.action)
+    late = finding(evaluate(inv(lines), date(2032, 11, 2), rules=_schools_verified()), "LCRI-SCHOOLS")
+    assert late.status.value == "overdue"
 
 
-def test_school_rule_boundary():
-    lines = [line(1, N, N, is_school_or_childcare=True)]
-    status = lambda d: finding(report(lines, as_of=d), "LCRI-SCHOOLS").status.value
-    assert status(date(2032, 11, 1)) == "due"
-    assert status(date(2032, 11, 2)) == "overdue"
-
-
-def test_no_flagged_schools_needs_info():
-    assert finding(report([line(1)]), "LCRI-SCHOOLS").status.value == "needs_info"
+def test_no_flagged_schools_needs_info_when_verified():
+    rep = evaluate(inv([line(1)]), date(2030, 1, 1), rules=_schools_verified())
+    assert finding(rep, "LCRI-SCHOOLS").status.value == "needs_info"
 
 
 def test_school_queue_omitted_when_rule_unverified():

@@ -24,14 +24,16 @@ from sklearn.metrics import brier_score_loss, roc_auc_score
 
 from ..schemas import Inventory, ServiceLine
 from . import features as F
+from .config import cfg
 from .synthetic import make_synthetic_inventory
 
 DEFAULT_PATH = Path(__file__).resolve().parent.parent / "data" / "risk_model.joblib"
-N_MEMBERS = 15
-INTERVAL_QUANTILES = (10, 90)
-TOP_FRACTION = 0.20  # "precision at top-k": k = 20% of the evaluated lines
-BASELINE_RULE_YEAR = 1950  # baseline: "everything installed before 1950 is lead"
-BASELINE_MISSING_YEAR = 1960  # baseline's guess when both years are blank (same as crews' guess)
+_T = cfg().training  # all training choices live in model/config.json
+N_MEMBERS = _T.n_members.value
+INTERVAL_QUANTILES = tuple(_T.interval_quantiles.value)
+TOP_FRACTION = _T.top_fraction.value  # "precision at top-k": k is this share of the evaluated lines
+BASELINE_RULE_YEAR = _T.baseline_rule_year.value  # baseline: "everything installed before this year is lead"
+BASELINE_MISSING_YEAR = _T.baseline_missing_year.value  # baseline's guess when both years are blank
 SYNTHETIC_NOTICE = "SYNTHETIC DATA with a known answer. Not evidence about any real utility."
 
 
@@ -59,7 +61,7 @@ class Bundle:
 def fit_bundle(lines: list[ServiceLine], y: np.ndarray, seed: int) -> Bundle:
     """Fit on labelled lines (75% fit, 25% calibration)."""
     rng = np.random.default_rng(seed)
-    is_cal = rng.random(len(lines)) < 0.25
+    is_cal = rng.random(len(lines)) < _T.calibration_fraction.value
     fit_l = [ln for ln, c in zip(lines, is_cal) if not c]
     cal_l = [ln for ln, c in zip(lines, is_cal) if c]
     y_fit, y_cal = y[~is_cal], y[is_cal]
@@ -70,13 +72,14 @@ def fit_bundle(lines: list[ServiceLine], y: np.ndarray, seed: int) -> Bundle:
     members = []
     for b in range(N_MEMBERS):
         idx = rng.integers(0, len(fit_l), len(fit_l))  # bootstrap resample
-        m = HistGradientBoostingClassifier(max_iter=60, max_depth=3, learning_rate=0.1,
+        m = HistGradientBoostingClassifier(max_iter=_T.max_iter.value, max_depth=_T.max_depth.value,
+                                           learning_rate=_T.learning_rate.value,
                                            random_state=seed + b)
         members.append(m.fit(X_fit[idx], y_fit[idx]))
     X_cal = F.build_matrix(cal_l, stats, prior)
     raw_cal = np.mean([m.predict_proba(X_cal)[:, 1] for m in members], axis=0)
     calibrator = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(raw_cal, y_cal)
-    background = X_fit[rng.choice(len(fit_l), size=min(40, len(fit_l)), replace=False)]
+    background = X_fit[rng.choice(len(fit_l), size=min(_T.background_size.value, len(fit_l)), replace=False)]
     return Bundle(members, calibrator, stats, prior, background)
 
 
@@ -94,7 +97,7 @@ def precision_at_k(y: np.ndarray, score: np.ndarray, k: int) -> float:
     return float(y[np.argsort(-score, kind="stable")[:k]].mean())
 
 
-def ece(y: np.ndarray, p: np.ndarray, bins: int = 10) -> float:
+def ece(y: np.ndarray, p: np.ndarray, bins: int = _T.ece_bins.value) -> float:
     """Expected calibration error with equal-width bins."""
     edges = np.linspace(0, 1, bins + 1)
     idx = np.clip(np.digitize(p, edges[1:-1]), 0, bins - 1)
@@ -146,7 +149,7 @@ def selection_bias_experiment(inv: Inventory, truth: dict[str, bool], seed: int)
     rng = np.random.default_rng(seed + 101)
 
     ver_idx = np.flatnonzero(ver)
-    held = rng.random(len(ver_idx)) < 0.2
+    held = rng.random(len(ver_idx)) < _T.held_out_fraction.value
     train_idx, test_idx = ver_idx[~held], ver_idx[held]
     sel = lambda idx: [lines[i] for i in idx]  # noqa: E731
 
@@ -186,14 +189,14 @@ def selection_bias_experiment(inv: Inventory, truth: dict[str, bool], seed: int)
     }
 
 
-def train_and_save(path: str | Path = DEFAULT_PATH, n: int = 4000, seed: int = 0) -> dict:
+def train_and_save(path: str | Path = DEFAULT_PATH, n: int = _T.default_n_lines.value, seed: int = _T.default_seed.value) -> dict:
     """Train on the verified lines of a synthetic inventory, save the model, return metrics."""
     inv, truth = make_synthetic_inventory(n, seed)
     lines = inv.lines
     ver_idx = [i for i, ln in enumerate(lines) if F.label_of(ln) is not None]
     y_ver = np.array([F.label_of(lines[i]) for i in ver_idx])
     rng = np.random.default_rng(seed + 7)
-    held = rng.random(len(ver_idx)) < 0.2
+    held = rng.random(len(ver_idx)) < _T.held_out_fraction.value
     fit_lines = [lines[i] for i, h in zip(ver_idx, held) if not h]
     test_lines = [lines[i] for i, h in zip(ver_idx, held) if h]
     bundle = fit_bundle(fit_lines, y_ver[~held], seed)

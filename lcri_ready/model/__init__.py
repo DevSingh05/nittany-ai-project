@@ -13,26 +13,31 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+import os
+
 import joblib
 import numpy as np
 
 from ..schemas import Factor, Inventory, RiskScore, RiskTier
 from . import features as F
+from .config import cfg
 from .synthetic import make_synthetic_inventory
+from .. import settings
 from .train import DEFAULT_PATH, Bundle, fit_bundle, train_and_save
 
 __all__ = ["score", "train_and_save", "make_synthetic_inventory", "TIER1_P", "TIER2_P"]
 
-# Tier thresholds on the CALIBRATED probability (inspection priority, not a classification).
-TIER1_P = 0.50
-TIER2_P = 0.20
-# A probability is never reported as exactly 0 or 1: an inventory model is never certain.
-P_FLOOR, P_CEIL = 0.01, 0.99
-# Interval widening (probability points, each side) when inputs are blank. The model does not
-# guess the missing value; it admits it knows less. These are ASSUMED widths, not fitted.
-WIDEN = {"install_year": 0.10, "year_built": 0.05}
-WIDEN_BOTH_YEARS_BLANK_EXTRA = 0.10
-WIDEN_UNSEEN_STREET = 0.10
+# Tier thresholds, probability limits and interval widening live in model/config.json.
+# Tiers are on the CALIBRATED probability (inspection priority, not a classification). A probability is never
+# reported as exactly 0 or 1. The widening amounts are ASSUMED widths, not fitted: when inputs are blank the model
+# does not guess the missing value, it admits it knows less.
+_S = cfg().scoring
+TIER1_P = _S.tier1_p.value
+TIER2_P = _S.tier2_p.value
+P_FLOOR, P_CEIL = _S.p_floor.value, _S.p_ceil.value
+WIDEN = {"install_year": _S.widen_install_year.value, "year_built": _S.widen_year_built.value}
+WIDEN_BOTH_YEARS_BLANK_EXTRA = _S.widen_both_years_blank_extra.value
+WIDEN_UNSEEN_STREET = _S.widen_unseen_street.value
 CAVEAT = (
     "A ranking for inspection, not a finding. Verify by physical inspection. "
     "Trained on SYNTHETIC data only."
@@ -47,14 +52,17 @@ FACTOR_LABELS = {
 
 @lru_cache(maxsize=4)
 def _load(path: str | None) -> Bundle:
-    p = Path(path) if path else DEFAULT_PATH
+    configured = os.environ.get("LCRI_MODEL_PATH")
+    p = Path(path) if path else settings.model_path()
     if p.exists():
         return joblib.load(p)
+    if path or configured:  # an explicitly chosen model file must exist. Do not silently swap models.
+        raise FileNotFoundError(f"Risk model file not found: {p}")
     # No saved model: train in memory on the synthetic set (not written to disk).
-    inv, truth = make_synthetic_inventory(4000, 0)
+    inv, truth = make_synthetic_inventory(cfg().training.default_n_lines.value, cfg().training.default_seed.value)
     idx = [i for i, ln in enumerate(inv.lines) if F.label_of(ln) is not None]
     y = np.array([F.label_of(inv.lines[i]) for i in idx])
-    return fit_bundle([inv.lines[i] for i in idx], y, 0)
+    return fit_bundle([inv.lines[i] for i in idx], y, cfg().training.default_seed.value)
 
 
 def _contributions(bundle: Bundle, X: np.ndarray, p: np.ndarray) -> np.ndarray:
@@ -126,9 +134,9 @@ def score(inventory: Inventory, budget: int | None = None, model_path: str | Non
 
         ranked = sorted(range(len(F.FEATURES)), key=lambda j: -abs(contrib[i, j]))
         factors = []
-        for j in ranked[:3]:
+        for j in ranked[:_S.factors_shown.value]:
             name = F.FEATURES[j]
-            if np.isnan(X[i, j]) or abs(contrib[i, j]) < 0.005:
+            if np.isnan(X[i, j]) or abs(contrib[i, j]) < _S.factor_min_contribution.value:
                 continue
             val = f"{X[i, j]:.0f}" if name != "street_rate" else f"{X[i, j]:.2f}"
             direction = "raises" if contrib[i, j] > 0 else "lowers"
