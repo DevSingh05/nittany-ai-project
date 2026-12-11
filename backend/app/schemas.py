@@ -193,11 +193,22 @@ class GuardReport(BaseModel):
     tampered: bool = False  # the demo tamper switch was on
 
 
+class InterviewProgress(BaseModel):
+    """Where the person is in a short interview: question `asked` of about `total`."""
+
+    asked: int
+    total: int
+
+
 class InterviewResponse(BaseModel):
     reply: str
     facts: Facts  # updated facts
     done: bool  # true when the rules engine has what it needs
     guard: GuardReport | None = None
+    # Set by the scripted (demo) interviewer. The live interviewer leaves them empty.
+    field: str | None = None  # the Facts field this reply asks about
+    choices: list[str] = Field(default_factory=list)  # quick replies, in the reply's language
+    progress: InterviewProgress | None = None
 
 
 # ---------- Packet ----------

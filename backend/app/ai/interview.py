@@ -4,11 +4,15 @@ Claude asks ONE question at a time about the unknown facts most likely to reveal
 (caregiving, health, school, then hours). It returns updated Facts via structured output. It never
 says whether someone is eligible: /api/evaluate (the rules engine) decides that.
 
-In DEMO_MODE (or if the model call fails) a deterministic scripted interviewer runs instead.
+In DEMO_MODE (or if the model call fails) a deterministic scripted interviewer runs instead. It
+behaves like a short conversation: one plain question at a time, picked from the facts the rules
+engine says are missing, with quick replies, an "I do not know" answer that leaves the fact
+unknown, and a small progress hint. frontend/lib/mock.ts does the same offline.
 """
 
 import logging
 import re
+import zlib
 from typing import Any
 
 from pydantic import ValidationError
@@ -21,10 +25,12 @@ from app.schemas import (
     ChatMessage,
     Facts,
     GuardReport,
+    InterviewProgress,
     InterviewRequest,
     InterviewResponse,
     Lang,
     Program,
+    Status,
 )
 
 log = logging.getLogger(__name__)
@@ -177,11 +183,103 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
     },
 }
 
+# One or two extra phrasings for most questions. The wording used is picked by the question id and
+# the language (see phrase), so it varies from question to question but never between runs.
+# No phrasing may appear inside another one: a reply is matched back to its question by its text.
+VARIANTS: dict[str, dict[Lang, list[str]]] = {
+    "caregiver_of_disabled_person": {
+        Lang.en: ["Do you look after a family member who has a disability or a serious illness?"],
+        Lang.es: ["¿Cuida a un familiar que tiene una discapacidad o una enfermedad grave?"],
+    },
+    "parent_of_child_under_14": {
+        Lang.en: ["Is there a child 13 or younger who lives with you and who you take care of?"],
+        Lang.es: ["¿Hay un niño de 13 años o menos que vive con usted y que usted cuida?"],
+    },
+    "parent_of_child_under_18": {
+        Lang.en: ["Does a child under 18 live in your home?"],
+        Lang.es: ["¿Hay un menor de 18 años viviendo en su casa?"],
+    },
+    "pregnant_or_postpartum": {
+        Lang.en: ["Are you expecting a baby, or did you have one in the past year?"],
+        Lang.es: ["¿Espera un bebé o tuvo uno en el último año?"],
+    },
+    "pregnant": {
+        Lang.en: ["Are you expecting a baby right now?"],
+        Lang.es: ["¿Espera un bebé en este momento?"],
+    },
+    "higher_education_student": {
+        Lang.en: ["Are you going to college or a university, at least half-time?"],
+        Lang.es: ["¿Va a un colegio universitario o una universidad, por lo menos medio tiempo?"],
+    },
+    "work_study": {
+        Lang.en: ["Is your job a Work-Study job, the kind you get through financial aid?"],
+        Lang.es: ["¿Su trabajo es de Work-Study, de los que se consiguen por la ayuda financiera?"],
+    },
+    "medically_frail": {
+        Lang.en: [
+            (
+                "Does a health problem make everyday things hard, like working, dressing or "
+                "getting around?"
+            )
+        ],
+        Lang.es: [
+            (
+                "¿Algún problema de salud le dificulta las cosas de todos los días, como "
+                "trabajar, vestirse o moverse?"
+            )
+        ],
+    },
+    "has_disability": {
+        Lang.en: ["Has a doctor or agency ever told you that you have a disability?"],
+        Lang.es: ["¿Alguna vez un médico o una agencia le dijo que usted tiene una discapacidad?"],
+    },
+    "in_sud_treatment": {
+        Lang.en: ["Are you in a drug or alcohol treatment program at the moment?"],
+        Lang.es: ["¿Está en un programa de tratamiento por drogas o alcohol en este momento?"],
+    },
+    "enrolled_in_school": {
+        Lang.en: ["Are you studying at a school or college at the moment?"],
+        Lang.es: ["¿Estudia en una escuela o universidad en este momento?"],
+    },
+    "school_enrollment_level": {
+        Lang.en: ["Is that full-time, half-time, or less than half-time?"],
+        Lang.es: ["¿Es tiempo completo, medio tiempo o menos de medio tiempo?"],
+    },
+    "monthly_work_hours": {
+        Lang.en: ["In a normal month, about how many hours do you work? Count every job and gig."],
+        Lang.es: [
+            "En un mes normal, ¿más o menos cuántas horas trabaja? Cuente todos sus trabajos."
+        ],
+    },
+    "monthly_earned_income": {
+        Lang.en: ["About how much do you make from work in a month, before taxes?"],
+        Lang.es: ["¿Más o menos cuánto gana al mes de su trabajo, antes de impuestos?"],
+    },
+    "monthly_volunteer_hours": {
+        Lang.en: ["Do you do any volunteer work? About how many hours a month?"],
+        Lang.es: ["¿Hace algún trabajo voluntario? ¿Cuántas horas al mes, más o menos?"],
+    },
+    "age": {
+        Lang.en: ["What is your age?"],
+        Lang.es: ["¿Qué edad tiene?"],
+    },
+}
+
+
+def pool(field: str, lang: Lang) -> list[str]:
+    """Every phrasing of a question in one language, the main one first."""
+    return [QUESTIONS[field][lang], *VARIANTS.get(field, {}).get(lang, [])]
+
+
+def phrase(field: str, lang: Lang) -> str:
+    """The wording for a question. Fixed by the question id and the language, never random."""
+    options = pool(field, lang)
+    return options[zlib.crc32(f"{field}:{lang.value}".encode()) % len(options)]
+
+
 INTRO = {
-    Lang.en: "Hi! I'll ask a few short questions so we can check the new work rules for you. "
-    "You can skip any question.",
-    Lang.es: "¡Hola! Le haré unas preguntas cortas para revisar las nuevas reglas de trabajo. "
-    "Puede saltar cualquier pregunta.",
+    Lang.en: 'Hi! A few quick questions, one at a time. You can answer "I do not know".',
+    Lang.es: '¡Hola! Unas preguntas cortas, una a la vez. Puede responder "No lo sé".',
 }
 DONE = {
     Lang.en: "Thank you! That's everything I need for now. Next, we'll check your answers "
@@ -189,7 +287,26 @@ DONE = {
     Lang.es: "¡Gracias! Eso es todo por ahora. Ahora vamos a revisar sus respuestas con las "
     "reglas.",
 }
+# Used instead of DONE when the engine still cannot decide: say so, and do not guess.
+DONE_UNKNOWN = {
+    Lang.en: "Thank you! That's enough for a first check. Anything you did not know stays "
+    "unknown, and we will not guess it. Next, we'll check your answers against the rules.",
+    Lang.es: "¡Gracias! Con eso basta para una primera revisión. Lo que no sabía queda como "
+    "desconocido y no lo adivinaremos. Ahora vamos a revisar sus respuestas con las reglas.",
+}
 THANKS = {Lang.en: "Thanks.", Lang.es: "Gracias."}
+# Short acknowledgements, rotated by turn number so a conversation does not repeat one word.
+ACKS = {
+    Lang.en: ["Thanks.", "Got it.", "Okay, thank you."],
+    Lang.es: ["Gracias.", "Entendido.", "Bien, gracias."],
+}
+CHOICE_YES = {Lang.en: "Yes", Lang.es: "Sí"}
+CHOICE_NO = {Lang.en: "No", Lang.es: "No"}
+CHOICE_UNKNOWN = {Lang.en: "I do not know", Lang.es: "No lo sé"}
+CHOICE_LEVELS = {
+    Lang.en: ["Full-time", "Half-time", "Less than half-time"],
+    Lang.es: ["Tiempo completo", "Medio tiempo", "Menos de medio tiempo"],
+}
 NOTED_HOURS = {
     Lang.en: "Thanks, I noted {v} hours a month.",
     Lang.es: "Gracias, anoté {v} horas al mes.",
@@ -278,6 +395,90 @@ def open_questions(
     return first + [f for f in rest if f not in first]
 
 
+# ---------- demo interviewer: what to ask next ----------
+
+# The scripted interviewer asks in this order, but only facts the rules engine still lists as
+# missing, and only while the engine cannot decide. Hours come first, then income when hours are
+# short. Exemptions follow, most common first.
+DEMO_ORDER: list[str] = [
+    "age",
+    "monthly_work_hours",
+    "monthly_earned_income",
+    "parent_of_child_under_14",
+    "caregiver_of_disabled_person",
+    "medically_frail",
+    "in_sud_treatment",
+    "has_disability",
+    "enrolled_in_school",
+    "school_enrollment_level",
+    "pregnant_or_postpartum",
+    "higher_education_student",
+    "work_study",
+    "parent_of_child_under_18",
+    "pregnant",
+    "in_approved_ce_program",
+    "child_under_6",
+    "child_6_to_11_without_care",
+    "single_parent_child_under_12",
+    "receiving_tanf",
+    "meal_plan_meals_per_week",
+    "va_total_disability",
+    "monthly_volunteer_hours",
+]
+
+# A short chat stays short: after this many questions the interview ends, and whatever is still
+# unknown stays unknown.
+MAX_QUESTIONS = 8
+
+
+def engine_missing(facts: Facts) -> list[str]:
+    """Facts the rules engine still needs, across programs, for programs it cannot decide yet."""
+    out: list[str] = []
+    for r in evaluate(facts).results:
+        if r.status == Status.needs_info:
+            out += [f for f in r.missing_facts if f not in out]
+    return out
+
+
+def demo_plan(
+    facts: Facts,
+    skip: set[str] | frozenset[str] = frozenset(),
+    priority: list[str] | None = None,
+) -> list[str]:
+    """Questions still worth asking, in order. Empty means the engine has enough, or we have asked
+    enough. `priority` (missing_facts sent by the results screen) comes first."""
+    first = [
+        f
+        for f in dict.fromkeys(priority or [])
+        if f in QUESTIONS and f not in skip and getattr(facts, f, None) is None
+    ]
+    missing = set(engine_missing(facts))
+    rest = [
+        f
+        for f in DEMO_ORDER
+        if f in missing
+        and f not in skip
+        and f not in first
+        and getattr(facts, f) is None
+        and _relevant(f, facts)
+    ]
+    plan = first + rest
+    return plan[: max(0, MAX_QUESTIONS - len(skip))]
+
+
+def answer_choices(field: str, lang: Lang) -> list[str]:
+    """Quick replies for a question. The last one always lets the person say they do not know."""
+    kind = dict(QUESTION_ORDER)[field]
+    unknown = CHOICE_UNKNOWN[lang]
+    if kind in ("bool", "work_study"):
+        return [CHOICE_YES[lang], CHOICE_NO[lang], unknown]
+    if kind == "level":
+        return [*CHOICE_LEVELS[lang], unknown]
+    if field in ("monthly_work_hours", "monthly_earned_income", "monthly_volunteer_hours"):
+        return ["0", unknown]
+    return [unknown]
+
+
 # ---------- demo-mode answer parsing ----------
 
 _YES = re.compile(
@@ -285,15 +486,23 @@ _YES = re.compile(
 )
 _NO = re.compile(r"\b(no|nope|nah|not|never|none|nunca|ninguno|ninguna)\b", re.IGNORECASE)
 _NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+_MONTHLY_FIELDS = ("monthly_work_hours", "monthly_earned_income", "monthly_volunteer_hours")
+WEEKS_PER_MONTH = 4.33
 _WORDNUM = {"zero": 0, "cero": 0, "none": 0, "nada": 0, "ninguna": 0, "ninguno": 0}
 
 
-_UNSURE = re.compile(r"not sure|don'?t know|no s[eé]|skip|saltar|prefer not", re.IGNORECASE)
+_UNSURE = re.compile(
+    r"not sure|don'?t know|do not know|no s[eé]\b|no lo s[eé]|no estoy segur|skip|saltar|prefer not",
+    re.IGNORECASE,
+)
+_PER_WEEK = re.compile(
+    r"\b(a|per|each|every) week|weekly|por semana|a la semana|semanal", re.IGNORECASE
+)
 _LEADING_YES = re.compile(r"\W*(yes|yeah|yep|yup|s[ií])\b", re.IGNORECASE)
 _WORK_STUDY = re.compile(r"work[- ]?study|estudio y trabajo|trabajo[- ]estudio", re.IGNORECASE)
 
 
-def parse_answer(kind: str, text: str) -> Any:
+def parse_answer(kind: str, text: str, field: str | None = None) -> Any:
     t = text.strip().lower()
     if _UNSURE.search(t):
         return None
@@ -324,7 +533,10 @@ def parse_answer(kind: str, text: str) -> Any:
     if kind == "number":
         m = _NUM.search(t)
         if m:
-            return float(m.group(0).replace(",", ""))
+            value = float(m.group(0).replace(",", ""))
+            if field in _MONTHLY_FIELDS and _PER_WEEK.search(t):
+                value = round(value * WEEKS_PER_MONTH, 1)  # "20 hours a week" is about 87 a month
+            return value
         for word, val in _WORDNUM.items():
             if re.search(rf"\b{word}\b", t):
                 return float(val)
@@ -335,8 +547,8 @@ def parse_answer(kind: str, text: str) -> Any:
 
 
 def _field_for_question(text: str) -> str | None:
-    for field, by_lang in QUESTIONS.items():
-        if any(q in text for q in by_lang.values()):
+    for field in QUESTIONS:
+        if any(q in text for lang in Lang for q in pool(field, lang)):
             return field
     return None
 
@@ -361,39 +573,85 @@ def known_summary(facts: Facts, lang: Lang) -> str:
     return " ".join(parts)
 
 
+_CARE_WORDS = re.compile(
+    r"take care|taking care|care for|caring for|caregiver|look after|cuido|cuidar|cuidando",
+    re.IGNORECASE,
+)
+_ILLNESS_WORDS = re.compile(
+    r"dementia|alzheimer|disab|demencia|discapacidad|wheelchair|silla de ruedas|stroke",
+    re.IGNORECASE,
+)
+
+
+def _volunteered(text: str) -> dict[str, Any]:
+    """Facts the person states unprompted, in a sentence that is about something else."""
+    t = text.lower()
+    out: dict[str, Any] = {}
+    negated = re.search(r"\b(don'?t|do not|not|no|nunca)\b[^.]{0,12}(care|cuid)", t)
+    if _CARE_WORDS.search(t) and _ILLNESS_WORDS.search(t) and not negated:
+        out["caregiver_of_disabled_person"] = True
+    return out
+
+
+def _ack(field: str | None, value: Any, lang: Lang, turn: int) -> str:
+    if field in ("monthly_work_hours", "monthly_volunteer_hours") and value is not None:
+        return NOTED_HOURS[lang].format(v=_num_text(value))
+    if field == "monthly_earned_income" and value is not None:
+        return NOTED_MONEY[lang].format(v=_num_text(value))
+    options = ACKS[lang]
+    return options[turn % len(options)]
+
+
+def next_ask(req: InterviewRequest, facts: Facts) -> InterviewResponse | None:
+    """The next question as a response, or None when there is nothing left to ask."""
+    asked = _asked_fields(req.messages)
+    plan = demo_plan(facts, skip=asked, priority=req.missing_facts)
+    if not plan:
+        return None
+    field, lang = plan[0], req.lang
+    n = len(asked) + 1
+    return InterviewResponse(
+        reply=phrase(field, lang),
+        facts=facts,
+        done=False,
+        field=field,
+        choices=answer_choices(field, lang),
+        progress=InterviewProgress(asked=n, total=max(n, min(MAX_QUESTIONS, n - 1 + len(plan)))),
+    )
+
+
+def _closing(req: InterviewRequest, facts: Facts) -> str:
+    """The last line: say plainly when something stays unknown."""
+    return (DONE_UNKNOWN if engine_missing(facts) else DONE)[req.lang]
+
+
 def scripted_turn(req: InterviewRequest) -> InterviewResponse:
     """Deterministic interviewer: parse the last answer, ask the next open question."""
     lang = req.lang
     facts = req.facts.model_copy(deep=True)
     msgs = req.messages
     first_turn = not any(m.role == "assistant" for m in msgs)
-    lead = THANKS[lang]
+    turn = sum(1 for m in msgs if m.role == "assistant")
+    lead = ""
 
     last_q = next((m for m in reversed(msgs) if m.role == "assistant"), None)
     last_a = msgs[-1] if msgs and msgs[-1].role == "user" else None
     if last_q and last_a:
         field = _field_for_question(last_q.content)
+        update: dict[str, Any] = _volunteered(last_a.content)
+        val = None
         if field:
-            kind = dict(QUESTION_ORDER)[field]
-            val = parse_answer(kind, last_a.content)
+            val = parse_answer(dict(QUESTION_ORDER)[field], last_a.content, field)
             if val is not None:
-                if field == "age":
-                    val = int(val)
-                facts = facts.model_copy(update={field: val})
-                if field in ("monthly_work_hours", "monthly_volunteer_hours"):
-                    lead = NOTED_HOURS[lang].format(v=_num_text(val))
-                elif field == "monthly_earned_income":
-                    lead = NOTED_MONEY[lang].format(v=_num_text(val))
+                update[field] = int(val) if field == "age" else val
+        facts = facts.model_copy(update={k: v for k, v in update.items() if v is not None})
+        lead = _ack(field, val, lang, turn)
 
-    summary = known_summary(facts, lang) if first_turn else ""
-    remaining = open_questions(facts, skip=_asked_fields(msgs), priority=req.missing_facts)
-    if not remaining:
-        reply = " ".join(p for p in (summary, DONE[lang]) if p)
-        return InterviewResponse(reply=reply, facts=facts, done=True)
-    if first_turn:
-        lead = " ".join(p for p in (INTRO[lang], summary) if p)
-    reply = f"{lead} {QUESTIONS[remaining[0]][lang]}"
-    return InterviewResponse(reply=reply, facts=facts, done=False)
+    step = next_ask(req, facts)
+    if step is None:
+        return InterviewResponse(reply=_closing(req, facts), facts=facts, done=True)
+    step.reply = " ".join(p for p in (INTRO[lang] if first_turn else lead, step.reply) if p)
+    return step
 
 
 # ---------- Claude interviewer ----------
@@ -580,7 +838,7 @@ def claude_turn(req: InterviewRequest, repair_items: list[str] | None = None) ->
     done = not remaining or bool(raw.get("done"))
     if not reply or _ELIGIBILITY_CLAIM.search(reply):
         # Never let the model state an eligibility outcome; use the scripted wording instead.
-        reply = DONE[lang] if done else f"{THANKS[lang]} {QUESTIONS[remaining[0]][lang]}"
+        reply = DONE[lang] if done else f"{THANKS[lang]} {phrase(remaining[0], lang)}"
     return InterviewResponse(reply=reply, facts=facts, done=done)
 
 
@@ -597,19 +855,20 @@ def _draft(req: InterviewRequest, repair_items: list[str] | None = None) -> Inte
     return scripted_turn(req)
 
 
-def _template_reply(req: InterviewRequest, facts: Facts) -> tuple[str, bool]:
+def _template_reply(req: InterviewRequest, facts: Facts) -> InterviewResponse:
     """A safe reply with no numbers of its own: the next scripted question, or the done line."""
-    remaining = open_questions(facts, skip=_asked_fields(req.messages), priority=req.missing_facts)
-    if not remaining:
-        return DONE[req.lang], True
+    step = next_ask(req, facts)
+    if step is None:
+        return InterviewResponse(reply=_closing(req, facts), facts=facts, done=True)
     first_turn = not any(m.role == "assistant" for m in req.messages)
-    lead = INTRO[req.lang] if first_turn else THANKS[req.lang]
-    return f"{lead} {QUESTIONS[remaining[0]][req.lang]}", False
+    step.reply = f"{INTRO[req.lang] if first_turn else THANKS[req.lang]} {step.reply}"
+    return step
 
 
 def _trusted_texts() -> list[str]:
-    texts = [t for d in (INTRO, DONE, THANKS) for t in d.values()]
-    return texts + [t for by_lang in QUESTIONS.values() for t in by_lang.values()]
+    texts = [t for d in (INTRO, DONE, DONE_UNKNOWN, THANKS) for t in d.values()]
+    texts += [t for options in ACKS.values() for t in options]
+    return texts + [t for f in QUESTIONS for lang in Lang for t in pool(f, lang)]
 
 
 def run_interview(req: InterviewRequest) -> InterviewResponse:
@@ -641,10 +900,11 @@ def run_interview(req: InterviewRequest) -> InterviewResponse:
         if attempt == 1:
             resp = _draft(req, repair_items=result.rejected)
     else:
-        reply, done = _template_reply(req, resp.facts)
-        resp = InterviewResponse(reply=reply, facts=resp.facts, done=done or resp.done)
+        was_done = resp.done
+        resp = _template_reply(req, resp.facts)
+        resp.done = resp.done or was_done
         report.fallback_used = True
-        report.verified = guard.check(reply, allowed).checked
+        report.verified = guard.check(resp.reply, allowed).checked
 
     resp.guard = report
     return resp
