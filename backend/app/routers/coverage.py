@@ -27,22 +27,30 @@ def evaluate(req: EvaluateRequest) -> EvaluateResponse:
 @router.post("/documents/extract", response_model=ExtractedDocument)
 async def extract(file: Annotated[UploadFile, File()]) -> ExtractedDocument:
     """Claude vision extraction. Owner: AI issue. Implement in app/extract.py."""
-    raise HTTPException(501, "not implemented")
+    from ..extract import extract_document
+
+    return await extract_document(file)
 
 
 @router.post("/interview", response_model=InterviewResponse)
 def interview(req: InterviewRequest) -> InterviewResponse:
     """Claude interview. Owner: AI issue. Implement in app/interview.py."""
-    raise HTTPException(501, "not implemented")
+    from ..interview import run_interview
+
+    return run_interview(req)
 
 
 @router.post("/packet")
 def packet(req: PacketRequest) -> Response:
     """PDF packet (application/pdf). Owner: AI issue. Implement in app/packet.py."""
-    raise HTTPException(501, "not implemented")
+    from ..packet import build_packet
+
+    return build_packet(req)
 
 
 @router.get("/personas", response_model=list[Persona])
 def personas() -> list[Persona]:
     """Demo personas. Owner: AI issue. Implement in app/demo/."""
-    raise HTTPException(501, "not implemented")
+    from ..demo.personas import list_personas
+
+    return list_personas()
