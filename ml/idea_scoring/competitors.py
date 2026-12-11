@@ -12,8 +12,8 @@ Evidence rules, so the grades stay honest:
                 limits, privacy handling, accuracy or a working demo.
   * Scores are one reviewer's judgment from the text, not from running the products. Treat gaps
     of 3-4 points as ties. Self-reported numbers (e.g. accuracy) are not independently checked.
-  * Our own CoverageKeeper is graded in judge_sheet.py with far more evidence (we have the
-    code and the eval), so it is shown for reference only and is not part of this ranking.
+  * Our own entries are in OURS and are ranked with the rest. The reviewer is on our team, so
+    discount them. Gaps of 3-4 points are ties.
 """
 
 from dataclasses import dataclass
@@ -110,8 +110,21 @@ ENTRIES = [
 ]
 
 
-def ranked() -> list[Entry]:
-    return sorted(ENTRIES, key=lambda e: (-e.total, e.name))
+# Our own entries, graded with the same sheet on Dec 11 2026. The reviewer is on our team, so
+# discount these. CrosswalkCheck is a pitch only, so it follows the tagline cap.
+OURS = [
+    E("CoverageKeeper (ours)", "Submitted", "public", "README", 6, 8, 7, 8, 6,
+      "Checks PA Medicaid and SNAP work rules from a user's documents with cited rules. Independent review on the board found no users yet and that the proof packet mostly solves the 2028 version of the problem."),
+    E("LCRI-Ready (ours)", "Prototype", "public", "README", 6, 7, 6, 8, 6,
+      "Lead service line compliance and inspection ranking with real Norfolk and PA data, a sourced rules engine, address check and request letter. On real Norfolk lines the model does not beat the oldest-first baseline. No partner or users yet."),
+    E("CrosswalkCheck (ours, pitch only)", "Idea", "none", "tagline", 5, 5, 4, 5, 3,
+      "Sidewalk and crosswalk accessibility from aerial imagery. Nothing is built and open research overlaps it."),
+]
+
+
+def ranked(include_ours: bool = True) -> list[Entry]:
+    pool = ENTRIES + (OURS if include_ours else [])
+    return sorted(pool, key=lambda e: (-e.total, e.name))
 
 
 def table(limit: int | None = None) -> str:
