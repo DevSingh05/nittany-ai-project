@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api", tags=["coverage"])
 @router.post("/evaluate", response_model=EvaluateResponse)
 def evaluate(req: EvaluateRequest) -> EvaluateResponse:
     """Rules engine. Owner: rules issue. Implement in app/rules/."""
-    raise HTTPException(501, "not implemented")
+    return __import__("app.rules.engine", fromlist=["evaluate"]).evaluate(req.facts)
 
 
 @router.post("/documents/extract", response_model=ExtractedDocument)
