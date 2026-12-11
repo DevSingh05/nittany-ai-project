@@ -98,13 +98,13 @@ export function InterviewStep({
           </div>
 
           {canQuickReply && (
-            <div className="flex flex-wrap gap-2 border-t border-line px-4 pt-3 sm:px-5">
+            <div className="flex flex-wrap gap-2 border-t border-line bg-surface-2 px-4 pt-3 sm:px-5">
               {(["quickYes", "quickNo", "quickNotSure"] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => onSend(t(lang, k))}
-                  className="min-h-11 rounded-full border border-brand/60 bg-surface px-4 text-sm font-semibold text-brand transition-colors hover:border-brand hover:bg-brand-tint"
+                  className="min-h-11 min-w-16 rounded-full border border-brand/50 bg-brand-tint px-5 text-sm font-semibold text-brand-dark transition-[background-color,border-color,transform] hover:border-brand hover:bg-brand-soft active:translate-y-px"
                 >
                   {t(lang, k)}
                 </button>
@@ -112,7 +112,7 @@ export function InterviewStep({
             </div>
           )}
 
-          <form onSubmit={submit} className="flex gap-2 p-4 sm:p-5">
+          <form onSubmit={submit} className="flex gap-2 bg-surface-2 p-4 sm:p-5">
             <label htmlFor="chat-input" className="sr-only">
               {t(lang, "typeAnswer")}
             </label>
@@ -131,7 +131,7 @@ export function InterviewStep({
           </form>
         </div>
 
-        <aside className="flex flex-col gap-4">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-20">
           <FactsPanel facts={facts} lang={lang} />
         </aside>
       </div>
@@ -176,15 +176,15 @@ function GuardNote({ guard, lang }: { guard: GuardReport; lang: Lang }) {
   const doubleChecked = guard.fallback_used || guard.repaired;
   if (verified === 0 && rejected.length === 0 && !doubleChecked) return null;
   return (
-    <div className="flex flex-col items-start gap-1.5 pl-1">
+    <div className="flex flex-col items-start gap-1.5">
       <div className="flex flex-wrap gap-1.5">
         {verified > 0 && (
-          <Tag icon={ShieldCheck} tone="ok">
+          <Tag icon={ShieldCheck} tone="ok" className="ring-1 ring-ok/25 ring-inset">
             {verified === 1 ? t(lang, "guardCheckedOne") : t(lang, "guardChecked", { n: verified })}
           </Tag>
         )}
         {rejected.length > 0 && (
-          <Tag icon={ShieldAlert} tone="warn">
+          <Tag icon={ShieldAlert} tone="warn" className="ring-1 ring-warn/30 ring-inset">
             {t(lang, "guardCaught", { list: rejected.join(", ") })}
           </Tag>
         )}
@@ -205,7 +205,7 @@ function Bubble({ message, lang, guard }: { message: ChatMessage; lang: Lang; gu
   const mine = message.role === "user";
   if (mine) {
     return (
-      <div className="flex max-w-[85%] animate-rise flex-col items-end gap-1 self-end">
+      <div className="flex max-w-[85%] animate-rise flex-col items-end gap-1 self-end sm:max-w-[75%]">
         <span className="sr-only">{t(lang, "you")}:</span>
         <p className="rounded-2xl rounded-br-md bg-brand px-4 py-3 text-base leading-relaxed whitespace-pre-wrap text-white">
           {message.content}
@@ -214,7 +214,7 @@ function Bubble({ message, lang, guard }: { message: ChatMessage; lang: Lang; gu
     );
   }
   return (
-    <div className="flex max-w-[92%] animate-rise items-start gap-2.5 self-start sm:max-w-[85%]">
+    <div className="flex max-w-[94%] animate-rise items-start gap-2.5 self-start sm:max-w-[80%]">
       <Avatar className="mt-6" />
       <div className="flex min-w-0 flex-col gap-1.5">
         <span className="text-xs font-semibold text-muted">{t(lang, "assistant")}</span>

@@ -30,9 +30,9 @@ export function FactsPanel({ facts, lang }: { facts: Facts; lang: Lang }) {
       {keys.length === 0 ? (
         <p className="text-sm text-muted">{t(lang, "knownEmpty")}</p>
       ) : (
-        <dl aria-live="polite" className="flex flex-col divide-y divide-stone-200 text-sm">
+        <dl aria-live="polite" className="flex flex-col divide-y divide-line text-sm">
           {keys.map((k) => (
-            <div key={k} className="flex justify-between gap-3 py-1.5">
+            <div key={k} className="flex items-baseline justify-between gap-4 py-2">
               <dt className="text-muted">{factLabels[lang][k]}</dt>
               <dd className="text-right font-semibold text-ink">{formatFact(k, facts, lang)}</dd>
             </div>
