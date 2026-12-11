@@ -1,4 +1,4 @@
-"""End to end: the API must run on the real engine and model, not the demo stubs."""
+"""End to end: the API runs on the real engine and model. There are no stubs and no `stub` key."""
 import json
 
 from fastapi.testclient import TestClient
@@ -12,13 +12,13 @@ def _sample():
     return client.get("/api/lcri/sample?n=300").json()
 
 
-def test_real_paths_are_used_not_stubs():
+def test_real_paths_are_used_and_no_stub_key():
     s = _sample()
     inv = s["inventory"]
-    assert s["stub"] is False and inv["system"]["provenance"] == "synthetic"
+    assert "stub" not in s and inv["system"]["provenance"] == "synthetic"
     risk = client.post("/api/lcri/risk", json=inv).json()
     comp = client.post("/api/lcri/compliance", json=inv).json()
-    assert risk["stub"] is False and comp["stub"] is False
+    assert "stub" not in risk and "stub" not in comp
     assert "safe" not in json.dumps([s, risk, comp]).lower()
 
 

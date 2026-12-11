@@ -11,55 +11,36 @@ from __future__ import annotations
 import numpy as np
 
 from ..schemas import Inventory, Material, Provenance, ServiceLine, WaterSystem
+from .config import cfg
 
-# ---- Generator assumptions (all ASSUMED unless noted) -------------------------------------
-
-# SOURCED: the 1986 Safe Drinking Water Act amendments prohibited lead pipe in new installations
-# and repairs (EPA: https://www.epa.gov/lead/how-does-safe-drinking-water-act-limit-lead-pipes-plumbing-fittings-fixtures-faucets-solder).
-# That lines installed after the ban are almost never lead is an assumption of this generator; we
-# keep a tiny residual probability for mislabelled records.
-LEAD_BAN_YEAR = 1986
-POST_BAN_LEAD_PROB = 0.005
-
-# ASSUMED: probability of lead falls with install year. Logistic curve, 50% at 1950, slope per year.
-LEAD_MIDPOINT_YEAR = 1950
-LEAD_SLOPE_PER_YEAR = 0.12
-
-# ASSUMED: each street has a hidden lead-propensity offset (logit units). This is the
-# "neighbourhood pattern" the model can learn only from verified neighbours.
-N_STREETS = 40
-STREET_OFFSET_SD = 1.6
-
-# ASSUMED: building era differs by street. Year built ~ Normal(street era, sd).
-STREET_ERA_RANGE = (1900, 1990)
-YEAR_BUILT_SD = 15
-# ASSUMED: line installed a few years after the building; some lines were replaced later.
-INSTALL_LAG_MEAN = 3.0
-REPLACED_SHARE = 0.12
-REPLACED_YEAR_RANGE = (1990, 2024)
-
-# ASSUMED: records are incomplete. Missing-install-year is more common for older lines.
-MISSING_INSTALL_OLD, MISSING_INSTALL_NEW = 0.45, 0.25
-MISSING_YEAR_BUILT = 0.12
-SCHOOL_SHARE = 0.03  # ASSUMED; school flag does not change the truth in this world
-
-# ASSUMED: how lines became "verified" (this creates SELECTION BIAS on purpose, mimicking
-# utilities that dig the old or easy lines first): older recorded year => more likely verified,
-# and a share of streets were never touched at all.
-VERIFY_BASE_LOGIT = -0.6
-VERIFY_AGE_SLOPE = 0.045  # per year older than VERIFY_REFERENCE_YEAR
-VERIFY_REFERENCE_YEAR = 1990
-UNTOUCHED_STREET_SHARE = 0.25
-UNTOUCHED_VERIFY_MULT = 0.05
-UNKNOWN_YEAR_FALLBACK = 1960  # crews guess an age when records are blank
-
-STREET_NAMES = [
-    "Maple", "Oak", "Pine", "Elm", "Cedar", "Walnut", "Chestnut", "Spruce", "Birch", "Willow",
-    "Ash", "Poplar", "Hickory", "Sycamore", "Laurel", "Linden", "Locust", "Mulberry", "Hazel",
-    "Beech", "Cherry", "Church", "Mill", "Park", "Union", "Market", "Water", "High", "Spring",
-    "Center", "College", "Fair", "Garden", "Hill", "Jefferson", "Lincoln", "Penn", "Ridge",
-    "Valley", "Washington",
-][:N_STREETS]
+# ---- Generator assumptions live in model/config.json (each with a basis and a note) ------
+# Nothing here is a measured statistic about any real system. Only lead_ban_year is sourced.
+_G = cfg().generator
+LEAD_BAN_YEAR = _G.lead_ban_year.value
+POST_BAN_LEAD_PROB = _G.post_ban_lead_prob.value
+LEAD_MIDPOINT_YEAR = _G.lead_midpoint_year.value
+LEAD_SLOPE_PER_YEAR = _G.lead_slope_per_year.value
+N_STREETS = _G.n_streets.value
+STREET_OFFSET_SD = _G.street_offset_sd.value
+STREET_ERA_RANGE = tuple(_G.street_era_range.value)
+YEAR_BUILT_SD = _G.year_built_sd.value
+INSTALL_LAG_MEAN = _G.install_lag_mean.value
+REPLACED_SHARE = _G.replaced_share.value
+REPLACED_YEAR_RANGE = tuple(_G.replaced_year_range.value)
+MISSING_INSTALL_OLD, MISSING_INSTALL_NEW = _G.missing_install_old.value, _G.missing_install_new.value
+MISSING_INSTALL_CUTOFF = _G.missing_install_cutoff_year.value
+MISSING_YEAR_BUILT = _G.missing_year_built.value
+SCHOOL_SHARE = _G.school_share.value
+VERIFY_BASE_LOGIT = _G.verify_base_logit.value
+VERIFY_AGE_SLOPE = _G.verify_age_slope.value
+VERIFY_REFERENCE_YEAR = _G.verify_reference_year.value
+UNTOUCHED_STREET_SHARE = _G.untouched_street_share.value
+UNTOUCHED_VERIFY_MULT = _G.untouched_verify_mult.value
+UNKNOWN_YEAR_FALLBACK = _G.unknown_year_fallback.value
+YEAR_CLIP = tuple(_G.year_clip.value)
+HOUSE_NUMBER_RANGE = tuple(_G.house_number_range.value)
+PEOPLE_PER_LINE = _G.people_per_line.value
+STREET_NAMES = list(_G.street_names.value)[:N_STREETS]
 
 
 def make_synthetic_inventory(n: int = 4000, seed: int = 0) -> tuple[Inventory, dict[str, bool]]:
@@ -75,17 +56,17 @@ def make_synthetic_inventory(n: int = 4000, seed: int = 0) -> tuple[Inventory, d
     street_of = rng.integers(0, N_STREETS, n)
 
     year_built = np.round(rng.normal(street_era[street_of], YEAR_BUILT_SD)).astype(int)
-    year_built = np.clip(year_built, 1880, 2024)
+    year_built = np.clip(year_built, *YEAR_CLIP)
     install = year_built + np.round(rng.exponential(INSTALL_LAG_MEAN, n)).astype(int)
     replaced = rng.random(n) < REPLACED_SHARE
     install = np.where(replaced, rng.integers(*REPLACED_YEAR_RANGE, n), install)
-    install = np.clip(install, 1880, 2024)
+    install = np.clip(install, *YEAR_CLIP)
 
     logit = -LEAD_SLOPE_PER_YEAR * (install - LEAD_MIDPOINT_YEAR) + street_offset[street_of]
     p_true = np.where(install >= LEAD_BAN_YEAR, POST_BAN_LEAD_PROB, 1 / (1 + np.exp(-logit)))
     is_lead = rng.random(n) < p_true
 
-    miss_install = rng.random(n) < np.where(install < 1950, MISSING_INSTALL_OLD, MISSING_INSTALL_NEW)
+    miss_install = rng.random(n) < np.where(install < MISSING_INSTALL_CUTOFF, MISSING_INSTALL_OLD, MISSING_INSTALL_NEW)
     miss_built = rng.random(n) < MISSING_YEAR_BUILT
     school = rng.random(n) < SCHOOL_SHARE
 
@@ -95,7 +76,7 @@ def make_synthetic_inventory(n: int = 4000, seed: int = 0) -> tuple[Inventory, d
     p_verify = np.where(untouched[street_of], p_verify * UNTOUCHED_VERIFY_MULT, p_verify)
     verified = rng.random(n) < p_verify
 
-    house_no = rng.integers(1, 400, n)
+    house_no = rng.integers(*HOUSE_NUMBER_RANGE, n)
     lines: list[ServiceLine] = []
     truth: dict[str, bool] = {}
     for i in range(n):
@@ -117,6 +98,6 @@ def make_synthetic_inventory(n: int = 4000, seed: int = 0) -> tuple[Inventory, d
         truth[lid] = bool(is_lead[i])
     system = WaterSystem(
         pws_id="PA0000000", name="Synthetic Demo Borough (not a real system)",
-        county="Synthetic", population_served=n * 3, provenance=Provenance.SYNTHETIC,
+        county="Synthetic", population_served=n * PEOPLE_PER_LINE, provenance=Provenance.SYNTHETIC,
     )
     return Inventory(system=system, lines=lines), truth

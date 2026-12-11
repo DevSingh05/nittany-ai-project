@@ -272,14 +272,13 @@ def _schools(rule: Rule, c: _Ctx) -> Finding:
             "No lines are flagged as a school or child care facility. The rule covers elementary schools and child care facilities served by the system.",
             "Identify elementary schools and child care facilities served and flag their lines.",
         )
-    per_year = math.ceil(len(flagged) * R.SCHOOL_ANNUAL_FRACTION)
     ids = ", ".join(line.line_id for line in flagged)
     return c.finding(
         rule,
         _by_date(due, c.as_of),
-        f"{len(flagged)} flagged lines (queue: {ids}). At least {per_year} per year. Sampling {_when(due, c.as_of)}. "
+        f"{len(flagged)} flagged lines (queue: {ids}). Sampling {_when(due, c.as_of)}. "
         "The flag does not separate elementary schools from other schools, so confirm which qualify.",
-        f"Schedule tap sampling for the flagged facilities, at least {per_year} per year.",
+        "Schedule tap sampling for the flagged facilities.",
     )
 
 

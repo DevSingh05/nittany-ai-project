@@ -1,0 +1,41 @@
+{
+  "datasets": [
+    {
+      "id": "norfolk-va-lcri-inventory",
+      "title": "City of Norfolk (VA) LCRI Water Service Line Inventory",
+      "publisher": "City of Norfolk Department of Utilities",
+      "state": "VA",
+      "pws_id": "VA3710100",
+      "system_name_hint": "NORFOLK",
+      "portal_url": "https://data.norfolk.gov/d/62wx-9fci",
+      "api_url": "https://data.norfolk.gov/resource/62wx-9fci.json",
+      "metadata_url": "https://data.norfolk.gov/api/views/62wx-9fci",
+      "license": "Not stated in the dataset metadata (Socrata licenseId is null). Published by the City as official open data. Confirm terms with the City before redistributing.",
+      "verified_live": "2026-12-11",
+      "note": "This is a real per-line inventory, but it is a Virginia system, not Pennsylvania. No Pennsylvania system publishes a per-line bulk file that we could verify (Philadelphia publishes a map lookup only). Many Norfolk classifications come from a predictive model, see the per-line source field.",
+      "select": ["inventoryid", "address", "buildingtype", "utilmaterial", "utilinstalldate", "utilsource", "utilverified",
+                 "custmaterial", "custinstalldate", "custsource", "custverified"],
+      "mapping": {
+        "line_id": "inventoryid",
+        "address": "address",
+        "utility_side": "utilmaterial",
+        "customer_side": "custmaterial",
+        "install_year": ["utilinstalldate", "custinstalldate"],
+        "year_built": null,
+        "verified": "true only when utilverified and custverified are both true",
+        "is_school_or_childcare": null,
+        "source": "dataset id plus utilsource and custsource for the line"
+      },
+      "material_map": {
+        "Lead": "lead",
+        "Galvanized Requiring Replacement": "galvanized_requiring_replacement",
+        "Non-Lead": "non_lead",
+        "Unknown": "unknown"
+      },
+      "unmapped_columns": {
+        "year_built": "Not in the source dataset. Left empty, never guessed.",
+        "is_school_or_childcare": "buildingtype has no school or child care value. Left false, so the school rules cannot be evaluated from this dataset."
+      }
+    }
+  ]
+}

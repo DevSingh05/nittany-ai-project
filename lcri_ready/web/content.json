@@ -1,0 +1,343 @@
+{
+  "app": {
+    "name": "LCRI-Ready",
+    "tagline": "Find out what your water utility has recorded about your child's school or child care.",
+    "lede": "Parents can look up an address. Water system managers can load a whole inventory, see which unknown lines to inspect first, and get a dated checklist.",
+    "skip": "Skip to main content",
+    "start_demo": "Start demo",
+    "demo_running": "Running the demo",
+    "footer": "LCRI-Ready prototype. A planning aid, not legal advice or a regulatory determination.",
+    "privacy": "Your file is processed in memory for each request. Nothing is saved or logged by this tool.",
+    "loading": "Loading",
+    "unreachable": "Could not reach the server. Is it running?",
+    "server_error": "The server returned an error ({status})."
+  },
+  "steps": {
+    "nav_label": "Demo steps",
+    "progress": "Step {n} of {total}: {title}",
+    "list": [
+      {
+        "id": "load",
+        "title": "Choose data",
+        "short": "Data"
+      },
+      {
+        "id": "inventory",
+        "title": "Inventory and unknowns",
+        "short": "Inventory"
+      },
+      {
+        "id": "inspect",
+        "title": "Inspect first",
+        "short": "Inspect"
+      },
+      {
+        "id": "comply",
+        "title": "Compliance checklist",
+        "short": "Checklist"
+      }
+    ],
+    "next": "Next: {title}",
+    "back": "Back",
+    "restart": "Start over"
+  },
+  "source": {
+    "legend": "Which data do you want to use?",
+    "real_label": "Use a real public dataset",
+    "real_help": "Published service line records from a public source. Each item shows where it came from and when it was fetched.",
+    "synthetic_label": "Use synthetic demo data",
+    "synthetic_help": "A made-up water system with a known answer. Good for trying the tool.",
+    "dataset_label": "Dataset",
+    "datasets_loading": "Looking for real public datasets",
+    "datasets_none": "No real public datasets are listed yet.",
+    "datasets_unreachable": "Real data source unreachable. Real datasets cannot be listed right now, so the synthetic demo is selected. Nothing is faked.",
+    "dataset_meta": "{rows} rows. License: {license}.",
+    "dataset_meta_norows": "License: {license}.",
+    "source_link": "Source",
+    "fetched": "fetched {time}",
+    "fetched_unknown": "fetch time not given",
+    "load_failed_real": "Real data source unreachable: {reason}. Choose the synthetic demo or try again.",
+    "systems_legend": "Find a real Pennsylvania water system",
+    "systems_label": "System name",
+    "systems_ph": "For example: Borough of",
+    "systems_search": "Search",
+    "systems_help": "Searches the public registry of drinking water systems. A registry record is context only. It does not contain this system's lead line counts.",
+    "systems_unreachable": "Real data source unreachable. The public water system registry cannot be searched right now.",
+    "systems_none": "No systems match that name.",
+    "systems_count": "{n} systems found.",
+    "systems_cols": [
+      "Select",
+      "System",
+      "PWSID",
+      "County",
+      "People served",
+      "Type",
+      "Source"
+    ],
+    "systems_select": "Select {name}",
+    "systems_selected": "Selected: {name} ({pwsid}). Its details will pre-fill the upload form.",
+    "upload_summary": "Or upload your own inventory (CSV)",
+    "upload_name": "Water system name",
+    "upload_pws": "PWS ID",
+    "upload_county": "County (optional)",
+    "upload_pop": "Population served",
+    "upload_file": "Inventory file (.csv, up to 2 MB)",
+    "upload_submit": "Check and load file",
+    "upload_template": "Download CSV template",
+    "upload_default_name": "My water system",
+    "upload_default_pws": "UPLOAD",
+    "choose_file": "Choose a CSV file first.",
+    "no_rows": "No usable rows were found. See the list of problems below.",
+    "loaded_rows": "Loaded {n} lines.",
+    "rows_skipped": "{n} rows were skipped. See the list below.",
+    "problems_title": "Rows we could not read",
+    "problems_intro": "These rows were skipped. All other rows were loaded.",
+    "problems_cols": [
+      "Row",
+      "Line",
+      "Problem"
+    ],
+    "load_button": "Load selected data",
+    "loaded_ok": "Loaded {name}: {n} service lines."
+  },
+  "banner": {
+    "synthetic": "Synthetic demo data. Not a real water system.",
+    "real": "Real public data: {source}, fetched {time}.",
+    "real_caveat": "A public inventory is not a determination about this system. Results here are a planning aid.",
+    "supplied": "Your uploaded data, processed in memory and not saved.",
+    "placeholder": "Part of this screen uses placeholder results because the real engine or model is not connected."
+  },
+  "provenance": {
+    "synthetic": "SYNTHETIC",
+    "public_record": "REAL PUBLIC DATA",
+    "system_supplied": "UPLOADED BY YOU",
+    "label": "Data type",
+    "synthetic_note": "Generated with a known answer. Not a real water system.",
+    "public_note": "From a public record.",
+    "supplied_note": "Supplied by the water system."
+  },
+  "inventory": {
+    "title": "Inventory and unknowns",
+    "intro": "Every service line is counted once. A line with a lead side counts as lead. Lines with an unknown material are the ones to work on first.",
+    "system_line": "{name} ({pwsid}), {n} service lines",
+    "county": "{county} County",
+    "people": "{n} people served",
+    "big_label": "of lines have an unknown material",
+    "big_detail": "{unknown} of {total} lines",
+    "cols": [
+      "Category",
+      "Lines",
+      "Share"
+    ],
+    "caption": "Service lines by material",
+    "cats": {
+      "lead": "Lead",
+      "grr": "Galvanized requiring replacement",
+      "non_lead": "Non-lead",
+      "unknown": "Unknown material"
+    },
+    "bar_label": "Share of lines by material",
+    "map_title": "Street map of the inventory",
+    "map_help": "One mark per service line, grouped by street. Shape tells you the material.",
+    "empty": "No lines to show."
+  },
+  "map": {
+    "aria": "Street map of {n} service lines on {streets} streets. {t1} lines are marked inspect first. The ranking table has the same information as text.",
+    "street_unknown": "Street not given",
+    "more_streets": "{n} more streets not drawn.",
+    "street_count": "{n} lines",
+    "legend_title": "Key",
+    "legend_known": "Known material",
+    "legend_unknown": "Unknown material, ranked for inspection",
+    "legend_top": "Top {n} priority lines are ringed",
+    "mark_lead": "Lead",
+    "mark_grr": "Galvanized requiring replacement",
+    "mark_non_lead": "Non-lead",
+    "mark_unknown": "Unknown material",
+    "mark_school": "School or childcare",
+    "mark_label": "{id}, {address}: {what}",
+    "mark_rank": "priority rank {n}",
+    "top_ringed": 10,
+    "max_streets": 16
+  },
+  "tiers": {
+    "tier_1_inspect_first": {
+      "label": "Inspect first"
+    },
+    "tier_2_inspect_soon": {
+      "label": "Inspect soon"
+    },
+    "tier_3_standard_monitoring": {
+      "label": "Standard monitoring"
+    }
+  },
+  "inspect": {
+    "title": "Inspect these unknown lines first",
+    "intro": "The ranking helps you plan inspections. It is a ranking, not a finding about any line. No line is ever labelled safe, and a low priority is not a clean bill of health.",
+    "ranking_note_real": "There is no ground truth for this system, so this ranking makes no accuracy claim. It only suggests an order for inspections.",
+    "how_title": "How to read a row",
+    "how_body": "The estimate is the model's rough chance of lead. The range shows how unsure it is: a wide range means be less confident. Each reason lists what pushed the line up or down.",
+    "cols": [
+      "Rank",
+      "Line",
+      "Address",
+      "Priority",
+      "Estimated chance of lead (range)",
+      "Why it ranks here"
+    ],
+    "caption": "Unknown lines ranked for inspection",
+    "range_text": "{lo} to {hi}",
+    "range_aria": "Estimated chance {p}, uncertainty range {lo} to {hi}",
+    "no_factors": "No reasons were returned for this line.",
+    "show_all": "Show all {n} lines",
+    "show_top": "Show top {n} only",
+    "csv": "Download ranking (CSV)",
+    "empty": "No unknown lines to rank.",
+    "school": "School or childcare",
+    "tier_counts": "{t1} inspect first, {t2} inspect soon, {t3} standard monitoring.",
+    "preview_rows": 12,
+    "school_first": "Schools and child care sites flagged in the data are listed first."
+  },
+  "comply": {
+    "title": "Compliance checklist",
+    "intro": "Rules are checked by fixed code, not by the model. Rules we could not confirm against the official text are shown separately and are never marked as done.",
+    "as_of": "Check as of date",
+    "update": "Update checklist",
+    "csv": "Download checklist (CSV)",
+    "updated": "Checklist updated as of {date}.",
+    "verified_title": "Rules confirmed against the official text",
+    "unverified_title": "Rules not confirmed. No decision made.",
+    "unverified_help": "We could not read these rules from a primary source. Treat them as open questions to confirm with PA DEP and the current rule text. They are not met and not due.",
+    "none_verified": "No confirmed rules in this report.",
+    "none_unverified": "Every rule in this report was confirmed against the official text.",
+    "cols": [
+      "Requirement",
+      "Status",
+      "Due date",
+      "What to do",
+      "Source"
+    ],
+    "verified_caption": "Confirmed requirements, status and due dates",
+    "unverified_caption": "Unconfirmed requirements",
+    "no_date": "No date",
+    "not_confirmed": "Not confirmed against the official text",
+    "verified_yes": "Confirmed against the official text",
+    "source_link": "Open source",
+    "days": "{n} days from the check date",
+    "days_past": "{n} days past due"
+  },
+  "status": {
+    "met": {
+      "label": "Met"
+    },
+    "due": {
+      "label": "Due"
+    },
+    "overdue": {
+      "label": "Overdue"
+    },
+    "not_applicable": {
+      "label": "Not applicable"
+    },
+    "needs_info": {
+      "label": "Needs information"
+    },
+    "unverified_rule": {
+      "label": "Rule not confirmed"
+    }
+  },
+  "month": {
+    "title": "What to do this month",
+    "intro": "Built from the findings above, nearest deadline first.",
+    "deadline_item": "{title}. {action} Due {date}.",
+    "deadline_item_noaction": "{title}. Due {date}.",
+    "inspect_item": "Plan inspections for the {k} lines ranked first, starting with {ids}.",
+    "unknown_item": "Find the material of {n} unknown lines using records or an inspection.",
+    "confirm_item": "Confirm these rules with PA DEP before relying on them: {titles}.",
+    "nothing": "No open items were found in this report.",
+    "ids_more": "and {n} more"
+  },
+  "caveats": {
+    "title": "Things to keep in mind",
+    "items": [
+      "A score is a ranking for inspection, not a finding about a line.",
+      "No line is ever labelled safe. Only a physical inspection or records you trust can confirm a material.",
+      "Compliance results come from fixed rules written in code. The model only orders inspections.",
+      "Rules marked not confirmed use text we could not check against the official source. Confirm with PA DEP.",
+      "This is a planning aid, not legal advice or a regulatory determination."
+    ],
+    "disclaimer_label": "From the compliance report"
+  },
+  "art": {
+    "privacy_title": "Private by design",
+    "empty_title": "Nothing to show yet"
+  },
+  "tabs": {
+    "label": "Views",
+    "lookup": "Parent and child care lookup",
+    "system": "Water system view"
+  },
+  "lookup": {
+    "title": "Look up a school or child care address",
+    "explain": "Water utilities keep an inventory of the pipes that connect each building to the water main. Type an address and we will show what that inventory records for it, and where the record came from. Nothing you type leaves this page.",
+    "label": "Type the address of your child's school or child care",
+    "placeholder": "For example: 123 Main St",
+    "search": "Look up",
+    "data_real": "Searching {n} service lines from {source}, fetched {time}.",
+    "data_synth": "Searching a synthetic demo inventory of {n} made-up lines. These are not real buildings.",
+    "data_supplied": "Searching {n} lines you uploaded.",
+    "data_none": "No real dataset is loaded right now, so there is nothing to search.",
+    "data_loading": "Loading the inventory",
+    "use_synthetic": "Try the synthetic demo instead",
+    "empty_query": "Type an address first.",
+    "no_data": "No inventory is loaded, so we cannot look this address up. Ask your water utility.",
+    "not_found": "This address is not in the inventory we loaded. That does not mean anything about its pipes. Ask your water utility.",
+    "pick": "{n} addresses match. Choose one.",
+    "match_label": "{address} (line {id})",
+    "record": {
+      "lead": "Recorded as lead",
+      "grr": "Recorded as galvanized that may need replacement",
+      "non_lead": "Recorded as not lead by the system's inventory",
+      "unknown": "Material unknown"
+    },
+    "record_help": {
+      "lead": "The inventory lists a lead pipe on this line. Ask the utility when it plans to replace it and whether the building's water has been tested.",
+      "grr": "The inventory lists a galvanized pipe that may need replacement. Ask the utility about its replacement plan.",
+      "non_lead": "This is only what the system's inventory says. It is not a water test and it does not tell you about the water in the building.",
+      "unknown": "This is common. It means the water system has not confirmed the pipe material yet. Ask when it will be checked."
+    },
+    "sides": "Utility side: {u}. Customer side: {c}.",
+    "verified_yes": "The record says this line was physically verified.",
+    "verified_no": "The record does not say this line was physically verified.",
+    "school_flag": "The data flags this address as a school or child care site.",
+    "no_flag": "The data does not flag this address as a school or child care site.",
+    "install_year": "Service line installed: {y}.",
+    "built_year": "Building built: {y}.",
+    "line_source": "Record note: {s}",
+    "source_line": "Source: {source}, fetched {time}.",
+    "source_unknown": "Source not named in the data.",
+    "not_a_test": "An inventory record is not a water test. Only a test of the water, or a physical check of the pipe, can tell you more.",
+    "letter_title": "Ask the right people",
+    "letter_help": "A short note you can edit, copy, or open in your email program. We do not send it and we do not store it.",
+    "letter_label": "Your message",
+    "copy": "Copy message",
+    "mail": "Open in email",
+    "copied": "Message copied.",
+    "copy_failed": "Could not copy automatically. Select the text and copy it.",
+    "letter_privacy": "Add the recipient yourself. The message stays in this page.",
+    "letter_subject": "Question about the water service line at {address}",
+    "letter_body": "Hello,\n\nI am a parent of a child at {address}. I looked up this address in the lead service line inventory published by {system}.\n\nCould you tell me:\n1. Has the material of the water service line to this building been confirmed, and what is it?\n2. Is a tap test of the drinking water available for this building, and when was the last one?\n\nThank you,\n",
+    "epa_text": "EPA: 3Ts for Reducing Lead in Drinking Water in schools and child care",
+    "epa_url": "https://www.epa.gov/ground-water-and-drinking-water/3ts-reducing-lead-drinking-water",
+    "epa_note": "Official EPA guidance on testing and reducing lead in drinking water at schools and child care facilities.",
+    "found_title": "{address}"
+  },
+  "urgency": {
+    "title": "Why this matters now",
+    "deadline_iso": "2027-11-01",
+    "deadline": "Water systems must submit their service line inventories by {date}. That is {n} days from today.",
+    "deadline_past": "The deadline for water systems to submit their service line inventories was {date}, {n} days ago.",
+    "sampling": "Under the same rule, systems must also sample elementary schools and child care facilities within 5 years of Nov 1 2027. The exact schedule is not confirmed here, so ask your water utility or PA DEP.",
+    "cite": "Sources: 40 CFR 141.80 and 141.84 for the inventory deadline. 40 CFR 141.92(d) for school and child care sampling."
+  }
+}

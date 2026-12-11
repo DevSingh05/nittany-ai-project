@@ -1,4 +1,4 @@
-"""API endpoint tests (FastAPI TestClient). Work with the real engine/model or with the demo stubs."""
+"""API endpoint tests (FastAPI TestClient). Run on the real engine and model."""
 import re
 
 from fastapi.testclient import TestClient
@@ -30,7 +30,7 @@ def test_sample_is_a_valid_synthetic_inventory():
     assert j["inventory"]["system"]["provenance"] == "synthetic"
     assert len(j["inventory"]["lines"]) >= 10
     assert j["show_synthetic_banner"] is True
-    assert isinstance(j["stub"], bool)
+    assert "stub" not in j and j["provenance_detail"]["overall"] == "synthetic"
 
 
 def test_template_csv_round_trips():
@@ -82,7 +82,9 @@ def test_exports_are_csv():
 def test_static_page_served_and_has_banner_and_labels():
     r = client.get("/")
     assert r.status_code == 200
-    assert "Synthetic demo data. Not a real water system." in r.text
+    # The banner text now lives in web/content.json and is shown by the page when provenance is synthetic.
+    assert 'id="banner"' in r.text
+    assert "Synthetic demo data. Not a real water system." in client.get("/content.json").text
     assert 'aria-live="polite"' in r.text and "<label" in r.text
     assert client.get("/app.js").status_code == 200 and client.get("/style.css").status_code == 200
 

@@ -3,114 +3,252 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LCRI-Ready: lead service line inventory helper</title>
+  <title>LCRI-Ready</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to main content</a>
+  <a class="skip" href="#main" data-c="app.skip">Skip to main content</a>
 
   <div id="banner" class="banner" role="status" hidden>
-    <strong>Synthetic demo data. Not a real water system.</strong>
-    <span id="stub-badge" class="badge" hidden>DEMO STUB</span>
-    <span id="stub-note" hidden>Part of this screen uses placeholder results because the real engine or model is not connected yet.</span>
+    <span id="banner-tag" class="banner-tag"></span>
+    <span id="banner-text"></span>
+    <span id="banner-caveat" class="banner-caveat"></span>
   </div>
 
-  <header class="site-header">
-    <h1>LCRI-Ready</h1>
-    <p class="lede">A planning aid for small water systems preparing for the federal Lead and Copper Rule Improvements. Load your service line inventory, see which unknown lines to inspect first, and see what is due and when.</p>
-    <p class="note">Prototype. Your file is processed in memory for each request and is not saved or logged by this tool.</p>
+  <header class="masthead">
+    <div class="masthead-text">
+      <p class="brand"><span class="art art-mark" data-art="drop" aria-hidden="true"></span><span data-c="app.name">LCRI-Ready</span></p>
+      <h1 data-c="app.tagline"></h1>
+      <p class="lede" data-c="app.lede"></p>
+      <p class="privacy"><span class="art art-inline" data-art="shield-check" aria-hidden="true"></span><span data-c="app.privacy"></span></p>
+    </div>
+    <div class="masthead-art art art-hero" data-art="hero" aria-hidden="true"></div>
   </header>
 
-  <p id="status" class="status" role="status" aria-live="polite"></p>
-
-  <main id="main">
-    <section aria-labelledby="h-load">
-      <h2 id="h-load">1. Load your inventory</h2>
-      <div class="grid">
-        <div class="card">
-          <h3>Upload a CSV file</h3>
-          <form id="upload-form">
-            <p><label for="f-name">Water system name</label><br><input id="f-name" type="text" autocomplete="off" value="My water system"></p>
-            <p><label for="f-pws">PWS ID</label><br><input id="f-pws" type="text" autocomplete="off" value="PA0000000"></p>
-            <p><label for="f-county">County (optional)</label><br><input id="f-county" type="text" autocomplete="off"></p>
-            <p><label for="f-pop">Population served</label><br><input id="f-pop" type="number" min="0" value="0"></p>
-            <p><label for="f-file">Inventory file (.csv, up to 2 MB)</label><br><input id="f-file" type="file" accept=".csv,text/csv"></p>
-            <p><button type="submit">Check and load file</button>
-               <a id="template-link" href="/api/lcri/template.csv" download>Download CSV template</a></p>
-          </form>
-        </div>
-        <div class="card">
-          <h3>Or try the sample</h3>
-          <p>A made-up system with a known answer, for trying out the tool.</p>
-          <p><button type="button" id="btn-sample">Load synthetic sample</button></p>
-        </div>
+  <main id="main" tabindex="-1">
+    <div class="tabbar">
+      <div class="tabs" role="tablist" aria-labelledby="tabs-label">
+        <span id="tabs-label" class="sr-only" data-c="tabs.label"></span>
+        <button type="button" role="tab" id="tab-btn-lookup" aria-controls="tab-lookup" aria-selected="true" data-tab="lookup" data-c="tabs.lookup"></button>
+        <button type="button" role="tab" id="tab-btn-system" aria-controls="tab-system" aria-selected="false" tabindex="-1" data-tab="system" data-c="tabs.system"></button>
       </div>
-      <div id="problems" hidden>
-        <h3 id="problems-h" tabindex="-1">Rows we could not read</h3>
-        <p>These rows were skipped. All other rows were loaded.</p>
-        <table>
-          <caption class="sr-only">Rows with problems</caption>
-          <thead><tr><th scope="col">Row</th><th scope="col">Line</th><th scope="col">Problem</th></tr></thead>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="tab-lookup" class="tabpanel" role="tabpanel" aria-labelledby="tab-btn-lookup">
+      <div class="lookup-head">
+        <div>
+          <h2 id="h-lookup" tabindex="-1" data-c="lookup.title"></h2>
+          <p class="intro" data-c="lookup.explain"></p>
+        </div>
+        <div class="art art-side" data-art="school" aria-hidden="true"></div>
+      </div>
+      <form id="lookup-form" class="lookup-form" role="search">
+        <label for="lookup-q" data-c="lookup.label"></label>
+        <div class="lookup-row">
+          <input id="lookup-q" type="search" autocomplete="off" data-cph="lookup.placeholder" aria-describedby="lookup-data">
+          <button type="submit" class="primary" data-c="lookup.search"></button>
+        </div>
+      </form>
+      <p id="lookup-data" class="help"></p>
+      <p><button type="button" id="lookup-synth" hidden data-c="lookup.use_synthetic"></button></p>
+      <div id="lookup-note" class="lookup-note" role="status" tabindex="-1"></div>
+      <ul id="lookup-matches" class="matches" hidden></ul>
+      <article id="lookup-card" class="rcard" aria-labelledby="rcard-h" hidden>
+        <div class="art art-side" data-art="house-line" aria-hidden="true"></div>
+        <div class="rcard-body">
+          <p class="provline" id="prov-lookup"></p>
+          <h3 id="rcard-h" tabindex="-1"></h3>
+          <p id="rcard-record" class="record"></p>
+          <p id="rcard-help"></p>
+          <p id="rcard-flag" class="flag"></p>
+          <ul id="rcard-facts" class="facts"></ul>
+          <p id="rcard-source" class="help"></p>
+          <p class="honest" data-c="lookup.not_a_test"></p>
+        </div>
+      </article>
+      <section id="lookup-letter" class="letter" aria-labelledby="h-letter" hidden>
+        <h3 id="h-letter" data-c="lookup.letter_title"></h3>
+        <p class="help" data-c="lookup.letter_help"></p>
+        <label for="letter-text" data-c="lookup.letter_label"></label>
+        <textarea id="letter-text" rows="12"></textarea>
+        <p class="actions-row">
+          <button type="button" id="letter-copy" data-c="lookup.copy"></button>
+          <a id="letter-mail" class="btn" href="mailto:" data-c="lookup.mail"></a>
+        </p>
+        <p class="help" data-c="lookup.letter_privacy"></p>
+        <p id="letter-copied" class="note" role="status"></p>
+        <p class="help"><a id="epa-link" target="_blank" rel="noopener"></a> <span id="epa-note"></span></p>
+      </section>
+      <aside class="urgency" aria-labelledby="h-urgency">
+        <h3 id="h-urgency" data-c="urgency.title"></h3>
+        <p id="urgency-deadline"></p>
+        <p id="urgency-sampling"></p>
+        <p class="help" id="urgency-cite"></p>
+      </aside>
+    </section>
+
+    <div id="tab-system" class="tabpanel" role="tabpanel" aria-labelledby="tab-btn-system" hidden>
+      <p class="cta"><button type="button" id="btn-start" class="primary" data-c="app.start_demo">Start demo</button></p>
+  <nav class="steps-nav" aria-labelledby="steps-label">
+    <h2 id="steps-label" class="sr-only" data-c="steps.nav_label"></h2>
+    <ol id="steps" class="steps"></ol>
+    <p id="progress" class="progress-text" role="status" aria-live="polite"></p>
+  </nav>
+
+
+    <!-- Step 1 -->
+    <section id="p1" class="panel" aria-labelledby="h1-load" data-step="0">
+      <h2 id="h1-load" tabindex="-1" data-c="steps.list.0.title"></h2>
+      <form id="source-form" class="source-form">
+        <fieldset class="choice">
+          <legend data-c="source.legend"></legend>
+          <div class="radio"><input type="radio" name="src" id="src-real" value="real">
+            <label for="src-real"><strong data-c="source.real_label"></strong><span class="help" data-c="source.real_help"></span></label></div>
+          <div class="radio"><input type="radio" name="src" id="src-synth" value="synthetic">
+            <label for="src-synth"><strong data-c="source.synthetic_label"></strong><span class="help" data-c="source.synthetic_help"></span></label></div>
+        </fieldset>
+        <div id="dataset-box" class="dataset-box" hidden>
+          <label for="dataset-select" data-c="source.dataset_label"></label>
+          <select id="dataset-select"></select>
+          <p id="dataset-meta" class="help"></p>
+        </div>
+        <p id="datasets-note" class="note" role="status"></p>
+        <p><button type="submit" id="btn-load" data-c="source.load_button"></button></p>
+      </form>
+
+      <section class="subsection" aria-labelledby="h-systems">
+        <h3 id="h-systems" data-c="source.systems_legend"></h3>
+        <p class="help" data-c="source.systems_help"></p>
+        <form id="systems-form" class="inline-form" role="search">
+          <label for="systems-q" data-c="source.systems_label"></label>
+          <input id="systems-q" type="search" autocomplete="off">
+          <button type="submit" data-c="source.systems_search"></button>
+        </form>
+        <p id="systems-note" class="note" role="status"></p>
+        <div id="systems-result" hidden>
+          <table class="resp" id="systems-table">
+            <caption class="sr-only" data-c="source.systems_legend"></caption>
+            <thead><tr id="systems-head"></tr></thead>
+            <tbody id="systems-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <details class="subsection" id="upload-details">
+        <summary data-c="source.upload_summary"></summary>
+        <form id="upload-form" class="stack">
+          <p><label for="f-name" data-c="source.upload_name"></label><input id="f-name" type="text" autocomplete="off"></p>
+          <p><label for="f-pws" data-c="source.upload_pws"></label><input id="f-pws" type="text" autocomplete="off"></p>
+          <p><label for="f-county" data-c="source.upload_county"></label><input id="f-county" type="text" autocomplete="off"></p>
+          <p><label for="f-pop" data-c="source.upload_pop"></label><input id="f-pop" type="number" min="0" value="0"></p>
+          <p><label for="f-file" data-c="source.upload_file"></label><input id="f-file" type="file" accept=".csv,text/csv"></p>
+          <p><button type="submit" data-c="source.upload_submit"></button>
+             <a id="template-link" href="/api/lcri/template.csv" download data-c="source.upload_template"></a></p>
+        </form>
+      </details>
+
+      <div id="problems" class="subsection" hidden>
+        <h3 id="problems-h" tabindex="-1" data-c="source.problems_title"></h3>
+        <p data-c="source.problems_intro"></p>
+        <table class="resp">
+          <caption class="sr-only" data-c="source.problems_title"></caption>
+          <thead><tr id="problems-head"></tr></thead>
           <tbody id="problems-body"></tbody>
         </table>
       </div>
+      <div class="step-actions" id="actions-0"></div>
     </section>
 
-    <section aria-labelledby="h-summary" id="sec-summary" hidden>
-      <h2 id="h-summary">2. Inventory summary</h2>
-      <p id="summary-system"></p>
-      <table>
-        <caption class="sr-only">Service lines by material</caption>
-        <thead><tr><th scope="col">Category</th><th scope="col">Lines</th><th scope="col">Share</th></tr></thead>
-        <tbody id="summary-body"></tbody>
-      </table>
-      <p id="summary-unknown" class="callout"></p>
+    <!-- Step 2 -->
+    <section id="p2" class="panel" aria-labelledby="h2-inv" data-step="1" hidden>
+      <h2 id="h2-inv" tabindex="-1" data-c="inventory.title"></h2>
+      <p class="provline" id="prov-2"></p>
+      <p class="intro" data-c="inventory.intro"></p>
+      <p id="inv-system" class="sysline"></p>
+      <div class="inv-grid">
+        <div class="bignum">
+          <p class="big"><span id="big-pct"></span></p>
+          <p class="big-label" data-c="inventory.big_label"></p>
+          <p class="big-detail" id="big-detail"></p>
+          <div class="art art-side" data-art="pipe-section" aria-hidden="true"></div>
+        </div>
+        <div>
+          <div id="matbar" class="matbar" role="img"></div>
+          <table class="resp">
+            <caption class="sr-only" data-c="inventory.caption"></caption>
+            <thead><tr id="inv-head"></tr></thead>
+            <tbody id="inv-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <h3 data-c="inventory.map_title"></h3>
+      <p class="help" data-c="inventory.map_help"></p>
+      <div class="map-wrap"><div id="map-2" class="map"></div></div>
+      <div id="legend-2" class="legend"></div>
+      <div class="step-actions" id="actions-1"></div>
     </section>
 
-    <section aria-labelledby="h-risk" id="sec-risk" hidden>
-      <h2 id="h-risk">3. Which unknown lines to inspect first</h2>
-      <p>This is a ranking to help you plan inspections. It is not a finding about any line. Every line still needs to be checked in person. The range shows how unsure the estimate is.</p>
-      <p><button type="button" id="btn-risk-all" aria-expanded="false">Show all lines</button>
-         <button type="button" id="btn-risk-csv">Download ranking (CSV)</button></p>
-      <table id="risk-table">
-        <caption class="sr-only">Unknown lines ranked for inspection</caption>
-        <thead><tr>
-          <th scope="col">Rank</th><th scope="col">Line</th><th scope="col">Address</th>
-          <th scope="col">Inspection priority</th><th scope="col">Estimated chance of lead (range)</th>
-          <th scope="col">Main reasons</th>
-        </tr></thead>
+    <!-- Step 3 -->
+    <section id="p3" class="panel" aria-labelledby="h3-ins" data-step="2" hidden>
+      <h2 id="h3-ins" tabindex="-1" data-c="inspect.title"></h2>
+      <p class="provline" id="prov-3"></p>
+      <p class="intro" data-c="inspect.intro"></p>
+      <p class="honest" id="rank-note"></p>
+      <div class="map-wrap"><div id="map-3" class="map"></div></div>
+      <div id="legend-3" class="legend"></div>
+      <p class="tiercounts" id="tier-counts"></p>
+      <details class="how"><summary data-c="inspect.how_title"></summary><p data-c="inspect.how_body"></p></details>
+      <p class="actions-row">
+        <button type="button" id="btn-risk-all" aria-expanded="false"></button>
+        <button type="button" id="btn-risk-csv" data-c="inspect.csv"></button>
+      </p>
+      <table class="resp rank" id="risk-table">
+        <caption class="sr-only" data-c="inspect.caption"></caption>
+        <thead><tr id="risk-head"></tr></thead>
         <tbody id="risk-body"></tbody>
       </table>
+      <div class="step-actions" id="actions-2"></div>
     </section>
 
-    <section aria-labelledby="h-comp" id="sec-comp" hidden>
-      <h2 id="h-comp">4. Compliance checklist</h2>
-      <p><label for="as-of">Check as of date</label>
-         <input id="as-of" type="date"> <button type="button" id="btn-comp">Update checklist</button>
-         <button type="button" id="btn-comp-csv">Download checklist (CSV)</button></p>
-      <table id="comp-table">
-        <caption class="sr-only">Compliance requirements, status and due dates</caption>
-        <thead><tr>
-          <th scope="col">Requirement</th><th scope="col">Status</th><th scope="col">Due date</th>
-          <th scope="col">What to do</th><th scope="col">Source</th>
-        </tr></thead>
-        <tbody id="comp-body"></tbody>
-      </table>
+    <!-- Step 4 -->
+    <section id="p4" class="panel" aria-labelledby="h4-comp" data-step="3" hidden>
+      <h2 id="h4-comp" tabindex="-1" data-c="comply.title"></h2>
+      <p class="provline" id="prov-4"></p>
+      <p class="intro" data-c="comply.intro"></p>
+      <aside id="month" class="month" aria-labelledby="h-month">
+        <div class="art art-side" data-art="calendar" aria-hidden="true"></div>
+        <div>
+          <h3 id="h-month" data-c="month.title"></h3>
+          <p class="help" data-c="month.intro"></p>
+          <ol id="month-list"></ol>
+        </div>
+      </aside>
+      <p class="actions-row">
+        <label for="as-of" data-c="comply.as_of"></label>
+        <input id="as-of" type="date">
+        <button type="button" id="btn-comp" data-c="comply.update"></button>
+        <button type="button" id="btn-comp-csv" data-c="comply.csv"></button>
+      </p>
+      <h3 id="h-verified" data-c="comply.verified_title"></h3>
+      <div id="verified-wrap"></div>
+      <h3 id="h-unverified" class="unverified-h" data-c="comply.unverified_title"></h3>
+      <p class="help" data-c="comply.unverified_help"></p>
+      <div id="unverified-wrap"></div>
+      <p id="disclaimer" class="disclaimer"></p>
+      <div class="step-actions" id="actions-3"></div>
     </section>
 
-    <section aria-labelledby="h-cav">
-      <h2 id="h-cav">Things to keep in mind</h2>
-      <ul>
-        <li>This tool is a prototype on synthetic data. It has not been tested on a real water system.</li>
-        <li>Compliance results come from fixed rules written in code. The risk ranking comes from a statistical model and only decides the order of inspections.</li>
-        <li>A low priority is not a clean bill of health. Only a physical inspection or records you trust can confirm a line's material.</li>
-        <li>Rows marked "not confirmed" use rule text we could not check against the official source. Confirm with PA DEP and the current rule.</li>
-        <li>This is not legal advice or a regulatory determination.</li>
-      </ul>
+    </div>
+
+    <section class="caveats" aria-labelledby="h-cav">
+      <h2 id="h-cav" data-c="caveats.title"></h2>
+      <ul id="caveat-list"></ul>
     </section>
   </main>
 
-  <footer class="site-footer"><p>LCRI-Ready prototype. Issue #39.</p></footer>
+  <footer class="site-footer"><p data-c="app.footer"></p></footer>
   <script src="app.js"></script>
 </body>
 </html>
