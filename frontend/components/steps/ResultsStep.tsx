@@ -23,6 +23,7 @@ import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } f
 import type { EvaluateResponse, ExtractedDocument, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
 import { ActOnIt } from "@/components/results/ActOnIt";
 import { NextSteps } from "@/components/results/NextSteps";
+import { OverTime } from "@/components/results/OverTime";
 import { WhyPanel } from "@/components/results/WhyPanel";
 import { FactsPanel } from "@/components/shared/FactsPanel";
 import { InsightsCard } from "@/components/landing/InsightsPanel";
@@ -199,6 +200,8 @@ export function ResultsStep({
           </div>
 
           <NextSteps lang={lang} facts={facts} results={result.results} documents={documents} name={packet.name} />
+
+          <OverTime lang={lang} facts={facts} />
 
           {result.results.some((r) => r.program === "snap") && <InsightsCard lang={lang} />}
 
