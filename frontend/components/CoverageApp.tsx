@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, Check, FlaskConical, Languages, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, FlaskConical, Languages, RotateCcw, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
-import { DEFAULT_FACTS, mergeFacts } from "@/lib/facts";
-import { t, type MessageKey } from "@/lib/i18n";
-import type { ChatMessage, EvaluateResponse, Facts, Lang } from "@/lib/types";
+import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
+import { MODEL_CARD_URL, humanizeKey, t, type MessageKey } from "@/lib/i18n";
+import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
+import { useTamper } from "./ui";
 import { InterviewStep } from "./InterviewStep";
 import { Landing } from "./Landing";
 import { ResultsStep } from "./ResultsStep";
@@ -40,6 +41,9 @@ export function CoverageApp() {
   const [interviewFacts, setInterviewFacts] = useState<Facts | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Number-guard report for each assistant message, keyed by its index in `messages`.
+  const [guards, setGuards] = useState<Record<number, GuardReport>>({});
+  const tamper = useTamper();
   const [chatPending, setChatPending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [chatDone, setChatDone] = useState(false);
@@ -136,6 +140,27 @@ export function CoverageApp() {
     setDocs((list) => list.filter((d) => d.id !== id));
   }
 
+  // ---------- Field confirmation ----------
+
+  function confirmField(id: string, key: string) {
+    setDocs((list) =>
+      list.map((d) => (d.id === id ? { ...d, reviewed: { ...d.reviewed, [key]: "confirmed" } } : d)),
+    );
+    setAnnounce(t(lang, "fieldConfirmed", { field: humanizeKey(key) }));
+  }
+
+  function editField(id: string, key: string, value: FieldValue, display: string) {
+    // Edits flow into the document's facts_update, so the derived facts (and the rules engine) see them.
+    setDocs((list) =>
+      list.map((d) =>
+        d.id === id && d.doc
+          ? { ...d, doc: applyFieldEdit(d.doc, key, value), reviewed: { ...d.reviewed, [key]: "edited" } }
+          : d,
+      ),
+    );
+    setAnnounce(t(lang, "fieldSaved", { field: humanizeKey(key), value: display }));
+  }
+
   // ---------- Personas ----------
 
   async function startPersona(id: string) {
@@ -190,9 +215,21 @@ export function CoverageApp() {
     setChatError(null);
     setAnnounce(t(lang, "thinking"));
     try {
-      const res = track(await api.interview({ messages: history, facts: currentFacts, lang, missing_facts: missingFacts }));
+      const res = track(
+        await api.interview({
+          messages: history,
+          facts: currentFacts,
+          lang,
+          missing_facts: missingFacts,
+          // The guard accepts numbers that trace back to these documents.
+          documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
+          ...(tamper ? { tamper: true } : {}),
+        }),
+      );
       if (s !== session.current) return;
       setMessages([...history, { role: "assistant", content: res.reply }]);
+      const guard = res.guard;
+      if (guard) setGuards((g) => ({ ...g, [history.length]: guard }));
       setInterviewFacts(res.facts);
       setChatDone(res.done);
     } catch (e) {
@@ -224,6 +261,7 @@ export function CoverageApp() {
     session.current++;
     setChatDone(false);
     setMessages([]);
+    setGuards({});
     setAskFirst(missingFacts);
     setStep("interview");
     void requestReply([], facts, missingFacts);
@@ -296,6 +334,7 @@ export function CoverageApp() {
     setDocs([]);
     setInterviewFacts(null);
     setMessages([]);
+    setGuards({});
     setChatPending(false);
     setChatError(null);
     setChatDone(false);
@@ -334,24 +373,24 @@ export function CoverageApp() {
         {t(lang, "skipToContent")}
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-line bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+      <header className="sticky top-0 z-40 border-b border-line/80 bg-background/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 sm:px-6">
           <button
             type="button"
             onClick={startOver}
-            className="flex items-center gap-2 rounded-lg font-bold text-ink"
+            className="flex min-h-11 items-center gap-2.5 rounded-lg font-semibold text-ink"
             aria-label={`${t(lang, "appName")}: ${t(lang, "startOver")}`}
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-brand text-white">
+            <span className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-white shadow-sm">
               <ShieldCheck aria-hidden className="size-5" />
             </span>
-            <span className="text-base tracking-tight sm:text-lg">{t(lang, "appName")}</span>
+            <span className="font-display text-lg font-semibold tracking-tight">{t(lang, "appName")}</span>
           </button>
 
           {usedMocks && (
             <span
               title={t(lang, "demoBadgeHelp")}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-400 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-warn-soft px-2.5 py-1 text-xs font-semibold text-warn"
             >
               <FlaskConical aria-hidden className="size-3.5" />
               <span className="sm:hidden">{t(lang, "demoBadgeShort")}</span>
@@ -360,8 +399,12 @@ export function CoverageApp() {
             </span>
           )}
 
-          <div role="group" aria-label={t(lang, "langToggleLabel")} className="ml-auto flex shrink-0 items-center gap-1">
-            <Languages aria-hidden className="mr-1 hidden size-5 text-muted sm:block" />
+          <div
+            role="group"
+            aria-label={t(lang, "langToggleLabel")}
+            className="ml-auto flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-surface p-1"
+          >
+            <Languages aria-hidden className="mx-1.5 hidden size-4 text-muted sm:block" />
             {(["en", "es"] as const).map((l) => (
               <button
                 key={l}
@@ -369,8 +412,8 @@ export function CoverageApp() {
                 lang={l}
                 aria-pressed={lang === l}
                 onClick={() => setLang(l)}
-                className={`min-h-10 rounded-lg px-3 text-sm font-semibold ${
-                  lang === l ? "bg-ink text-white" : "text-ink hover:bg-stone-200"
+                className={`min-h-9 min-w-11 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                  lang === l ? "bg-ink text-white" : "text-ink hover:bg-sand"
                 }`}
               >
                 <span aria-hidden className="sm:hidden">{l.toUpperCase()}</span>
@@ -381,14 +424,17 @@ export function CoverageApp() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-10">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
         {step !== "landing" && (
-          <nav aria-label={t(lang, "stepLabel", { n: stepIndex + 1, total: FLOW.length })} className="mb-6 flex flex-col gap-4">
+          <nav
+            aria-label={t(lang, "stepLabel", { n: stepIndex + 1, total: FLOW.length })}
+            className="mb-8 flex flex-col gap-4"
+          >
             <div className="flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={back}
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg px-1 font-semibold text-brand hover:underline"
+                className="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 font-semibold text-brand hover:underline"
               >
                 <ArrowLeft aria-hidden className="size-4" />
                 {t(lang, "back")}
@@ -396,30 +442,49 @@ export function CoverageApp() {
               <button
                 type="button"
                 onClick={startOver}
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg px-1 text-sm font-medium text-muted hover:underline"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-muted hover:text-ink hover:underline"
               >
                 <RotateCcw aria-hidden className="size-4" />
                 {t(lang, "startOver")}
               </button>
             </div>
-            <ol className="flex items-center gap-2">
+            <ol className="flex items-center">
               {FLOW.map((f, i) => {
                 const state = i < stepIndex ? "done" : i === stepIndex ? "current" : "todo";
                 return (
-                  <li key={f.step} className="flex flex-1 flex-col gap-1.5" aria-current={state === "current" ? "step" : undefined}>
-                    <span
-                      className={`h-1.5 rounded-full ${state === "todo" ? "bg-stone-300" : "bg-brand"}`}
-                      aria-hidden
-                    />
-                    <span
-                      className={`flex items-center gap-1 text-sm ${
-                        state === "current" ? "font-bold text-ink" : "text-muted"
-                      }`}
-                    >
-                      {state === "done" && <Check aria-hidden className="size-4 text-brand" />}
-                      <span className="sr-only">{t(lang, "stepLabel", { n: i + 1, total: FLOW.length })}: </span>
-                      {t(lang, f.label)}
+                  <li
+                    key={f.step}
+                    className="flex flex-1 items-center last:flex-none"
+                    aria-current={state === "current" ? "step" : undefined}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${
+                          state === "done"
+                            ? "bg-brand text-white"
+                            : state === "current"
+                              ? "bg-brand-soft text-brand-dark ring-2 ring-brand"
+                              : "border-2 border-line-strong bg-surface text-muted"
+                        }`}
+                      >
+                        {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
+                      </span>
+                      <span
+                        className={`text-sm whitespace-nowrap ${
+                          state === "current" ? "font-bold text-ink" : "hidden font-medium text-muted sm:inline"
+                        }`}
+                      >
+                        <span className="sr-only">{t(lang, "stepLabel", { n: i + 1, total: FLOW.length })}: </span>
+                        {t(lang, f.label)}
+                      </span>
                     </span>
+                    {i < FLOW.length - 1 && (
+                      <span
+                        aria-hidden
+                        className={`mx-3 h-0.5 flex-1 rounded-full transition-colors ${i < stepIndex ? "bg-brand" : "bg-line-strong/70"}`}
+                      />
+                    )}
                   </li>
                 );
               })}
@@ -443,6 +508,8 @@ export function CoverageApp() {
             onFiles={addFiles}
             onRetry={retryDoc}
             onRemove={removeDoc}
+            onConfirmField={confirmField}
+            onEditField={editField}
             onContinue={goToInterview}
           />
         )}
@@ -451,6 +518,7 @@ export function CoverageApp() {
             lang={lang}
             facts={facts}
             messages={messages}
+            guards={guards}
             pending={chatPending}
             error={chatError}
             done={chatDone}
@@ -473,9 +541,22 @@ export function CoverageApp() {
         )}
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted">
-          <p>{t(lang, "notGov")}</p>
+      <footer className="mt-8 border-t border-line bg-surface-2">
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="flex items-start gap-2">
+            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
+            {t(lang, "notGov")}
+          </p>
+          <a
+            href={MODEL_CARD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 font-semibold text-brand underline-offset-4 hover:underline"
+          >
+            {t(lang, "footerLimits")}
+            <ExternalLink aria-hidden className="size-3.5" />
+            <span className="sr-only">{t(lang, "opensNewTab")}</span>
+          </a>
         </div>
       </footer>
 

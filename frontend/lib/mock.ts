@@ -58,6 +58,14 @@ const MARIA_DOCS: ExtractedDocument[] = [
     },
     confidence: 0.94,
     filename: "maria-dhs-notice.png",
+    field_confidence: { notice_type: 0.97, programs: 0.95, renewal_due: 0.96, letter_date: 0.92, county: 0.99 },
+    field_quotes: {
+      notice_type: "NOTICE OF RENEWAL",
+      renewal_due: "Your renewal must be completed by 06/30/2027",
+      letter_date: "Date of notice: 11/18/2026",
+      county: "Blair County Assistance Office",
+    },
+    needs_confirmation: [],
   },
   {
     doc_type: "paystub",
@@ -72,6 +80,14 @@ const MARIA_DOCS: ExtractedDocument[] = [
     facts_update: { monthly_work_hours: 38, monthly_earned_income: 705 },
     confidence: 0.88,
     filename: "maria-paystub-1.png",
+    field_confidence: { employer: 0.98, pay_period: 0.95, hours: 0.9, gross_pay: 0.93, self_employed: 0.8 },
+    field_quotes: {
+      employer: "DoorDash Dasher earnings summary",
+      pay_period: "Nov 1, 2026 – Nov 30, 2026",
+      hours: "Active time: 38 hr 05 min",
+      gross_pay: "Total earnings $705.12",
+    },
+    needs_confirmation: [],
   },
   {
     doc_type: "paystub",
@@ -88,6 +104,21 @@ const MARIA_DOCS: ExtractedDocument[] = [
     facts_update: { monthly_work_hours: 62, monthly_earned_income: 1150 },
     confidence: 0.81,
     filename: "maria-paystub-2.png",
+    field_confidence: {
+      employer: 0.9,
+      pay_period: 0.93,
+      hours: 0.68,
+      gross_pay: 0.86,
+      combined_monthly_hours: 0.71,
+      combined_monthly_pay: 0.84,
+    },
+    field_quotes: {
+      employer: "Payments from: home cleaning clients (Venmo)",
+      pay_period: "Statement period 11/01/2026 to 11/30/2026",
+      hours: "Hours logged: 24",
+      gross_pay: "Total received $445.00",
+    },
+    needs_confirmation: ["hours", "combined_monthly_hours"],
   },
 ];
 
@@ -111,6 +142,14 @@ const JAMES_DOCS: ExtractedDocument[] = [
     },
     confidence: 0.95,
     filename: "james-dhs-notice.png",
+    field_confidence: { notice_type: 0.97, programs: 0.94, renewal_due: 0.72, letter_date: 0.95, county: 0.99 },
+    field_quotes: {
+      notice_type: "NOTICE OF RENEWAL",
+      renewal_due: "Return this form by 05/31/2027",
+      letter_date: "Date of notice: 11/02/2026",
+      county: "Clinton County Assistance Office",
+    },
+    needs_confirmation: ["renewal_due"],
   },
 ];
 
@@ -127,6 +166,14 @@ const PRIYA_DOCS: ExtractedDocument[] = [
     facts_update: { enrolled_in_school: true, school_enrollment_level: "half_time" },
     confidence: 0.97,
     filename: "priya-enrollment-letter.png",
+    field_confidence: { school: 0.98, term: 0.97, credits: 0.95, enrollment_status: 0.93 },
+    field_quotes: {
+      school: "Penn State Altoona, Office of the Registrar",
+      term: "Spring Semester 2027",
+      credits: "Credits scheduled: 7.0",
+      enrollment_status: "Enrollment status: Half-time",
+    },
+    needs_confirmation: [],
   },
   {
     doc_type: "paystub",
@@ -141,6 +188,13 @@ const PRIYA_DOCS: ExtractedDocument[] = [
     facts_update: { monthly_work_hours: 10, monthly_earned_income: 145 },
     confidence: 0.92,
     filename: "priya-paystub.png",
+    field_confidence: { employer: 0.96, pay_period: 0.9, hours: 0.88, gross_pay: 0.94, work_study: 0.62 },
+    field_quotes: {
+      employer: "Penn State Food Services – Port Sky Cafe",
+      hours: "Regular hours 10.00",
+      gross_pay: "Gross pay $145.00",
+    },
+    needs_confirmation: ["work_study"],
   },
 ];
 
@@ -208,6 +262,9 @@ export async function mockExtract(file: File): Promise<ExtractedDocument> {
         fields: { employer: "Sheetz", pay_period: "Nov 16 – Nov 29, 2026", hours: 36, gross_pay: 540 },
         facts_update: { monthly_work_hours: 78, monthly_earned_income: 1170 },
         confidence: 0.86,
+        field_confidence: { employer: 0.97, pay_period: 0.92, hours: 0.7, gross_pay: 0.9 },
+        field_quotes: { employer: "SHEETZ INC #0412", hours: "REG 36.00", gross_pay: "GROSS PAY 540.00" },
+        needs_confirmation: ["hours"],
       };
     case "school_enrollment":
       return {
@@ -342,6 +399,30 @@ function questionFor(content: string, lang: Lang): QuestionKey | undefined {
 
 export async function mockInterview(req: InterviewRequest): Promise<InterviewResponse> {
   await wait(900);
+  const res = interviewTurn(req);
+  // Mirror the backend's number guard (#26): count numbers in the reply; with ?tamper=1 pretend one was wrong.
+  const numbers = res.reply.match(/\d[\d,.]*/g) ?? [];
+  const guard = req.tamper
+    ? {
+        checked: numbers.length + 1,
+        verified: numbers.length,
+        rejected: ["$2,400"],
+        repaired: false,
+        fallback_used: true,
+        tampered: true,
+      }
+    : {
+        checked: numbers.length,
+        verified: numbers.length,
+        rejected: [],
+        repaired: false,
+        fallback_used: false,
+        tampered: false,
+      };
+  return { ...res, guard };
+}
+
+function interviewTurn(req: InterviewRequest): InterviewResponse {
   const { messages, lang } = req;
   const copy = COPY[lang];
   let facts: Facts = { ...req.facts };
@@ -593,6 +674,8 @@ export async function mockEvaluate(req: EvaluateRequest): Promise<EvaluateRespon
   if (programs.includes("snap")) results.push(evaluateSnap(f));
   return {
     results,
+    decided_by: "rules-engine",
+    decision_note: "Decision made by CoverageKeeper rules engine vdemo-2026.12, not by AI.",
     rules_version: "demo-2026.12",
     disclaimer:
       "CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. These are sample results.",
