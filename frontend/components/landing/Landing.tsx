@@ -241,12 +241,12 @@ function HeroPreview({ lang }: { lang: Lang }) {
         <figcaption className="text-xs font-semibold tracking-wide text-muted uppercase">{t(lang, "previewLabel")}</figcaption>
         <div className="flex items-center justify-between gap-3">
           <p className="font-display text-2xl font-semibold text-ink">{t(lang, "previewName")}</p>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-700 px-3 py-1 text-sm font-bold text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-3 py-1 text-sm font-bold text-white">
             <ShieldCheck aria-hidden className="size-4" />
             {statusLabels[lang].exempt.label}
           </span>
         </div>
-        <div className="flex flex-col gap-2 rounded-2xl bg-indigo-50 p-4 text-indigo-950">
+        <div className="flex flex-col gap-2 rounded-2xl bg-teal-50 p-4 text-teal-950">
           <p className="text-sm font-semibold">Medicaid · SNAP</p>
           <p className="leading-snug">{t(lang, "previewReason")}</p>
         </div>
