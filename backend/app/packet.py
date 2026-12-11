@@ -112,10 +112,10 @@ S: dict[str, dict[Lang, str]] = {
     "unknown": {Lang.en: "NEED INFO", Lang.es: "FALTA INFO"},
     "source": {Lang.en: "Source", Lang.es: "Fuente"},
     "proof": {Lang.en: "Proof", Lang.es: "Prueba"},
-    "checklist": {Lang.en: "3. Proof to send or keep (pay stubs are always required; other documents are required from 2028)", Lang.es: "3. Pruebas para enviar o guardar (los talones de pago siempre se piden; otros documentos se piden desde 2028)"},
+    "checklist": {Lang.en: "3. Proof to send or keep", Lang.es: "3. Pruebas para enviar o guardar"},
     "checklist_intro": {
-        Lang.en: "Send copies, not originals. Write your name and case number on every page.",
-        Lang.es: "Envíe copias, no originales. Escriba su nombre y número de caso en cada página.",
+        Lang.en: "In 2027, DHS asks for proof of paid work (like pay stubs); for most other items you can answer its questions yourself. Keep the rest: documents are required for everything starting in 2028. When you send anything, send copies, not originals, with your name and case number on every page.",
+        Lang.es: "En 2027, el DHS pide prueba del trabajo pagado (como talones de pago); para casi todo lo demás puede responder sus preguntas usted mismo. Guarde lo demás: desde 2028 se piden documentos para todo. Cuando envíe algo, mande copias, no originales, con su nombre y número de caso en cada página.",
     },
     "have_it": {Lang.en: "you uploaded this", Lang.es: "usted ya lo subió"},
     "need_it": {Lang.en: "still needed", Lang.es: "todavía falta"},
