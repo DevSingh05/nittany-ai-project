@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="CoverageKeeper">
+  <title>CoverageKeeper</title>
+  <defs>
+    
+    <linearGradient id="tile-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d2c24" />
+      <stop offset="100%" stop-color="#051a15" />
+    </linearGradient>
+
+    
+    <linearGradient id="tile-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22b8a3" />
+      <stop offset="50%" stop-color="#149181" />
+      <stop offset="100%" stop-color="#0c6258" />
+    </linearGradient>
+
+    
+    <linearGradient id="inner-depth" x1="100%" y1="0%" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#175248" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#071e19" stop-opacity="0" />
+    </linearGradient>
+
+    
+    <linearGradient id="teal-top-right" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#169282" />
+      <stop offset="100%" stop-color="#2dd0b8" />
+    </linearGradient>
+
+    <linearGradient id="teal-side-right" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#26c4ad" />
+      <stop offset="100%" stop-color="#138c7c" />
+    </linearGradient>
+
+    <linearGradient id="teal-bottom-right" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d665c" />
+      <stop offset="100%" stop-color="#22b09c" />
+    </linearGradient>
+
+    
+    <linearGradient id="check-left-facet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2fe0c5" />
+      <stop offset="100%" stop-color="#18b59f" />
+    </linearGradient>
+
+    <linearGradient id="check-right-facet" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0e7d70" />
+      <stop offset="55%" stop-color="#19a895" />
+      <stop offset="100%" stop-color="#2bd2ba" />
+    </linearGradient>
+
+    
+    <linearGradient id="k-leg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#179b8a" />
+      <stop offset="100%" stop-color="#2bd6bd" />
+    </linearGradient>
+  </defs>
+
+  
+  <rect x="56" y="56" width="400" height="400" rx="94" fill="url(#tile-bg)" stroke="url(#tile-border)" stroke-width="14" />
+
+  
+  <path fill="url(#inner-depth)" d="M 256 165 L 182 195 L 256 238 Z" />
+
+  
+  <path fill="#ffffff" d="M 256 130 C 222 150 183 163 142 171 L 183 195 C 210 187 234 177 256 165 Z" />
+
+  
+  <path fill="#ffffff" d="M 136 177 L 171 206 C 173 238 179 266 187 286 L 135 333 L 158 294 C 146 260 139 221 136 177 Z" />
+
+  
+  <path fill="#ffffff" d="M 193 295 C 209 321 231 340 256 352 L 256 388 C 220 371 190 345 171 314 Z" />
+
+  
+  <path fill="url(#teal-top-right)" d="M 256 130 C 287 148 318 160 347 167 L 317 191 C 296 185 276 176 256 165 Z" />
+
+  
+  <path fill="url(#teal-side-right)" d="M 373 196 C 370 231 364 262 355 288 L 331 261 C 334 252 336 244 337 237 Z" />
+
+  
+  <path fill="url(#teal-bottom-right)" d="M 303 317 L 332 330 C 312 355 286 374 256 388 L 256 352 C 274 343 290 331 303 317 Z" />
+
+  
+  <path fill="#ffffff" d="M 197 223 L 256 256 L 412 130 L 256 284 L 205 259 Z" />
+
+  
+  <path fill="url(#check-left-facet)" d="M 205 259 L 256 284 L 256 314 L 208 272 Z" />
+
+  
+  <path fill="url(#check-right-facet)" d="M 256 284 L 412 130 L 256 314 Z" />
+
+  
+  <path fill="url(#k-leg-grad)" d="M 315 266 L 375 333 L 311 305 L 296 287 Z" />
+</svg>
