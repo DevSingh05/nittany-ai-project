@@ -15,10 +15,11 @@ from __future__ import annotations
 import numpy as np
 
 from ..schemas import Material, ServiceLine
+from .config import cfg
 
 FEATURES = ["install_year", "year_built", "street_rate", "street_n"]
-SMOOTHING = 5.0  # pseudo-count pulling a thin street toward the overall verified lead rate
-N_FOLDS = 5
+SMOOTHING = cfg().training.street_smoothing.value  # pseudo-count pulling a thin street toward the overall rate
+N_FOLDS = cfg().training.street_folds.value
 
 StreetStats = dict[str, tuple[int, int]]  # street -> (n_lead, n_verified)
 
