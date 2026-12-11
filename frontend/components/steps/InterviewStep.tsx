@@ -15,6 +15,8 @@ export function InterviewStep({
   pending,
   error,
   done,
+  choices,
+  progress,
   onSend,
   onRetry,
   onFinish,
@@ -26,6 +28,8 @@ export function InterviewStep({
   pending: boolean;
   error: string | null;
   done: boolean;
+  choices: string[];
+  progress: { asked: number; total: number } | null;
   onSend: (text: string) => void;
   onRetry: () => void;
   onFinish: () => void;
@@ -50,6 +54,8 @@ export function InterviewStep({
   }
 
   const canQuickReply = !pending && !done && !error && messages.at(-1)?.role === "assistant";
+  // The demo interviewer sends its own quick replies. The live model does not, so use yes, no and I do not know.
+  const replies = choices.length > 0 ? choices : [t(lang, "quickYes"), t(lang, "quickNo"), t(lang, "quickNotSure")];
 
   return (
     <div className="flex flex-col gap-6">
@@ -60,6 +66,7 @@ export function InterviewStep({
           <div
             ref={logRef}
             role="log"
+            tabIndex={0}
             aria-live="polite"
             aria-label={t(lang, "chatLog")}
             className="flex max-h-[58vh] min-h-80 flex-col gap-4 overflow-y-auto p-4 sm:p-5"
@@ -97,16 +104,26 @@ export function InterviewStep({
             )}
           </div>
 
+          {progress && !done && (
+            <p className="border-t border-line bg-surface-2 px-4 pt-3 text-sm font-medium text-muted sm:px-5">
+              {t(lang, "interviewProgress", { n: progress.asked, total: progress.total })}
+            </p>
+          )}
+
           {canQuickReply && (
-            <div className="flex flex-wrap gap-2 border-t border-line bg-surface-2 px-4 pt-3 sm:px-5">
-              {(["quickYes", "quickNo", "quickNotSure"] as const).map((k) => (
+            <div
+              role="group"
+              aria-label={t(lang, "quickReplies")}
+              className="flex flex-wrap gap-2 bg-surface-2 px-4 pt-3 sm:px-5"
+            >
+              {replies.map((label) => (
                 <button
-                  key={k}
+                  key={label}
                   type="button"
-                  onClick={() => onSend(t(lang, k))}
+                  onClick={() => onSend(label)}
                   className="min-h-11 min-w-16 rounded-full border border-brand/50 bg-brand-tint px-5 text-sm font-semibold text-brand-dark transition-[background-color,border-color,transform] hover:border-brand hover:bg-brand-soft active:translate-y-px"
                 >
-                  {t(lang, k)}
+                  {label}
                 </button>
               ))}
             </div>

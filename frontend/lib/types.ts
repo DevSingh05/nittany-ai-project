@@ -158,6 +158,10 @@ export interface InterviewResponse {
   facts: Facts; // updated facts
   done: boolean; // true when the rules engine has what it needs
   guard?: GuardReport | null; // provenance guard result
+  // Set by the scripted (demo and offline) interviewer. The live model leaves them out.
+  field?: string | null; // the Facts field this reply asks about
+  choices?: string[]; // quick replies, in the reply's language
+  progress?: { asked: number; total: number } | null; // question `asked` of about `total`
 }
 
 // ---------- Packet ----------

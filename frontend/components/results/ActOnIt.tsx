@@ -150,7 +150,7 @@ export function useScript(lang: Lang, facts: Facts, results: ProgramResult[]): S
 }
 
 /** Spoken summary, tucked into a small "More" section so the default view stays quiet. */
-export function OverTime({ lang, result }: { lang: Lang; result: EvaluateResponse }) {
+export function ListenMore({ lang, result }: { lang: Lang; result: EvaluateResponse }) {
   const summary = summaryText(result.results, lang);
   return (
     <details className="group">
