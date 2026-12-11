@@ -1,4 +1,16 @@
-"""Runtime settings read from environment variables. Defaults are documented in docs/running.md.
+"""Runtime settings read from environment variables. This docstring is the reference for them.
+
+  LCRI_MAX_UPLOAD_MB          upload size limit in MB. Default 2 (about 20,000 lines).
+  LCRI_AS_OF                  default as_of date YYYY-MM-DD when a request has none. Default is today.
+  LCRI_SAMPLE_MIN / _MAX      allowed n for GET /api/lcri/sample. Defaults 10 and 2000.
+  LCRI_MODEL_PATH             trained model file. Default data/risk_model.joblib. If set and missing, risk
+                              endpoints answer 503 instead of training a replacement in memory.
+  LCRI_MODEL_CONFIG           alternate model/config.json. Changing values changes the metrics.
+  LCRI_RULES_PATH             alternate engine/rules.json. A malformed file stops the app at start.
+  LCRI_CACHE_DIR              folder for cached public data downloads. Default data/cache (never committed).
+  LCRI_CACHE_TTL_HOURS        cache lifetime for downloads. Default 24.
+  LCRI_HTTP_TIMEOUT_SECONDS   timeout for each public data request. Default 60.
+  LCRI_LIVE=1                 enables the optional live network test. Off by default.
 
 Read at call time (not import time) so tests and operators can change them without a reload.
 """
