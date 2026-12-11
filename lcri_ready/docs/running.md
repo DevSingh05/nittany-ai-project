@@ -65,15 +65,3 @@ Interactive API docs at http://localhost:8010/docs .
 `lcri_ready/api/adapters.py` calls the real `engine.evaluate`, `model.score` and
 `model.make_synthetic_inventory`. Only if they raise `NotImplementedError` (or the generator does not exist yet)
 does it return clearly labelled placeholder data. Any other error propagates.
-
-## Demo script
-
-A 3-minute walkthrough. Open http://localhost:8010/ with the server running.
-
-1. **0:00 Start demo.** Say: "Water systems must find and replace lead service lines, but most do not know what material many of their lines are." Click **Start demo**. If a real public dataset is listed it is used, otherwise the synthetic sample is.
-2. **0:30 Banner and inventory (step 2).** Point at the banner: it says whether the data is synthetic or real, and where it came from. Say: "The big number is the share of lines whose material is unknown." Point at the street map: "One mark per line, grouped by street."
-3. **1:15 Inspect first (step 3).** Click **Next**. Say: "A model ranks the unknown lines. Ringed marks are the top ten. Each row says why, with an uncertainty range. This is a ranking, not a finding, and no line is ever called safe." Open one row's reasons.
-4. **2:00 Checklist (step 4).** Click **Next**. Say: "Deadlines come from fixed rules in code, not the model." Read the **What to do this month** box. Point at the rule that is not confirmed: "We show what we could not verify instead of guessing."
-5. **2:45 Close.** Say: "Upload your own CSV from step 1, using the template. Nothing is stored."
-
-Tip: press Tab to show keyboard use and the visible focus ring. Use the **Choose data** step to search real Pennsylvania water systems.
