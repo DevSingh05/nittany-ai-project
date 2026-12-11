@@ -13,7 +13,7 @@ Our entry for the 2026-27 [Nittany AI Challenge](https://nittanyai.psu.edu/progr
 **How decisions are made: rules, not AI.**
 
 - An AI model (Claude Sonnet 5.5 by default, or Gemini) does two jobs: it reads documents into structured fields, and it asks follow-up questions. That's all.
-- A **deterministic rules engine** in plain Python (`backend/app/rules/`) makes every eligibility call. Each of its 27 rules has an ID, a result, an explanation and a link to the CFR, U.S. Code or PA DHS page it comes from.
+- A **deterministic rules engine** in plain Python (`backend/app/rules/`) makes every eligibility call. Each of its 37 rules has an ID, a result, an explanation and a link to the CFR, U.S. Code or PA DHS page it comes from.
 - On 51 labeled policy scenarios the engine gets 51 right ([eval-results.md](docs/submission/eval-results.md)). Our team wrote both the rules and those scenarios, so this checks the code against our reading of the policy, not the reading itself.
 
 **Limitations.** Extraction accuracy hasn't been measured, not even on our own sample documents. No real user or real DHS letter has gone through it. The Spanish hasn't been reviewed by a native speaker. We have no partner yet. The full list, failure modes, fairness tests and privacy details are in the **[model card](docs/model-card.md)**.

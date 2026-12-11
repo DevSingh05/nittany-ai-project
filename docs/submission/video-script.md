@@ -104,7 +104,7 @@ Chat ───► AI asks questions ──┘
 
 Label on the rules box: **No AI here. Every rule cites its source.**
 
-Under the diagram: *Rules engine: 51/51 policy scenarios, written by our team. Next: independent review by legal aid. Extraction accuracy on real documents: not yet measured.* If the extraction eval has been run by recording time, add the real line from eval-results.md (e.g. *Extraction: N/16 fields on 7 synthetic documents*).
+Under the diagram: *Rules engine: 68/68 policy scenarios, written by our team. Next: independent review by legal aid. Extraction accuracy on real documents: not yet measured.* If the extraction eval has been run by recording time, add the real line from eval-results.md (e.g. *Extraction: N/16 fields on 7 synthetic documents*).
 
 **Narration:**
 > "The AI does two things: it reads documents and it asks questions. It never decides eligibility. A rules engine in plain code does that, and every rule links to its source. It passes all fifty-one policy scenarios we wrote. But we wrote them, so next we want legal aid to check our reading. We also haven't measured how well the AI reads real, messy letters yet. That's the first thing we'll test."
@@ -167,7 +167,7 @@ Total about 4:35. If the dry run goes past 4:45, cut segment 7 first, then short
 - [ ] Window at 1920×1080. Close Slack, email and anything with personal data.
 - [ ] Use only the synthetic persona documents in `frontend/public/demo-docs/`. Never show a real person's document.
 - [ ] Record narration separately in a quiet room if the live voice-over is shaky; a phone in a closet works.
-- [ ] Check every number on screen against [facts.md](../facts.md) (310,000; 80 hours; $580; 30 days; Jan 1 and Jul 1 2027; 51/51).
+- [ ] Check every number on screen against [facts.md](../facts.md) (310,000; 80 hours; $580; 30 days; Jan 1 and Jul 1 2027; 68/68).
 - [ ] Don't show partner logos or say anyone has partnered with us unless it's true on recording day.
 - [ ] Add captions (YouTube auto-captions, then fix them). This counts toward accessibility in the rubric.
 - [ ] Upload to YouTube as **Unlisted**, open the link in a logged-out window to confirm it plays, then paste it into the Challenge Portal.
