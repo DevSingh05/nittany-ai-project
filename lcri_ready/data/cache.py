@@ -1,4 +1,6 @@
-"""Small on-disk cache with a time to live. Entries live under settings.cache_dir() (ignored by version control)."""
+"""Small on-disk cache with a time to live. Entries live under settings.cache_dir() (ignored by version control).
+
+Files are named by a hash of the request URL and hold the public response body. The URL itself is not stored."""
 from __future__ import annotations
 
 import hashlib
@@ -33,5 +35,5 @@ def put(key: str, body: str) -> float:
     body_p.parent.mkdir(parents=True, exist_ok=True)
     now = time.time()
     body_p.write_text(body, encoding="utf-8")
-    meta_p.write_text(json.dumps({"key": key, "fetched_at": now}), encoding="utf-8")
+    meta_p.write_text(json.dumps({"fetched_at": now}), encoding="utf-8")  # the URL can hold typed search text, so it is not stored
     return now

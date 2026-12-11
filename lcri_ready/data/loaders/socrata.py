@@ -14,6 +14,9 @@ Column mapping (our field from source column):
   install_year from the year of utilinstalldate, else custinstalldate.
   verified is true only when utilverified and custverified are both true.
   source records the dataset id plus utilsource and custsource, so each side's basis stays visible.
+  lon from x and lat from y. The dataset's x and y columns hold WGS84 longitude and latitude (checked against
+  the live schema and sample rows: x about -76.2 and y about 36.9 for Norfolk). A row with a missing or
+  out of range pair keeps no position. Nothing is geocoded or guessed.
   year_built and is_school_or_childcare have no source column. They stay empty and false, never guessed.
 
 Many Norfolk classifications come from a predictive model or an installation date after the lead ban.
@@ -41,6 +44,14 @@ def _year(value: Any) -> int | None:
     return y if 1700 <= y <= 2100 else None
 
 
+def _coord(value: Any, lo: float, hi: float) -> float | None:
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    return v if lo <= v <= hi else None
+
+
 def map_rows(rows: list[dict[str, Any]], ds: dict[str, Any]) -> tuple[list[ServiceLine], list[dict[str, Any]], dict[str, Any]]:
     """Return (lines, unmapped, stats). A row with a missing id or an unrecognised material is reported, never defaulted."""
     m = ds["mapping"]
@@ -65,8 +76,13 @@ def map_rows(rows: list[dict[str, Any]], ds: dict[str, Any]) -> tuple[list[Servi
                              "reason": f"unrecognised material (utility={u!r}, customer={c!r})"})
             continue
         us, cs = r.get("utilsource") or "not stated", r.get("custsource") or "not stated"
+        lat = _coord(r.get(m["lat"]), -90, 90) if m.get("lat") else None
+        lon = _coord(r.get(m["lon"]), -180, 180) if m.get("lon") else None
+        if lat is None or lon is None:
+            lat = lon = None
         try:
             lines.append(ServiceLine(
+                lat=lat, lon=lon,
                 line_id=str(rid),
                 address=str(r.get(m["address"]) or "address not stated"),
                 utility_side=mat_map[u], customer_side=mat_map[c],

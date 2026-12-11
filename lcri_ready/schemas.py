@@ -11,8 +11,9 @@ from __future__ import annotations
 
 from datetime import date
 from enum import Enum
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Material(str, Enum):
@@ -46,6 +47,18 @@ class ServiceLine(BaseModel):
     verified: bool = False  # visually or physically verified, not just inferred from records
     is_school_or_childcare: bool = False
     source: str | None = None
+    # Optional map position. lat and lon are real WGS84 degrees and only come from a published source.
+    # x and y are a schematic local grid for synthetic data. They are NOT geographic coordinates.
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    x: float | None = None
+    y: float | None = None
+
+    @model_validator(mode="after")
+    def _lat_lon_together(self) -> "ServiceLine":
+        if (self.lat is None) != (self.lon is None):
+            raise ValueError("lat and lon must be given together")
+        return self
 
 
 class Inventory(BaseModel):
@@ -94,6 +107,9 @@ class Finding(BaseModel):
     source_url: str | None = None
     verified: bool  # True only if the rule text was read from a primary source
     action: str | None = None
+    # What the engine used to reach `status`: counts, as_of, due date, days remaining, verified flag and
+    # rule specific numbers. Optional so older JSON still validates. Lets a UI show "why this status".
+    inputs: dict[str, Any] | None = None
 
 
 class ComplianceReport(BaseModel):
