@@ -2,7 +2,7 @@
 
 Reproduce every number in docs/model-card.md with:
 
-    python -m lcri_ready.model.train
+    python -m lcri_ready.model [output_path]
 
 Model: a bootstrap ensemble of histogram gradient boosting classifiers (scikit-learn), averaged,
 then calibrated with isotonic regression on a held-out calibration split. The ensemble spread
@@ -13,8 +13,6 @@ experiment below), and the interval is widened further for lines with blank inpu
 
 from __future__ import annotations
 
-import json
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -45,6 +43,10 @@ class Bundle:
     prior: float
     background: np.ndarray  # reference rows used for per-line factor attribution
     notice: str = SYNTHETIC_NOTICE
+
+    def raw_mean(self, X: np.ndarray) -> np.ndarray:
+        """Uncalibrated ensemble mean. Used only to break ties on isotonic plateaus when ranking."""
+        return np.mean([m.predict_proba(X)[:, 1] for m in self.members], axis=0)
 
     def predict(self, X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Calibrated (mean, low, high) probability of lead."""
@@ -213,7 +215,3 @@ def train_and_save(path: str | Path = DEFAULT_PATH, n: int = 4000, seed: int = 0
     metrics["model_bytes"] = path.stat().st_size
     return metrics
 
-
-if __name__ == "__main__":
-    out = train_and_save(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PATH)
-    print(json.dumps(out, indent=2))
