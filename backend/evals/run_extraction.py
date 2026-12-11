@@ -1,8 +1,8 @@
-"""Score live Claude extraction on the 7 sample documents in frontend/public/demo-docs/.
+"""Score live model extraction (Claude or Gemini) on the 7 sample documents in frontend/public/demo-docs/.
 
 Ground truth is each persona document's `facts_update` in app/demo/personas.py; the PNGs were
-rendered from those same records by scripts/make_demo_docs.py. Needs ANTHROPIC_API_KEY and
-DEMO_MODE=false (in DEMO_MODE extraction is canned, so the score would be meaningless).
+rendered from those same records by scripts/make_demo_docs.py. Needs ANTHROPIC_API_KEY or
+GEMINI_API_KEY, and DEMO_MODE=false (in DEMO_MODE extraction is canned, so the score would be meaningless).
 
     uv run python -m evals.run_extraction
 """
@@ -11,6 +11,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from app import llm
 from app.config import get_settings
 from app.demo.personas import PERSONAS
 from app.extract import extract_bytes
@@ -34,9 +35,11 @@ def same(expected: object, got: object) -> bool:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     settings = get_settings()
-    if settings.demo_mode or not settings.anthropic_api_key:
-        print("SKIPPED: needs ANTHROPIC_API_KEY and DEMO_MODE=false.")
+    key = settings.anthropic_api_key if llm.provider() == "anthropic" else settings.gemini_api_key
+    if settings.demo_mode or not key:
+        print("SKIPPED: needs ANTHROPIC_API_KEY or GEMINI_API_KEY, and DEMO_MODE=false.")
         return
+    model = settings.claude_model if llm.provider() == "anthropic" else settings.gemini_model
 
     rows, right, total, type_right, docs = [], 0, 0, 0, 0
     for persona in PERSONAS:
@@ -57,7 +60,7 @@ def main() -> None:
                 )
 
     print(f"## Extraction: {right}/{total} fields correct, {type_right}/{docs} document types\n")
-    print(f"Model `{settings.claude_model}`, numbers within {MONEY_TOLERANCE:.0%} or $1.\n")
+    print(f"Provider `{llm.provider()}`, model `{model}`, numbers within {MONEY_TOLERANCE:.0%} or $1.\n")
     print("| | Document | Field | Expected | Extracted |\n|---|---|---|---|---|")
     print("\n".join(rows))
 
