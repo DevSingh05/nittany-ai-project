@@ -24,9 +24,14 @@ def _facts_set() -> list[Facts]:
 
 
 def _digest(facts_list: list[Facts]) -> str:
-    blob = json.dumps(
-        [engine.evaluate(f).model_dump(mode="json") for f in facts_list], sort_keys=True
-    )
+    outputs = []
+    for f in facts_list:
+        out = engine.evaluate(f).model_dump(mode="json")
+        # The policy pack added this field after the digest was taken. It is empty for the
+        # verified Pennsylvania pack, so dropping it keeps the digest comparable.
+        assert out.pop("unverified_fields") == []
+        outputs.append(out)
+    blob = json.dumps(outputs, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
