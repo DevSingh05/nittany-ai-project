@@ -11,6 +11,7 @@ July 1 2027. Expansion adults renew every 6 months after their first 2027 renewa
 from ..schemas import Facts, Program, Status
 from .base import (
     FEDERAL_MIN_WAGE,
+    PACK,
     WORK_HOURS_PER_MONTH,
     Context,
     Kind,
@@ -34,7 +35,9 @@ INCOME_THRESHOLD = FEDERAL_MIN_WAGE * WORK_HOURS_PER_MONTH
 # Days to answer a notice of noncompliance. 42 CFR 435.558(a)(2) gives 30 calendar days from
 # *receipt*, and (c)(4) treats a notice as received 5 days after its date. PA DHS says "30
 # days". We count 30 days from the date printed on the notice: the earlier, safer date.
-NOTICE_RESPONSE_DAYS = 30
+NOTICE_RESPONSE_DAYS = PACK.notice_days("medicaid")
+AGE_MIN = PACK.param("medicaid", "age_min")
+AGE_MAX = PACK.param("medicaid", "age_max")
 
 # ---------- sources ----------
 HR1 = "https://www.congress.gov/bill/119th-congress/house-bill/1/text"
@@ -84,7 +87,7 @@ def _ctx_snap(facts: Facts, ctx: Context) -> Tri:
 
 
 def _age_out_of_range(facts: Facts, _: Context) -> Tri:
-    return None if facts.age is None else not (19 <= facts.age <= 64)
+    return None if facts.age is None else not (AGE_MIN <= facts.age <= AGE_MAX)
 
 
 def _veteran(facts: Facts, _: Context) -> Tri:

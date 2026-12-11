@@ -125,6 +125,7 @@ export interface EvaluateResponse {
   disclaimer: string;
   decided_by?: string; // always "rules-engine"
   decision_note?: string; // "Decision made by CoverageKeeper rules engine vX (...), not by AI."
+  unverified_fields?: string[]; // policy-pack fields not verified yet; the verdict is held at needs_info
 }
 
 // ---------- Interview (Claude) ----------
