@@ -8,6 +8,7 @@ GEMINI_API_KEY, and DEMO_MODE=false (in DEMO_MODE extraction is canned, so the s
 """
 
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from app.demo.personas import PERSONAS
 
 DOCS = Path(__file__).resolve().parents[2] / "frontend" / "public" / "demo-docs"
 MONEY_TOLERANCE = 0.02  # 2%: paystub math rounds per period
+PAUSE_SECONDS = 6  # stay under free-tier rate limits
 
 
 def same(expected: object, got: object) -> bool:
@@ -42,10 +44,21 @@ def main() -> None:
     model = settings.claude_model if llm.provider() == "anthropic" else settings.gemini_model
 
     rows, right, total, type_right, docs = [], 0, 0, 0, 0
+    retries = api_failed = 0
     for persona in PERSONAS:
         for truth in persona.documents:
             path = DOCS / (truth.filename or "")
             got = extract_bytes(path.read_bytes(), path.name, "image/png")
+            # A failed API call (rate limit, timeout, 5xx) is not a reading error. Retry it,
+            # and count how many retries were needed so the report can say so.
+            for wait in (15, 30, 60):
+                if got.fields.get("error") != "model call failed":
+                    break
+                retries += 1
+                time.sleep(wait)
+                got = extract_bytes(path.read_bytes(), path.name, "image/png")
+            api_failed += got.fields.get("error") == "model call failed"
+            time.sleep(PAUSE_SECONDS)
             docs += 1
             type_right += got.doc_type == truth.doc_type
             exp = truth.facts_update.model_dump(exclude_none=True, exclude_defaults=True)
@@ -61,6 +74,10 @@ def main() -> None:
 
     print(f"## Extraction: {right}/{total} fields correct, {type_right}/{docs} document types\n")
     print(f"Provider `{llm.provider()}`, model `{model}`, numbers within {MONEY_TOLERANCE:.0%} or $1.\n")
+    print(
+        f"API calls retried after a rate limit, timeout or server error: {retries}. "
+        f"Documents that still failed after 3 retries: {api_failed}.\n"
+    )
     print("| | Document | Field | Expected | Extracted |\n|---|---|---|---|---|")
     print("\n".join(rows))
 
