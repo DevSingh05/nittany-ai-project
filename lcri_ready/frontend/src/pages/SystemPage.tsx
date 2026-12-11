@@ -243,7 +243,6 @@ function Priority({ data }: { data: Data }) {
                       ) : (
                         <span className="muted">{p.noReasons}</span>
                       )}
-                      <div className="muted cite">{s.caveat}</div>
                     </td>
                   </tr>
                 )
@@ -259,7 +258,7 @@ function Priority({ data }: { data: Data }) {
           </button>
         </p>
       )}
-      <p className="note">{p.rangeNote}</p>
+      <p className="note">{p.rangeNote} {ranked[0]?.caveat}</p>
     </>
   )
 }
@@ -278,7 +277,7 @@ function Compliance({ data }: { data: Data }) {
   const tier1 = analysis.scores.filter((x) => x.tier === 'tier_1_inspect_first').length
   const steps: string[] = []
   for (const f of open.slice(0, 3)) {
-    steps.push(`${f.title}${f.due_date ? `, due ${formatDate(f.due_date)} (${relative(f.due_date)})` : ''}. ${f.action ?? ''}`.trim())
+    steps.push(`${f.title}${f.due_date ? `, ${cm.due.toLowerCase()} ${formatDate(f.due_date)} (${relative(f.due_date)})` : ''}. ${f.action ?? ''}`.trim())
   }
   if (tier1 > 0) steps.push(cm.monthRankFirst(tier1))
   if ((report.counts.unknown ?? 0) > 0) steps.push(cm.monthUnknown(report.counts.unknown, report.percent_unknown.toFixed(1)))
