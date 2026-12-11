@@ -1,4 +1,4 @@
-import type { Facts, FactKey, Program } from "./types";
+import type { ExtractedDocument, Facts, FactKey, FieldValue, Program } from "./types";
 
 export const DEFAULT_FACTS: Facts = { programs: ["medicaid"] };
 
@@ -62,4 +62,58 @@ export function knownFactKeys(facts: Facts): FactKey[] {
     if (Array.isArray(v)) return v.length > 0;
     return v !== null && v !== undefined && v !== "";
   });
+}
+
+/**
+ * Document field name -> the Facts key it feeds. When a person fixes a field on the confirm step,
+ * we update that fact in the document's facts_update, but only if the document already supplied it.
+ */
+export const FIELD_TO_FACT: Record<string, FactKey> = {
+  hours: "monthly_work_hours",
+  combined_monthly_hours: "monthly_work_hours",
+  monthly_hours_estimate: "monthly_work_hours",
+  monthly_work_hours: "monthly_work_hours",
+  gross_pay: "monthly_earned_income",
+  combined_monthly_pay: "monthly_earned_income",
+  monthly_income_estimate: "monthly_earned_income",
+  monthly_earned_income: "monthly_earned_income",
+  renewal_due: "renewal_date",
+  renewal_date: "renewal_date",
+  letter_date: "notice_date",
+  notice_date: "notice_date",
+  county: "county",
+  enrollment_level: "school_enrollment_level",
+  enrollment_status: "school_enrollment_level",
+  school_enrollment_level: "school_enrollment_level",
+  work_study: "work_study",
+};
+
+/** Below this, a field is worth a second look even when the backend didn't flag it. */
+export const LOW_FIELD_CONFIDENCE = 0.75;
+
+/**
+ * Fields the person must confirm before moving on. Uses `needs_confirmation` when the backend sends it;
+ * otherwise falls back to fields with low `field_confidence`. Returns [] when neither is present.
+ */
+export function fieldsToConfirm(doc: ExtractedDocument): string[] {
+  const keys = Object.keys(doc.fields ?? {});
+  if (doc.needs_confirmation) return doc.needs_confirmation.filter((k) => keys.includes(k));
+  if (!doc.field_confidence) return [];
+  return keys.filter((k) => (doc.field_confidence?.[k] ?? 1) < LOW_FIELD_CONFIDENCE);
+}
+
+/** Apply a person's correction to a document field, and to the fact it feeds when the document supplied it. */
+export function applyFieldEdit(doc: ExtractedDocument, key: string, value: FieldValue): ExtractedDocument {
+  const fields = { ...doc.fields, [key]: value };
+  const factKey = FIELD_TO_FACT[key];
+  let facts_update = doc.facts_update;
+  if (factKey && factKey in (doc.facts_update ?? {})) {
+    let v: unknown = value;
+    if (factKey === "school_enrollment_level" && typeof value === "string") {
+      const norm = value.toLowerCase().replace(/[\s-]+/g, "_");
+      v = ["full_time", "half_time", "less_than_half_time"].includes(norm) ? norm : value;
+    }
+    facts_update = { ...doc.facts_update, [factKey]: v };
+  }
+  return { ...doc, fields, facts_update };
 }

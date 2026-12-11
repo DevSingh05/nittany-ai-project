@@ -10,13 +10,19 @@ import {
   ExternalLink,
   FileCheck,
   Info,
+  FlaskConical,
   MessageCircle,
   RefreshCw,
+  Scale,
+  ThumbsDown,
+  ThumbsUp,
+  TriangleAlert,
 } from "lucide-react";
+import { useId, useState } from "react";
 import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } from "@/lib/i18n";
 import type { EvaluateResponse, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
 import { FactsPanel } from "./FactsPanel";
-import { Button, STATUS_STYLE, Spinner, daysBetween, useToday } from "./ui";
+import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "./ui";
 
 export function ResultsStep({
   lang,
@@ -49,12 +55,7 @@ export function ResultsStep({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 id="step-heading" tabIndex={-1} className="text-3xl font-bold text-ink">
-          {t(lang, "resultsTitle")}
-        </h1>
-        <p className="mt-2 text-lg text-muted">{t(lang, "resultsIntro")}</p>
-      </div>
+      <PageHeader title={t(lang, "resultsTitle")} intro={t(lang, "resultsIntro")} />
 
       {lang !== "en" && t(lang, "englishOnlyNote") && (
         <p className="flex items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm text-sky-950">
@@ -64,14 +65,26 @@ export function ResultsStep({
       )}
 
       {loading && (
-        <div role="status" className="flex items-center gap-3 rounded-2xl border border-line bg-white p-6 text-lg text-ink">
-          <Spinner className="size-6 text-brand" />
-          {t(lang, "checking")}
+        <div className="flex flex-col gap-4">
+          <p role="status" className="flex items-center gap-3 text-lg font-medium text-ink">
+            <Spinner className="size-6 text-brand" />
+            {t(lang, "checking")}
+          </p>
+          <div aria-hidden className="grid gap-4 md:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div key={i} className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
+                <span className="skeleton h-6 w-1/3" />
+                <span className="skeleton h-4 w-3/4" />
+                <span className="skeleton h-12 w-full" />
+                <span className="skeleton h-12 w-full" />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
       {error && !loading && (
-        <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl bg-rose-50 p-5 text-rose-900">
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-rose-200 bg-danger-soft p-5 text-danger">
           <p className="font-semibold">{t(lang, "resultsError")}</p>
           <p className="text-sm">{error}</p>
           <Button variant="secondary" onClick={onRetry}>
@@ -83,10 +96,10 @@ export function ResultsStep({
 
       {result && !loading && (
         <>
-          <ul className="grid gap-4 md:grid-cols-2">
-            {result.results.map((r) => (
-              <li key={r.program}>
-                <ProgramCard result={r} lang={lang} />
+          <ul className={`grid gap-4 ${result.results.length > 1 ? "md:grid-cols-2" : ""}`}>
+            {result.results.map((r, i) => (
+              <li key={r.program} className="animate-rise" style={{ animationDelay: `${i * 90}ms` }}>
+                <ProgramCard result={r} lang={lang} decidedBy={result.decided_by} decisionNote={result.decision_note} />
               </li>
             ))}
           </ul>
@@ -94,7 +107,7 @@ export function ResultsStep({
           {missing.length > 0 && (
             <section
               aria-labelledby="missing-heading"
-              className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-5"
+              className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-warn-soft p-5"
             >
               <h2 id="missing-heading" className="flex items-center gap-2 text-lg font-bold text-amber-950">
                 <CircleHelp aria-hidden className="size-5" />
@@ -115,10 +128,12 @@ export function ResultsStep({
           <div className="grid gap-4 lg:grid-cols-[1fr_19rem] lg:items-start">
             <section
               aria-labelledby="packet-heading"
-              className="flex flex-col gap-4 rounded-2xl border-2 border-brand bg-white p-5"
+              className="flex flex-col gap-4 rounded-3xl border-2 border-brand bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
             >
-              <h2 id="packet-heading" className="flex items-center gap-2 text-xl font-bold text-ink">
-                <FileCheck aria-hidden className="size-6 text-brand" />
+              <h2 id="packet-heading" className="flex items-center gap-3 font-display text-2xl font-semibold text-ink">
+                <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft">
+                  <FileCheck aria-hidden className="size-6 text-brand" />
+                </span>
                 {t(lang, "packetTitle")}
               </h2>
               <p className="text-ink">{t(lang, "packetIntro")}</p>
@@ -144,22 +159,28 @@ export function ResultsStep({
                   value={packet.name}
                   onChange={(e) => packet.setName(e.target.value)}
                   autoComplete="name"
-                  className="min-h-12 rounded-xl border-2 border-line px-4 text-base text-ink focus:border-brand"
+                  className="min-h-12 rounded-xl border-2 border-line-strong bg-surface px-4 text-base text-ink focus:border-brand"
                 />
               </div>
-              <Button onClick={packet.onDownload} disabled={packet.state === "building"} className="self-start">
+              <Button
+                onClick={packet.onDownload}
+                disabled={packet.state === "building"}
+                aria-busy={packet.state === "building"}
+                className="w-full sm:w-auto sm:self-start"
+              >
                 {packet.state === "building" ? <Spinner /> : <Download aria-hidden className="size-5" />}
                 {packet.state === "building" ? t(lang, "packetBuilding") : t(lang, "packetDownload")}
               </Button>
               <div aria-live="polite">
                 {packet.state === "done" && (
-                  <p className="flex items-center gap-2 font-medium text-emerald-800">
+                  <p className="flex animate-fade items-center gap-2 rounded-xl bg-ok-soft p-3 font-medium text-ok">
                     <CircleCheck aria-hidden className="size-5" />
                     {t(lang, "packetReady")}
                   </p>
                 )}
                 {packet.state === "error" && (
-                  <p role="alert" className="font-medium text-rose-800">
+                  <p role="alert" className="flex items-center gap-2 rounded-xl bg-danger-soft p-3 font-medium text-danger">
+                    <TriangleAlert aria-hidden className="size-5" />
                     {t(lang, "packetError")}
                   </p>
                 )}
@@ -168,7 +189,9 @@ export function ResultsStep({
             <FactsPanel facts={facts} lang={lang} />
           </div>
 
-          <aside className="flex gap-3 rounded-2xl bg-stone-200/60 p-4 text-sm leading-relaxed text-ink">
+          <Feedback lang={lang} />
+
+          <aside className="flex gap-3 rounded-2xl bg-sand p-4 text-sm leading-relaxed text-ink">
             <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" />
             <div className="flex flex-col gap-1">
               {lang !== "en" && <p>{t(lang, "disclaimerFallback")}</p>}
@@ -218,18 +241,28 @@ function sortHits(hits: RuleHit[]): RuleHit[] {
   return [...hits].sort((a, b) => HIT_ORDER(a) - HIT_ORDER(b));
 }
 
-function ProgramCard({ result, lang }: { result: ProgramResult; lang: Lang }) {
+function ProgramCard({
+  result,
+  lang,
+  decidedBy,
+  decisionNote,
+}: {
+  result: ProgramResult;
+  lang: Lang;
+  decidedBy?: string;
+  decisionNote?: string;
+}) {
   const style = STATUS_STYLE[result.status] ?? STATUS_STYLE.needs_info;
   const label = statusLabels[lang][result.status] ?? statusLabels[lang].needs_info;
   const Icon = style.icon;
   return (
     <article
       aria-labelledby={`prog-${result.program}`}
-      className={`flex h-full flex-col overflow-hidden rounded-2xl border-2 bg-white ${style.card}`}
+      className={`flex h-full flex-col overflow-hidden rounded-3xl border-2 bg-surface shadow-[var(--shadow-card)] ${style.card}`}
     >
-      <div className={`flex flex-col gap-3 p-5 ${style.band}`}>
-        <div className="flex items-start justify-between gap-3">
-          <h2 id={`prog-${result.program}`} className="text-xl font-bold">
+      <div className={`flex flex-col gap-3 p-5 sm:p-6 ${style.band}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 id={`prog-${result.program}`} className="font-display text-2xl font-semibold">
             {programLabels[lang][result.program] ?? result.program}
           </h2>
           <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${style.chip}`}>
@@ -242,8 +275,9 @@ function ProgramCard({ result, lang }: { result: ProgramResult; lang: Lang }) {
           {label.help}
         </p>
         {result.deadline && <Deadline iso={result.deadline} lang={lang} />}
+        <DecidedBadge lang={lang} decidedBy={decidedBy} note={decisionNote} />
       </div>
-      <div className="flex flex-col gap-2 p-5">
+      <div className="flex flex-col gap-2 p-5 sm:p-6">
         <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">{t(lang, "whyTitle")}</h3>
         <ul className="flex flex-col gap-2">
           {sortHits(result.hits).map((h) => (
@@ -266,9 +300,8 @@ function RuleRow({ hit, lang }: { hit: RuleHit; lang: Lang }) {
         : { icon: CircleHelp, text: t(lang, "ruleUnknown"), cls: "text-amber-900 bg-amber-50" };
   const MetIcon = met.icon;
   return (
-    <details className="group rounded-xl border border-line"
-    >
-      <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-stone-50">
+    <details className="group rounded-xl border border-line transition-colors open:bg-surface-2">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 hover:bg-surface-2">
         <span className="flex flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
           <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-bold ${met.cls}`}>
             <MetIcon aria-hidden className="size-4" />
@@ -304,5 +337,112 @@ function RuleRow({ hit, lang }: { hit: RuleHit; lang: Lang }) {
         )}
       </div>
     </details>
+  );
+}
+
+/** Makes clear the verdict comes from deterministic rules, with a short expander that explains it. */
+function DecidedBadge({ lang, decidedBy, note }: { lang: Lang; decidedBy?: string; note?: string }) {
+  return (
+    <details className="group rounded-xl border border-black/10 bg-white/80 text-sm">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-ink">
+        <Scale aria-hidden className="size-4 shrink-0 text-brand" />
+        <span className="flex-1 font-semibold">{t(lang, "decidedBadge")}</span>
+        <span className="sr-only">: {t(lang, "decidedWhat")}</span>
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="flex flex-col gap-1.5 border-t border-black/10 px-3 py-3 leading-relaxed text-ink">
+        <p>{t(lang, "decidedHelp")}</p>
+        {note ? (
+          <p lang="en" className="text-xs text-muted">
+            {note}
+          </p>
+        ) : (
+          decidedBy && <p className="text-xs text-muted">{t(lang, "decidedSource", { v: decidedBy })}</p>
+        )}
+      </div>
+    </details>
+  );
+}
+
+/** "Was this right?" Held in local state only: this is the prototype of our feedback loop. */
+function Feedback({ lang }: { lang: Lang }) {
+  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  const [note, setNote] = useState("");
+  const [sent, setSent] = useState(false);
+  const noteId = useId();
+
+  return (
+    <section
+      aria-labelledby="feedback-heading"
+      className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="feedback-heading" className="font-display text-xl font-semibold text-ink">
+          {t(lang, "feedbackTitle")}
+        </h2>
+        <Tag icon={FlaskConical}>{t(lang, "feedbackPrototype")}</Tag>
+      </div>
+      <div aria-live="polite">
+        {sent ? (
+          <p className="flex animate-fade items-center gap-2 rounded-xl bg-ok-soft p-3 font-medium text-ok">
+            <CircleCheck aria-hidden className="size-5" />
+            {t(lang, "feedbackThanks")}
+          </p>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (vote) setSent(true);
+            }}
+          >
+            <p className="text-muted">{t(lang, "feedbackIntro")}</p>
+            <div role="group" aria-labelledby="feedback-heading" className="flex flex-col gap-2 sm:flex-row">
+              {(
+                [
+                  { v: "up", icon: ThumbsUp, label: "feedbackYes" },
+                  { v: "down", icon: ThumbsDown, label: "feedbackNo" },
+                ] as const
+              ).map((o) => (
+                <button
+                  key={o.v}
+                  type="button"
+                  aria-pressed={vote === o.v}
+                  onClick={() => setVote(o.v)}
+                  className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 px-4 font-semibold transition-colors ${
+                    vote === o.v
+                      ? "border-brand bg-brand text-white"
+                      : "border-line-strong bg-surface text-ink hover:border-brand hover:bg-brand-tint"
+                  }`}
+                >
+                  <o.icon aria-hidden className="size-5" />
+                  {t(lang, o.label)}
+                </button>
+              ))}
+            </div>
+            {vote && (
+              <div className="flex animate-fade flex-col gap-1">
+                <label htmlFor={noteId} className="font-medium text-ink">
+                  {t(lang, "feedbackNoteLabel")}
+                </label>
+                <textarea
+                  id={noteId}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={3}
+                  className="rounded-xl border-2 border-line-strong bg-surface px-4 py-3 text-base text-ink focus:border-brand"
+                />
+              </div>
+            )}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button type="submit" variant="secondary" disabled={!vote} className="sm:self-start">
+                {t(lang, "feedbackSend")}
+              </Button>
+              <p className="text-sm text-muted">{t(lang, "feedbackLocal")}</p>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
   );
 }
