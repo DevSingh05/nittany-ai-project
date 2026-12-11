@@ -34,7 +34,7 @@ export function OverTime({ lang, facts }: { lang: Lang; facts: Facts }) {
   return (
     <section
       aria-labelledby="over-time-heading"
-      className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+      className="border-t border-line py-1"
     >
       <h2 id="over-time-heading" className="font-display text-xl font-semibold text-ink">
         <button
@@ -93,7 +93,7 @@ export function OverTime({ lang, facts }: { lang: Lang; facts: Facts }) {
           <p className="text-ink">{r1(lang, "rollupLinkBody")}</p>
           <Link
             href={`/rollup?lang=${lang}`}
-            className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-xl border-2 border-brand/80 bg-surface px-5 py-3 text-base font-semibold text-brand hover:border-brand hover:bg-brand-tint"
+            className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-xl border border-brand/80 bg-surface px-5 py-3 text-base font-semibold text-brand hover:border-brand hover:bg-brand-tint"
           >
             <Calculator aria-hidden className="size-5" />
             {r1(lang, "rollupLinkCta")}

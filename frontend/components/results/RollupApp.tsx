@@ -165,7 +165,7 @@ export function RollupApp() {
   }
 
   const inputCls =
-    "min-h-12 w-full rounded-xl border-2 border-line-strong bg-surface px-4 text-base text-ink focus:border-brand";
+    "min-h-12 w-full rounded-xl border border-line-strong bg-surface px-4 text-base text-ink focus:border-brand";
 
   return (
     <>
@@ -244,7 +244,7 @@ export function RollupApp() {
 
         <section
           aria-labelledby="add-heading"
-          className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+          className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5"
         >
           <h2 id="add-heading" className="font-display text-xl font-semibold text-ink">
             {r1(lang, "addTitle")}
@@ -505,7 +505,7 @@ function Results({ result, lang }: { result: RollupResponse; lang: Lang }) {
             m.counts_via.length === 2 ? "viaBoth" : m.counts_via[0] === "hours" ? "viaHours" : m.counts_via[0] === "income" ? "viaIncome" : null;
           const fmt = (n: number) => n.toLocaleString(lang === "es" ? "es-US" : "en-US", { maximumFractionDigits: 1 });
           return (
-            <li key={m.month} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <li key={m.month} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold text-ink">{monthLabel(m.month, lang)}</h3>
                 <span className={`inline-flex items-center gap-1 rounded-2xl px-2.5 py-1 text-sm font-semibold ${s.cls}`}>

@@ -41,7 +41,6 @@ const en = {
   opensNewTab: "(opens in a new tab)",
   addState:
     "Adding another state requires sourced and tested rules, not just a file. A state pack with an unverified field never gives a final answer.",
-  unavailable: "The policy pack details are not available right now.",
   loading: "Loading the policy pack",
   unverifiedNoticeTitle: "Some rule numbers are not verified yet",
   unverifiedNotice:
@@ -64,7 +63,6 @@ const es: Record<PackKey, string> = {
   opensNewTab: "(se abre en una pestaña nueva)",
   addState:
     "Agregar otro estado requiere reglas con fuentes y probadas, no solo un archivo. Un paquete con un campo sin verificar nunca da una respuesta final.",
-  unavailable: "Los detalles del paquete de políticas no están disponibles ahora.",
   loading: "Cargando el paquete de políticas",
   unverifiedNoticeTitle: "Algunos números de las reglas aún no están verificados",
   unverifiedNotice:

@@ -21,7 +21,7 @@ export function FactsPanel({ facts, lang }: { facts: Facts; lang: Lang }) {
   return (
     <section
       aria-labelledby="facts-heading"
-      className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+      className="rounded-2xl border border-line bg-surface p-5"
     >
       <h2 id="facts-heading" className="mb-3 flex items-center gap-2 font-semibold text-ink">
         <ListChecks aria-hidden className="size-5 text-brand" />

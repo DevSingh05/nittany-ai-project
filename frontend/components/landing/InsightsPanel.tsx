@@ -5,7 +5,6 @@ import {
   ArrowUp,
   ChevronDown,
   Database,
-  ExternalLink,
   MapPinned,
   ShieldCheck,
   Sigma,
@@ -14,7 +13,7 @@ import {
 import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
 import { getInsights } from "@/lib/api";
-import { INSIGHTS_DOC_URL, regionLabels, t, type MessageKey } from "@/lib/i18n";
+import { regionLabels, t, type MessageKey } from "@/lib/i18n";
 import type { GapEstimate, InsightsResponse, Lang } from "@/lib/types";
 import { Spinner, Tag } from "@/components/shared/ui";
 
@@ -89,20 +88,6 @@ function ShareStat({ est, lang, compact = false }: { est: GapEstimate; lang: Lan
   );
 }
 
-function DocLink({ lang }: { lang: Lang }) {
-  return (
-    <a
-      href={INSIGHTS_DOC_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-brand underline underline-offset-2"
-    >
-      {t(lang, "insightsDocLink")}
-      <ExternalLink aria-hidden className="size-4" />
-      <span className="sr-only">{t(lang, "opensNewTab")}</span>
-    </a>
-  );
-}
 
 /** Landing-page panel: headline, map with region numbers in text, and a "How we know" expander. */
 export function InsightsPanel({ lang }: { lang: Lang }) {
@@ -112,7 +97,7 @@ export function InsightsPanel({ lang }: { lang: Lang }) {
     <section
       aria-labelledby="insights-heading"
       aria-busy={!data}
-      className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8"
+      className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6 sm:p-8"
     >
       <div className="flex flex-col gap-2">
         <p className="text-sm font-semibold tracking-wide text-clay uppercase">{t(lang, "insightsEyebrow")}</p>
@@ -348,40 +333,26 @@ function HowWeKnow({ data, lang }: { data: InsightsResponse; lang: Lang }) {
             </ul>
           </div>
         )}
-
-        <DocLink lang={lang} />
       </div>
     </details>
   );
 }
 
-/** Results-screen card, shown when SNAP is one of the person's programs. */
+/** Simple card: one sentence, one big number, one source line. The detail lives on the About page. */
 export function InsightsCard({ lang }: { lang: Lang }) {
   const data = useInsights();
-  if (!data) return null;
+  const est = data?.estimate;
+  if (!est || est.pct_not_snap == null) return null;
   return (
     <section
-      aria-labelledby="insights-card-heading"
-      className="flex animate-fade flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+      aria-label={t(lang, "insightsSimple")}
+      className="flex animate-fade items-center gap-6 rounded-xl border border-line p-5 sm:p-6"
     >
-      <h2 id="insights-card-heading" className="flex items-center gap-3 font-display text-xl font-semibold text-ink">
-        <span className="flex size-10 items-center justify-center rounded-2xl bg-brand-soft">
-          <MapPinned aria-hidden className="size-5 text-brand" />
-        </span>
-        {t(lang, "insightsTitle")}
-      </h2>
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-        <div className="flex flex-col gap-2">
-          <Headline est={data.estimate} lang={lang} />
-          <p className="text-sm leading-relaxed text-muted">{t(lang, "insightsCompactBody")}</p>
-          <p className="flex items-start gap-2 text-sm text-muted">
-            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
-            {t(lang, "insightsUse")}
-          </p>
-        </div>
-        <ShareStat est={data.estimate} lang={lang} compact />
+      <p className="font-display text-5xl text-brand-dark tabular-nums sm:text-6xl">{pct(est.pct_not_snap)}%</p>
+      <div className="flex flex-col gap-1">
+        <p className="text-lg leading-snug text-ink">{t(lang, "insightsSimple")}</p>
+        <p className="text-sm text-muted">{t(lang, "insightsSourceShort")}</p>
       </div>
-      <DocLink lang={lang} />
     </section>
   );
 }
