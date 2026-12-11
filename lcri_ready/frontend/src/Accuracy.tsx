@@ -1,72 +1,57 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { getEvaluation } from './api-extra'
+import { useEffect, useState } from 'react'
+import { getEvaluation, type Evaluation } from './api-extra'
 import { content as k } from './content'
 import { Message, Working } from './ui'
 
 const a = k.accuracy
 
-const label = (key: string) => key.replace(/_/g, ' ')
-const isLimit = (key: string) => /limit|caveat|statement|honest/i.test(key)
-const isBase = (key: string) => /baseline/i.test(key)
-const isMetric = (key: string) => /metric|result|auc|accuracy|ci|interval|score/i.test(key)
+const pct = (v: number | null | undefined) => (typeof v === 'number' ? `${(v * 100).toFixed(1)} percent` : 'n/a')
+const num = (v: number | null | undefined) => (typeof v === 'number' ? v.toFixed(2) : 'n/a')
+const range = (c: [number, number] | null | undefined, f: (v: number) => string) => (c ? `${f(c[0])} to ${f(c[1])}` : '')
 
-function fmt(n: number) {
-  return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(3)
-}
+type Cell = { value: number | null; ci: [number, number] | null }
 
-/** Shows any JSON value as plain text and lists, exactly as the service wrote it. */
-function Tree({ v }: { v: unknown }): ReactNode {
-  if (v === null || v === undefined) return null
-  if (typeof v === 'string') return <p>{v}</p>
-  if (typeof v === 'number') return <p>{fmt(v)}</p>
-  if (typeof v === 'boolean') return <p>{v ? 'yes' : 'no'}</p>
-  if (Array.isArray(v)) {
-    if (v.every((x) => typeof x !== 'object')) {
-      return (
-        <ul>
-          {v.map((x, i) => (
-            <li key={i}>{typeof x === 'number' ? fmt(x) : String(x)}</li>
-          ))}
-        </ul>
-      )
-    }
-    return (
-      <div className="acc-list">
-        {v.map((x, i) => (
-          <div key={i} className="acc-item">
-            <Tree v={x} />
-          </div>
-        ))}
-      </div>
-    )
-  }
-  return (
-    <dl className="facts wide">
-      {Object.entries(v as Record<string, unknown>).map(([key, val]) => (
-        <div key={key}>
-          <dt>{label(key)}</dt>
-          <dd>
-            <Tree v={val} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-/** The accuracy report for the ranking, read from the service, with its baselines and stated limits. */
+/** The accuracy report for the ranking, read from the service. Every number is shown with its interval. */
 export function Accuracy() {
-  const [data, setData] = useState<Record<string, unknown> | null>(null)
+  const [data, setData] = useState<Evaluation | null>(null)
   const [failed, setFailed] = useState('')
   useEffect(() => {
     getEvaluation()
       .then(setData)
       .catch((e: unknown) => setFailed(e instanceof Error ? e.message : a.unavailable))
   }, [])
-  const entries = data ? Object.entries(data) : []
-  const limits = entries.filter(([key]) => isLimit(key))
-  const bases = entries.filter(([key]) => isBase(key))
-  const metrics = entries.filter(([key]) => isMetric(key) && !isLimit(key) && !isBase(key))
+
+  const cell = (method: string, scope: string, metric: string): Cell => {
+    const m = data?.metrics
+    const c = data?.ci
+    const pick = (t: Record<string, unknown> | undefined): unknown => {
+      if (!t) return undefined
+      const inModel = (t.model ?? {}) as Record<string, unknown>
+      return method in inModel ? inModel[method] : t[method]
+    }
+    const mm = ((pick(m as never) ?? {}) as Record<string, Record<string, number | null>>)[scope]
+    const cc = ((pick(c as never) ?? {}) as Record<string, Record<string, [number, number] | null>>)[scope]
+    return { value: mm?.[metric] ?? null, ci: cc?.[metric] ?? null }
+  }
+
+  const methods: [string, string][] = [
+    ['synthetic_transfer', a.methods.synthetic],
+    ['retrained_real', a.methods.retrained],
+    ['oldest_first', a.methods.oldest],
+    ['random', a.methods.random],
+  ]
+  const scopes = data
+    ? Object.entries(data.splits)
+        .filter(([key]) => key.endsWith('_full'))
+        .map(([key, s]) => ({ key, ...s }))
+    : []
+
+  // A computed plain statement: do the intervals of the shipped model and of oldest first overlap on the full set?
+  const sameAsOldest = scopes.map((s) => {
+    const m = cell('synthetic_transfer', s.key, 'auc')
+    const o = cell('oldest_first', s.key, 'auc')
+    return !!(m.ci && o.ci && m.ci[0] <= o.ci[1] && o.ci[0] <= m.ci[1])
+  })
 
   return (
     <section className="wrap section" aria-labelledby="acc-h">
@@ -82,34 +67,57 @@ export function Accuracy() {
       )}
       {data && (
         <>
-          {limits.length > 0 && (
-            <div className="note">
-              <strong>{a.limits}</strong>
-              {limits.map(([key, v]) => (
-                <Tree key={key} v={v} />
-              ))}
+          <p>
+            {a.summary(data.n_known.toLocaleString('en-US'), data.n_lines.toLocaleString('en-US'))}
+          </p>
+          {scopes.length > 0 && sameAsOldest.every(Boolean) && <p className="note">{a.sameAsOldest}</p>}
+          {scopes.map((s) => (
+            <div className="table-scroll" key={s.key}>
+              <table>
+                <caption>
+                  {a.scopeCaption(s.description, s.n_test.toLocaleString('en-US'), pct(s.prevalence))}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{a.col.method}</th>
+                    <th scope="col">{a.col.auc}</th>
+                    <th scope="col">{a.col.top10}</th>
+                    <th scope="col">{a.col.top20}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {methods.map(([key, label]) => {
+                    const cells = [cell(key, s.key, 'auc'), cell(key, s.key, 'precision_top_10'), cell(key, s.key, 'precision_top_20')]
+                    if (cells.every((c) => c.value === null)) return null
+                    return (
+                      <tr key={key}>
+                        <th scope="row">{label}</th>
+                        {cells.map((c, i) => (
+                          <td key={i}>
+                            {i === 0 ? num(c.value) : pct(c.value)}
+                            <br />
+                            <span className="muted cite">{range(c.ci, i === 0 ? num : pct)}</span>
+                          </td>
+                        ))}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
-          )}
-          {bases.length > 0 && (
-            <>
-              <h3 className="mini-h">{a.baselines}</h3>
-              {bases.map(([key, v]) => (
-                <Tree key={key} v={v} />
+          ))}
+          <p className="muted cite">{a.reading}</p>
+          <div className="note">
+            <strong>{a.limits}</strong>
+            <ul>
+              {data.caveats.map((c) => (
+                <li key={c}>{c}</li>
               ))}
-            </>
-          )}
-          {metrics.length > 0 && (
-            <>
-              <h3 className="mini-h">{a.metrics}</h3>
-              {metrics.map(([key, v]) => (
-                <Tree key={key} v={v} />
-              ))}
-            </>
-          )}
-          <details>
-            <summary>{a.show}</summary>
-            <Tree v={data} />
-          </details>
+            </ul>
+          </div>
+          <p className="muted cite">
+            {a.basisLine(data.basis, data.ci_method, data.as_of)} <a href="https://data.norfolk.gov/d/62wx-9fci" target="_blank" rel="noreferrer">{a.source}</a>
+          </p>
         </>
       )}
     </section>

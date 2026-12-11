@@ -34,6 +34,7 @@ export function Home() {
   const [pending, setPending] = useState<{ lineId: string | null; lat: number | null; lon: number | null } | null>(null)
   const [params, setParams] = useSearchParams()
   const [tick, setTick] = useState(0)
+  const [shared, setShared] = useState<{ dataset: string; line: string } | null>(null)
   const ask = (v: View) => {
     setView(v)
     setTick((t) => t + 1)
@@ -91,6 +92,7 @@ export function Home() {
     const ds = params.get('dataset')
     const ln = params.get('line')
     if (ds && ln) {
+      setShared({ dataset: ds, line: ln })
       setPending({ lineId: ln, lat: null, lon: null })
       if (ds !== data.datasetId) void data.select(ds)
       setParams({}, { replace: true })
@@ -200,7 +202,7 @@ export function Home() {
       </section>
 
       <div className="wrap">
-        <AddressCheck data={data} onMatch={onMatch} />
+        <AddressCheck data={data} onMatch={onMatch} shared={shared} />
       </div>
 
       <section className="wrap" aria-labelledby="map-h">

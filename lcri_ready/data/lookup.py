@@ -60,6 +60,36 @@ def build_url(ds: dict[str, Any], toks: list[str]) -> str:
     return ds["api_url"] + "?" + q
 
 
+_LINE_ID = re.compile(r"[A-Za-z0-9_-]{1,40}")
+
+
+def build_id_url(ds: dict[str, Any], line_id: str) -> str:
+    id_col = ds["mapping"]["line_id"]
+    if not re.fullmatch(r"[a-z_]+", id_col) or not _LINE_ID.fullmatch(line_id):
+        raise BadQuery("A record number has only letters, digits, dashes and underscores.")
+    q = urllib.parse.urlencode({"$select": ",".join(ds["select"]), "$where": f"{id_col} = {_literal(line_id)}",
+                                "$limit": "1"})
+    return ds["api_url"] + "?" + q
+
+
+def search_id(dataset_key: str, line_id: str) -> dict[str, Any]:
+    """Like search, for one record number (used by shared links). Not cached on disk."""
+    ds = datasets.get_dataset(dataset_key)
+    body, fetched, _ = http.fetch_text(build_id_url(ds, line_id), use_cache=False)
+    try:
+        rows = json.loads(body)
+    except json.JSONDecodeError:
+        raise http.SourceUnreachable("The dataset response was not valid JSON.") from None
+    if not isinstance(rows, list):
+        raise http.SourceUnreachable(f"The dataset service returned an error: {str(rows)[:200]}")
+    found = []
+    for r in rows[:1]:
+        lines, _, _ = map_rows([r], ds)
+        if lines:
+            found.append({"row": r, "line": lines[0]})
+    return {"dataset": ds, "found": found, "fetched_at": fetched}
+
+
 def search(dataset_key: str, q: str) -> dict[str, Any]:
     """Return {dataset, rows, fetched_at}. rows are raw source rows (at most MAX_RESULTS), each with its mapped line.
 

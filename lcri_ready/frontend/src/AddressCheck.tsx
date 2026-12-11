@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { lookupAddress, makeLetter, type Letter, type LookupMatch } from './api-extra'
+import { lookupAddress, lookupLine, makeLetter, type Letter, type LookupMatch, type LookupResult } from './api-extra'
 import { content as k } from './content'
 import type { Data } from './data'
 import { formatDateTime, pct } from './lib'
@@ -19,7 +19,7 @@ function escapeHtml(s: string) {
 function LetterBox({ match, lang }: { match: LookupMatch; lang: Lang }) {
   const L = labels(lang)
   const id = useId()
-  const [role, setRole] = useState('resident')
+  const [role, setRole] = useState<'owner' | 'renter'>('owner')
   const [utility, setUtility] = useState('')
   const [letter, setLetter] = useState<Letter | null>(null)
   const [body, setBody] = useState('')
@@ -61,10 +61,10 @@ function LetterBox({ match, lang }: { match: LookupMatch; lang: Lang }) {
   return (
     <section className="request" aria-labelledby={`${id}-h`}>
       <h3 id={`${id}-h`}>{L.letter}</h3>
-      <p className="muted">{k.check.letterHelp}</p>
+      <p className="muted">{L.letterHelp}</p>
       <div className="ctl">
         <label htmlFor={`${id}-role`}>{L.role}</label>
-        <select id={`${id}-role`} value={role} onChange={(e) => setRole(e.target.value)}>
+        <select id={`${id}-role`} value={role} onChange={(e) => setRole(e.target.value as 'owner' | 'renter')}>
           {Object.entries(L.roles).map(([key, label]) => (
             <option key={key} value={key}>
               {label}
@@ -79,11 +79,12 @@ function LetterBox({ match, lang }: { match: LookupMatch; lang: Lang }) {
       <button type="button" className="btn" onClick={write} disabled={busy}>
         {L.makeLetter}
       </button>
-      {busy && <Working label={k.check.working} />}
+      {busy && <Working label={L.working} />}
       {err && <Message kind="error">{err}</Message>}
       {letter && (
         <div style={{ marginTop: '1.5rem' }}>
           <h4 className="mini-h">{L.letterTitle}</h4>
+          {letter.translationNotice && <p className="note">{letter.translationNotice}</p>}
           <p>
             <strong>{letter.subject}</strong>
           </p>
@@ -110,7 +111,15 @@ function LetterBox({ match, lang }: { match: LookupMatch; lang: Lang }) {
               <h4 className="mini-h">{L.cites}</h4>
               <ul className="cite">
                 {letter.cites.map((c, i) => (
-                  <li key={i}>{c}</li>
+                  <li key={i}>
+                    {c.url ? (
+                      <a href={c.url} target="_blank" rel="noreferrer">
+                        {c.text}
+                      </a>
+                    ) : (
+                      c.text
+                    )}
+                  </li>
                 ))}
               </ul>
             </>
@@ -128,18 +137,22 @@ function LetterBox({ match, lang }: { match: LookupMatch; lang: Lang }) {
 export function AddressCheck({
   data,
   onMatch,
+  shared,
 }: {
   data: Data
   onMatch: (m: LookupMatch, dataset: string) => void
+  /** A record opened from a shared link. Holds only the dataset and the record number. */
+  shared?: { dataset: string; line: string } | null
 }) {
   const id = useId()
   const [q, setQ] = useState('')
   const [lang, setLang] = useState<Lang>('en')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [res, setRes] = useState<{ matches: LookupMatch[]; note: string } | null>(null)
+  const [res, setRes] = useState<LookupResult | null>(null)
   const [asked, setAsked] = useState('')
   const [shareNote, setShareNote] = useState('')
+  const [pick, setPick] = useState(0)
   const L = labels(lang)
   const dataset = data.datasets.find((d) => d.state && d.state !== 'PA')?.id ?? data.datasets[0]?.id ?? ''
 
@@ -150,6 +163,7 @@ export function AddressCheck({
     try {
       const r = await lookupAddress(dataset, text, lg)
       setRes(r)
+      setPick(0)
       setAsked(text)
       if (r.matches[0]) onMatch(r.matches[0], dataset)
     } catch (e) {
@@ -169,13 +183,33 @@ export function AddressCheck({
     void run(q.trim(), lang)
   }
 
+  // A shared link shows its record here, fetched by record number.
+  useEffect(() => {
+    if (!shared) return
+    setBusy(true)
+    lookupLine(shared.dataset, shared.line, 'en')
+      .then((r) => {
+        setRes(r)
+        setPick(0)
+        setAsked('')
+        if (r.matches[0]) {
+          setQ(r.matches[0].address)
+          onMatch(r.matches[0], shared.dataset)
+        }
+        else setErr(k.check.sharedGone)
+      })
+      .catch((e: unknown) => setErr(e instanceof Error ? e.message : k.check.failed))
+      .finally(() => setBusy(false))
+  }, [shared])
+
   // Changing the language asks the service again so every sentence of the result is in that language.
   useEffect(() => {
     if (asked) void run(asked, lang)
+    else if (shared && res?.matches[0]) void run(res.matches[0].address, lang)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang])
 
-  const m = res?.matches[0] ?? null
+  const m = res?.matches[pick] ?? null
 
   async function share() {
     if (!m?.line_id) return
@@ -203,10 +237,10 @@ export function AddressCheck({
           ))}
         </fieldset>
       </div>
-      <p className="muted">{k.check.lede}</p>
+      <p className="muted">{L.lede}</p>
       <form onSubmit={submit} role="search" className="check-form">
         <label htmlFor={id} className="sr-only">
-          {k.check.label}
+          {L.label}
         </label>
         <input
           id={id}
@@ -219,36 +253,58 @@ export function AddressCheck({
           disabled={!dataset}
         />
         <button className="btn" type="submit" disabled={!dataset || busy}>
-          {k.check.button}
+          {L.button}
         </button>
       </form>
       {!dataset && <p className="muted">{k.check.noDataset}</p>}
       <p className="muted cite">{k.check.pa}</p>
-      <div role="status">{busy && <Working label={k.check.working} />}</div>
+      <div role="status">{busy && <Working label={L.working} />}</div>
       {err && <Message kind="error">{err}</Message>}
 
       {res && !m && (
         <div className="card empty">
-          <p>{k.check.none}</p>
+          <p>{L.none}</p>
           {res.note && <p className="muted">{res.note}</p>}
         </div>
       )}
 
       {m && (
         <article className="card result" lang={lang} aria-label={m.address}>
-          {res && res.matches.length > 1 && <p className="muted cite">{k.check.more(res.matches.length)}</p>}
+          {res && res.matches.length > 1 && (
+            <div className="ctl">
+              <label htmlFor={`${id}-pick`}>{L.more(res.matches.length)}</label>
+              <select
+                id={`${id}-pick`}
+                value={pick}
+                onChange={(e) => {
+                  const i = Number(e.target.value)
+                  setPick(i)
+                  setShareNote('')
+                  onMatch(res.matches[i], dataset)
+                }}
+              >
+                {res.matches.map((x, i) => (
+                  <option key={x.line_id ?? i} value={i}>
+                    {x.address}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {res?.translationNotice && <p className="note">{res.translationNotice}</p>}
           <h3>{m.address}</h3>
           <div className="verdict">
             <Icon name="info" size={26} />
             <div>
               <div className="eyebrow">{L.classification}</div>
-              <div className="verdict-text">{m.classification || m.plainLanguage}</div>
+              <div className="verdict-text">{m.classificationLabel || m.plainLanguage}</div>
             </div>
           </div>
           {m.plainLanguage && m.classification && <p>{m.plainLanguage}</p>}
           {m.risk && (
             <p className="muted">
-              <strong>{L.risk}.</strong> {k.check.riskText(pct(m.risk.p_lead), pct(m.risk.p_low), pct(m.risk.p_high))}
+              <strong>{L.risk}.</strong> {m.risk.tierLabel ? `${m.risk.tierLabel}. ` : ''}
+              {k.check.riskText(pct(m.risk.p_lead), pct(m.risk.p_low), pct(m.risk.p_high))}
             </p>
           )}
           {m.nextSteps.length > 0 && (
@@ -273,7 +329,15 @@ export function AddressCheck({
           )}
           <p className="note">{L.notWaterTest}</p>
           <p className="muted cite">
-            {L.sourceLine(m.source || m.provenance, m.fetchedAt ? formatDateTime(m.fetchedAt) : '')}
+            {L.sourceLine(
+              [res?.source.title, res?.source.publisher].filter(Boolean).join(', '),
+              res?.source.fetchedAt ? formatDateTime(res.source.fetchedAt) : '',
+            )}{' '}
+            {res?.source.url && (
+              <a href={res.source.url} target="_blank" rel="noreferrer">
+                {k.tabs.compliance.sourceLink}
+              </a>
+            )}
           </p>
           <div className="btn-row">
             {m.line_id && (
