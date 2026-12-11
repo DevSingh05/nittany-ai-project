@@ -1033,3 +1033,11 @@ footer p {
     display: none;
   }
 }
+
+.field select {
+  max-width: 100%;
+}
+.field {
+  min-width: 0;
+  max-width: 100%;
+}
