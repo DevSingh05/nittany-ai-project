@@ -1,4 +1,4 @@
-"""Generate the synthetic demo documents (PNG) for the three personas.
+"""Generate the synthetic demo documents (PNG) for the demo personas.
 
     cd backend && uv run python scripts/make_demo_docs.py
 
@@ -21,6 +21,8 @@ sys.path.insert(0, str(BACKEND))
 from app.demo.personas import (
     JAMES_DOCTOR,
     JAMES_NOTICE,
+    JORDAN_AID,
+    JORDAN_SNAP_NOTICE,
     MARIA_STUB_1,
     MARIA_STUB_2,
     PRIYA_ENROLLMENT,
@@ -397,6 +399,112 @@ def enrollment_letter(doc: ExtractedDocument) -> Page:
     return p
 
 
+def aid_offer(doc: ExtractedDocument) -> Page:
+    f = doc.fields
+    p = Page()
+    p.text("Mountain Laurel University (sample)", 34, "bold", fill=(91, 33, 182))
+    p.text("Office of Student Aid  ·  Altoona Campus (fictional)", 22, fill=MUTED)
+    p.text("1 Imaginary Hall, Altoona, PA 00000  ·  studentaid@example.edu", 19, fill=MUTED)
+    p.rule((91, 33, 182), 4, 40)
+    p.text(us_date(str(f["offer_date"])), 22)
+    p.gap(16)
+    p.text(f"{f['award_year']} FINANCIAL AID OFFER", 30, "bold")
+    p.gap(6)
+    p.table(
+        ["Student information", ""],
+        [
+            ["Student", str(f["student"])],
+            ["Student ID", "SAMPLE-55120"],
+            ["Term", str(f["term"])],
+            ["Enrollment status", f"Half-time ({f['credits']} credits)"],
+            ["Class standing", "Sophomore"],
+        ],
+        [0, 500],
+        size=22,
+    )
+    p.gap(10)
+    ws, pell = float(f["work_study_award"]), float(f["federal_pell_grant"])
+    p.table(
+        ["Award", "Fall", "Spring", "Year"],
+        [
+            ["Federal Pell Grant", money(pell / 2), money(pell / 2), money(pell)],
+            ["Federal Work-Study", money(ws / 2), money(ws / 2), money(ws)],
+            ["Total offered", money((pell + ws) / 2), money((pell + ws) / 2), money(pell + ws)],
+        ],
+        [0, 560, 760, 900],
+        size=22,
+        bold_last=True,
+    )
+    p.gap(14)
+    p.para(
+        "Federal Work-Study is paid as you work in an approved campus job, up to the amount above. "
+        "It is not taken off your bill. Your department supervisor sets your schedule."
+    )
+    p.para(
+        "Awards assume half-time enrollment. If your credits change, your aid may change. "
+        "Accept or decline each award in the student portal (sample)."
+    )
+    p.gap(20)
+    p.text("Office of Student Aid (fictional)", 22, "bold")
+    p.gap(20)
+    p.text("This offer is a sample created for a student project. It was not sent by any school.",
+           18, fill=MUTED)  # fmt: skip
+    return p
+
+
+def snap_denial(doc: ExtractedDocument, address: list[str]) -> Page:
+    f = doc.fields
+    p = Page()
+    p.text("Pennsylvania Department of Human Services (sample)", 34, "bold")
+    p.text(f"{f['county']} County Assistance Office (sample)  ·  Office of Income Maintenance", 20,
+           fill=MUTED)  # fmt: skip
+    p.text("100 Example Plaza, Suite 0, Sampletown, PA 00000  ·  Phone (555) 010-0142", 20,
+           fill=MUTED)  # fmt: skip
+    p.gap(6)
+    p.rule((30, 58, 138), 4)
+    p.text(f"Notice date: {us_date(str(f['notice_date']))}", 22, advance=False)
+    p.right(f"Case number: {f['case_number']}", 22, "bold")
+    p.y += 32
+    p.right("Notice code: SN-DN (sample)", 18, y=p.y, fill=MUTED)
+    p.gap(18)
+    for line in address:
+        p.text(line, 22)
+    p.gap(26)
+    p.text("NOTICE OF DECISION: SNAP", 30, "bold")
+    p.gap(8)
+    top = p.y
+    p.gap(16)
+    p.text("Your application for SNAP is DENIED", 28, "bold", x=MARGIN + 10)
+    p.para(
+        f"We looked at your application dated {us_date(str(f['application_date']))}.", 22,
+        x=MARGIN + 10, gap=4,
+    )  # fmt: skip
+    p.text("Reason:", 22, "bold", x=MARGIN + 10)
+    p.para(str(f["reason_text"]), 24, "bold", x=MARGIN + 30, gap=4)
+    p.text("Rule used: 7 CFR 273.5 (sample)", 20, x=MARGIN + 10, fill=MUTED)
+    p.gap(8)
+    p.box(top, p.y)
+    p.gap(28)
+    p.text("Your right to appeal", 26, "bold")
+    p.para(
+        "If you think this decision is wrong, you can ask for a fair hearing. You can also "
+        "apply again at any time. Use the appeal form that came with this notice, or call or "
+        "write your County Assistance Office."
+    )
+    p.para(
+        "For SNAP, you may ask for a hearing within 90 days of the date of this notice."
+    )
+    p.para(
+        "Si necesita esta carta en español, llame a su oficina de asistencia del condado "
+        "(número de ejemplo arriba).",
+        20,
+    )
+    p.gap(10)
+    p.text("This notice is a sample created for a student project. It was not sent by any "
+           "government agency.", 18, fill=MUTED)  # fmt: skip
+    return p
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
 
@@ -442,6 +550,12 @@ def main() -> None:
         pay_date="2027-01-15",
         student_fica_exempt=True,
     ).finish(OUT / "priya-paystub.png")
+
+    aid_offer(JORDAN_AID).finish(OUT / "jordan-aid-offer.png")
+    snap_denial(
+        JORDAN_SNAP_NOTICE,
+        ["Jordan Ellis", "19 Notreal Avenue, Apt 3", "Altoona, PA 00000"],
+    ).finish(OUT / "jordan-snap-denial.png")
 
 
 if __name__ == "__main__":

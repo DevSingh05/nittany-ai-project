@@ -41,6 +41,14 @@ class Facts(BaseModel):
     # SNAP student rule (7 CFR 273.5): enrolled at least half-time in a college or university
     higher_education_student: bool | None = None
     work_study: bool | None = None  # has a federal or state work-study job
+    # SNAP student exemptions (7 CFR 273.5(b); PA DHS "SNAP for college students"), all optional.
+    receiving_tanf: bool | None = None  # 273.5(b)(3)
+    in_approved_ce_program: bool | None = None  # 273.5(b)(11): Act 101, TRIO, Chafee ETG, ...
+    child_under_6: bool | None = None  # 273.5(b)(8): cares for a household child under 6
+    child_6_to_11_without_care: bool | None = None  # 273.5(b)(9): child 6-11, no adequate care
+    single_parent_child_under_12: bool | None = None  # 273.5(b)(10): needs full-time enrollment
+    # PA: no meal plan, or one with 10 or fewer meals a week (averaged over the term). 0 = none.
+    meal_plan_meals_per_week: float | None = None
 
     # household / caregiving
     parent_of_child_under_14: bool | None = None  # Medicaid: dependent child 13 or under
@@ -67,6 +75,9 @@ class Facts(BaseModel):
     # dates
     renewal_date: date | None = None
     notice_date: date | None = None
+    # SNAP denial notice (snap_notice document): the fair-hearing clock runs from this date.
+    snap_denied: bool | None = None
+    snap_denial_date: date | None = None
 
 
 # ---------- Document extraction ----------
@@ -77,6 +88,8 @@ class DocType(StrEnum):
     paystub = "paystub"
     school_enrollment = "school_enrollment"
     medical_note = "medical_note"
+    financial_aid_offer = "financial_aid_offer"  # aid offer: work-study award, enrollment, term
+    snap_notice = "snap_notice"  # SNAP denial or verification notice
     other = "other"
 
 
