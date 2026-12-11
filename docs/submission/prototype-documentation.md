@@ -262,6 +262,22 @@ We'll ask every partner the same three questions: what makes people lose coverag
 | Mar 17 – 26 | 5-minute video and one-page executive summary. |
 | **Apr 15 2027** | Pitch, eleven weeks before PA enforcement starts on July 1. |
 
+### Scaling pathway: navigators (proposed, pending team approval)
+
+How CoverageKeeper gets bigger without ever submitting anything itself. Each step keeps a human in charge of the submission.
+
+| Level | What CoverageKeeper does | Who submits to DHS |
+|---|---|---|
+| 0 (prototype) | Verdict, cited rules, proof packet | The person, through COMPASS, the myCOMPASS PA app, mail, fax or their County Assistance Office |
+| 1: Guided submit | Tells the person which file goes where in myCOMPASS, and by when | The person |
+| 2: Navigator tool (the scaling path) | A legal aid or health center worker sees many clients' facts, verdicts, missing documents and deadlines on one screen, and the packet is ready to send | The navigator, as the client's authorized representative (7 CFR 273.2(n) for SNAP) |
+
+**Why level 2:** navigators at FQHCs and legal aid already do this by hand, one client at a time. A tool that does the prep lets each navigator handle more clients and spend their time on the hard cases. It's also how we'd sell it, to organizations rather than to individuals.
+
+**What we won't do:** CoverageKeeper doesn't log into anyone's COMPASS account or submit for them. That would mean holding the login to someone's benefits account, a wrong upload could cost someone their coverage, and there is no public COMPASS API, so we'd have to drive the website, which breaks whenever the site changes. Automated submission is only worth revisiting with DHS as a partner, for example through an official API.
+
+**Open questions for discovery (§8):** how clients send proof today and where it fails; whether navigators would use a multi-client view; Pennsylvania's authorized-representative process for Medicaid and SNAP.
+
 ---
 
 ## 10. Success metrics
