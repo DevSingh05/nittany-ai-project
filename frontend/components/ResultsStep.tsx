@@ -20,9 +20,10 @@ import {
 } from "lucide-react";
 import { useId, useState } from "react";
 import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } from "@/lib/i18n";
-import type { EvaluateResponse, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
+import type { EvaluateResponse, ExtractedDocument, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
 import { FactsPanel } from "./FactsPanel";
 import { InsightsCard } from "./InsightsPanel";
+import { NextSteps } from "./NextSteps";
 import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "./ui";
 
 export function ResultsStep({
@@ -34,7 +35,9 @@ export function ResultsStep({
   onRetry,
   onMoreQuestions,
   packet,
+  documents = [],
 }: {
+  documents?: ExtractedDocument[];
   lang: Lang;
   facts: Facts;
   result: EvaluateResponse | null;
@@ -189,6 +192,8 @@ export function ResultsStep({
             </section>
             <FactsPanel facts={facts} lang={lang} />
           </div>
+
+          <NextSteps lang={lang} facts={facts} results={result.results} documents={documents} name={packet.name} />
 
           {result.results.some((r) => r.program === "snap") && <InsightsCard lang={lang} />}
 
