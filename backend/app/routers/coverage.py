@@ -1,0 +1,53 @@
+"""CoverageKeeper endpoints. Each route is a thin call into its module."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, File, UploadFile
+from fastapi.responses import Response
+
+from ..demo.personas import list_personas
+from ..extract import extract_document
+from ..interview import run_interview
+from ..packet import build_packet
+from ..rules.engine import evaluate as evaluate_facts
+from ..schemas import (
+    EvaluateRequest,
+    EvaluateResponse,
+    ExtractedDocument,
+    InterviewRequest,
+    InterviewResponse,
+    PacketRequest,
+    Persona,
+)
+
+router = APIRouter(prefix="/api", tags=["coverage"])
+
+
+@router.post("/evaluate", response_model=EvaluateResponse)
+def evaluate(req: EvaluateRequest) -> EvaluateResponse:
+    """Deterministic rules engine (app/rules/). No LLM."""
+    return evaluate_facts(req.facts)
+
+
+@router.post("/documents/extract", response_model=ExtractedDocument)
+async def extract(file: Annotated[UploadFile, File()]) -> ExtractedDocument:
+    """Claude vision extraction (app/extract.py)."""
+    return await extract_document(file)
+
+
+@router.post("/interview", response_model=InterviewResponse)
+def interview(req: InterviewRequest) -> InterviewResponse:
+    """Claude interviewer (app/interview.py). Never decides eligibility."""
+    return run_interview(req)
+
+
+@router.post("/packet")
+def packet(req: PacketRequest) -> Response:
+    """PDF proof packet (app/packet.py)."""
+    return build_packet(req)
+
+
+@router.get("/personas", response_model=list[Persona])
+def personas() -> list[Persona]:
+    """Demo personas (app/demo/personas.py)."""
+    return list_personas()

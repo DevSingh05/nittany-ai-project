@@ -1,0 +1,223 @@
+"""Shared API contract for CoverageKeeper. Every agent builds against these models.
+
+Change this file only with a note on the Message Board: frontend and backend both depend on it.
+"""
+
+from datetime import date
+from enum import StrEnum
+
+from pydantic import BaseModel, Field, model_validator
+
+
+class Lang(StrEnum):
+    en = "en"
+    es = "es"
+
+
+class Program(StrEnum):
+    medicaid = "medicaid"  # PA Medicaid expansion adults, 19-64
+    snap = "snap"  # SNAP able-bodied adults (ABAWD rules)
+
+
+# ---------- Facts about the person (filled by extraction + interview) ----------
+
+
+class Facts(BaseModel):
+    """Everything the rules engine may look at. None means unknown, not false."""
+
+    age: int | None = None
+    programs: list[Program] = Field(default_factory=lambda: [Program.medicaid])
+    county: str | None = None
+
+    # work / income (monthly)
+    monthly_work_hours: float | None = None
+    monthly_earned_income: float | None = None
+    monthly_volunteer_hours: float | None = None
+    monthly_job_training_hours: float | None = None
+
+    # school
+    enrolled_in_school: bool | None = None
+    school_enrollment_level: str | None = None  # "full_time" | "half_time" | "less_than_half_time"
+    # SNAP student rule (7 CFR 273.5): enrolled at least half-time in a college or university
+    higher_education_student: bool | None = None
+    work_study: bool | None = None  # has a federal or state work-study job
+    # SNAP student exemptions (7 CFR 273.5(b); PA DHS "SNAP for college students"), all optional.
+    receiving_tanf: bool | None = None  # 273.5(b)(3)
+    in_approved_ce_program: bool | None = None  # 273.5(b)(11): Act 101, TRIO, Chafee ETG, ...
+    child_under_6: bool | None = None  # 273.5(b)(8): cares for a household child under 6
+    child_6_to_11_without_care: bool | None = None  # 273.5(b)(9): child 6-11, no adequate care
+    single_parent_child_under_12: bool | None = None  # 273.5(b)(10): needs full-time enrollment
+    # PA: no meal plan, or one with 10 or fewer meals a week (averaged over the term). 0 = none.
+    meal_plan_meals_per_week: float | None = None
+
+    # household / caregiving
+    parent_of_child_under_14: bool | None = None  # Medicaid: dependent child 13 or under
+    parent_of_child_under_18: bool | None = None  # SNAP rule
+    caregiver_of_disabled_person: bool | None = None
+    pregnant_or_postpartum: bool | None = None  # Medicaid counts both
+    pregnant: bool | None = None  # pregnant now (SNAP counts pregnancy only)
+
+    # health
+    medically_frail: bool | None = None
+    has_disability: bool | None = None
+    in_sud_treatment: bool | None = None
+    recent_hospital_or_inpatient: bool | None = None
+
+    # other statuses
+    veteran: bool | None = None
+    va_total_disability: bool | None = None  # VA total (100%) disability rating
+    tribal_member: bool | None = None
+    recently_incarcerated: bool | None = None
+    receiving_unemployment: bool | None = None
+    homeless: bool | None = None
+    former_foster_youth_under_26: bool | None = None
+
+    # dates
+    renewal_date: date | None = None
+    notice_date: date | None = None
+    # SNAP denial notice (snap_notice document): the fair-hearing clock runs from this date.
+    snap_denied: bool | None = None
+    snap_denial_date: date | None = None
+
+
+# ---------- Document extraction ----------
+
+
+class DocType(StrEnum):
+    dhs_notice = "dhs_notice"
+    paystub = "paystub"
+    school_enrollment = "school_enrollment"
+    medical_note = "medical_note"
+    financial_aid_offer = "financial_aid_offer"  # aid offer: work-study award, enrollment, term
+    snap_notice = "snap_notice"  # SNAP denial or verification notice
+    other = "other"
+
+
+CONFIRM_BELOW = 0.8  # fields under this confidence go to needs_confirmation
+
+
+class ExtractedDocument(BaseModel):
+    doc_type: DocType
+    summary: str  # one plain-language sentence
+    fields: dict[str, str | float | int | bool | None] = Field(default_factory=dict)
+    facts_update: Facts  # facts this document supports (merge into session facts)
+    confidence: float = Field(ge=0, le=1)
+    filename: str | None = None
+    # Per-field confidence (0..1) and the exact text on the document that supports each field.
+    field_confidence: dict[str, float] = Field(default_factory=dict)
+    field_quotes: dict[str, str] = Field(default_factory=dict)
+    # Field names the person should confirm (confidence below CONFIRM_BELOW). Filled automatically
+    # from field_confidence when left empty.
+    needs_confirmation: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _fill_needs_confirmation(self) -> "ExtractedDocument":
+        if not self.needs_confirmation and self.field_confidence:
+            self.needs_confirmation = [
+                k for k, v in self.field_confidence.items() if v < CONFIRM_BELOW
+            ]
+        return self
+
+
+# ---------- Eligibility (deterministic rules engine; no LLM) ----------
+
+
+class Status(StrEnum):
+    exempt = "exempt"
+    compliant = "compliant"
+    at_risk = "at_risk"
+    needs_info = "needs_info"
+
+
+class RuleHit(BaseModel):
+    rule_id: str  # e.g. "MA-EX-CAREGIVER"
+    title: str
+    met: bool | None  # None = can't tell yet
+    explanation: str
+    citation_url: str
+    evidence_needed: list[str] = Field(default_factory=list)  # documents that prove it
+
+
+class ProgramResult(BaseModel):
+    program: Program
+    status: Status
+    hits: list[RuleHit]
+    missing_facts: list[str] = Field(default_factory=list)  # Facts field names to ask about
+    deadline: date | None = None
+
+
+class EvaluateRequest(BaseModel):
+    facts: Facts
+
+
+class EvaluateResponse(BaseModel):
+    results: list[ProgramResult]
+    rules_version: str
+    disclaimer: str
+    # Who decided: always the deterministic rules engine, never the model.
+    decided_by: str = "rules-engine"
+    # e.g. "Decision made by CoverageKeeper rules engine v2026-12-10 (MA-EX-CAREGIVER), not by AI."
+    decision_note: str = ""
+
+
+# ---------- Interview (Claude) ----------
+
+
+class ChatMessage(BaseModel):
+    role: str  # "user" | "assistant"
+    content: str
+
+
+class InterviewRequest(BaseModel):
+    messages: list[ChatMessage]
+    facts: Facts
+    lang: Lang = Lang.en
+    # Facts field names (from ProgramResult.missing_facts) to ask about first.
+    missing_facts: list[str] = Field(default_factory=list)
+    # Extracted documents, so the provenance guard can accept numbers that come from them.
+    documents: list[ExtractedDocument] = Field(default_factory=list)
+    # Demo switch: corrupt one number in the draft reply so the guard visibly catches it.
+    tamper: bool = False
+
+
+class GuardReport(BaseModel):
+    """What the provenance guard did to this reply (app/guard.py)."""
+
+    checked: int = 0  # quantities checked, across every draft
+    verified: int = 0  # quantities in the delivered reply, all traced to a source
+    rejected: list[str] = Field(default_factory=list)  # quantities with no source, as written
+    repaired: bool = False  # the model fixed it on the second try
+    fallback_used: bool = False  # both drafts failed, so a template question was sent
+    tampered: bool = False  # the demo tamper switch was on
+
+
+class InterviewResponse(BaseModel):
+    reply: str
+    facts: Facts  # updated facts
+    done: bool  # true when the rules engine has what it needs
+    guard: GuardReport | None = None
+
+
+# ---------- Packet ----------
+
+
+class PacketRequest(BaseModel):
+    facts: Facts
+    results: list[ProgramResult]
+    documents: list[ExtractedDocument] = Field(default_factory=list)
+    lang: Lang = Lang.en
+    name: str | None = None
+
+
+# ---------- Demo personas ----------
+
+
+class Persona(BaseModel):
+    id: str
+    name: str
+    tagline: str
+    facts: Facts
+    documents: list[ExtractedDocument]
+    sample_files: list[str] = Field(
+        default_factory=list
+    )  # paths under /demo-docs/ in frontend public/
