@@ -376,6 +376,7 @@ PRIYA = Persona(
         school_enrollment_level="half_time",
         higher_education_student=True,
         # work_study left unknown on purpose: the interview resolves the SNAP student rule.
+        meal_plan_meals_per_week=0,  # lives off campus, no meal plan
         parent_of_child_under_14=False,
         parent_of_child_under_18=False,
         caregiver_of_disabled_person=False,
@@ -402,7 +403,148 @@ PRIYA = Persona(
     ],
 )
 
-PERSONAS: list[Persona] = [MARIA, JAMES, PRIYA]
+
+# ---------- Jordan: student with Work-Study, wrongly denied SNAP -> exemption met ----------
+
+JORDAN_AID = ExtractedDocument(
+    doc_type=DocType.financial_aid_offer,
+    filename="jordan-aid-offer.png",
+    summary=(
+        "Financial aid offer for the 2026-2027 award year. Jordan is enrolled half-time (9 "
+        "credits) for Fall 2026 and has a Federal Work-Study award of $2,500."
+    ),
+    fields={
+        "school": "Mountain Laurel University, Altoona Campus (sample)",
+        "student": "Jordan Ellis",
+        "award_year": "2026-2027",
+        "term": "Fall 2026",
+        "enrollment_status": "half_time",
+        "credits": 9,
+        "work_study_award": 2500,
+        "federal_pell_grant": 3100,
+        "offer_date": "2026-07-15",
+    },
+    facts_update=Facts(
+        enrolled_in_school=True,
+        school_enrollment_level="half_time",
+        higher_education_student=True,
+        work_study=True,
+    ),
+    confidence=0.94,
+    field_confidence={
+        "school": 0.96,
+        "student": 0.98,
+        "award_year": 0.95,
+        "term": 0.93,
+        "enrollment_status": 0.92,
+        "credits": 0.93,
+        "work_study_award": 0.95,
+        "federal_pell_grant": 0.94,
+        "offer_date": 0.9,
+    },
+    field_quotes={
+        "student": "Jordan Ellis",
+        "award_year": "2026-2027",
+        "enrollment_status": "Half-time (9 credits)",
+        "work_study_award": "Federal Work-Study  $2,500.00",
+        "federal_pell_grant": "Federal Pell Grant  $3,100.00",
+    },
+)
+
+JORDAN_SNAP_NOTICE = ExtractedDocument(
+    doc_type=DocType.snap_notice,
+    filename="jordan-snap-denial.png",
+    summary=(
+        "SNAP notice dated Dec 1, 2026 denying Jordan's SNAP application. The reason given is "
+        '"college students are not eligible for SNAP."'
+    ),
+    fields={
+        "agency": "Pennsylvania Department of Human Services (sample)",
+        "recipient": "Jordan Ellis",
+        "case_number": "SAMPLE-0144-2087",
+        "notice_type": "denial",
+        "notice_date": "2026-12-01",
+        "application_date": "2026-11-10",
+        "reason_text": "College students are not eligible for SNAP.",
+        "county": "Blair",
+        "fair_hearing_deadline_computed": "2027-03-01",
+    },
+    facts_update=Facts(
+        programs=[Program.medicaid, Program.snap],
+        county="Blair",
+        snap_denied=True,
+        snap_denial_date=date(2026, 12, 1),
+    ),
+    confidence=0.93,
+    field_confidence={
+        "agency": 0.97,
+        "recipient": 0.98,
+        "case_number": 0.9,
+        "notice_type": 0.95,
+        "notice_date": 0.96,
+        "application_date": 0.92,
+        "reason_text": 0.94,
+        "county": 0.95,
+        "fair_hearing_deadline_computed": 0.96,
+    },
+    field_quotes={
+        "recipient": "Jordan Ellis",
+        "case_number": "Case number: SAMPLE-0144-2087",
+        "notice_type": "Your application for SNAP is DENIED",
+        "notice_date": "Notice date: December 1, 2026",
+        "reason_text": "College students are not eligible for SNAP.",
+    },
+)
+
+JORDAN = Persona(
+    id="jordan",
+    name="Jordan Ellis",
+    tagline=(
+        "20, Penn State Altoona sophomore (fictional). First-gen, Work-Study job 8 hr/week, "
+        "denied SNAP for being a student."
+    ),
+    facts=Facts(
+        age=20,
+        programs=[Program.medicaid, Program.snap],
+        county="Blair",
+        monthly_work_hours=34.4,  # 8 hr/week x 4.3
+        monthly_earned_income=412.8,  # 34.4 hr x $12
+        monthly_volunteer_hours=0,
+        monthly_job_training_hours=0,
+        enrolled_in_school=True,
+        school_enrollment_level="half_time",
+        higher_education_student=True,
+        work_study=True,
+        meal_plan_meals_per_week=0,  # lives off campus, no dorm meal plan
+        in_approved_ce_program=False,
+        receiving_tanf=False,
+        parent_of_child_under_14=False,
+        parent_of_child_under_18=False,
+        caregiver_of_disabled_person=False,
+        pregnant_or_postpartum=False,
+        pregnant=False,
+        medically_frail=False,
+        has_disability=False,
+        in_sud_treatment=False,
+        recent_hospital_or_inpatient=False,
+        veteran=False,
+        tribal_member=False,
+        recently_incarcerated=False,
+        receiving_unemployment=False,
+        homeless=False,
+        former_foster_youth_under_26=False,
+        snap_denied=True,
+        snap_denial_date=date(2026, 12, 1),
+        renewal_date=date(2027, 6, 30),  # Medicaid renewal (told to us in the interview)
+    ),
+    documents=[JORDAN_AID, JORDAN_SNAP_NOTICE],
+    sample_files=[
+        f"{DEMO_DOCS}/jordan-aid-offer.png",
+        f"{DEMO_DOCS}/jordan-snap-denial.png",
+    ],
+)
+
+PERSONAS: list[Persona] = [MARIA, JAMES, PRIYA, JORDAN]
 
 
 def list_personas() -> list[Persona]:
@@ -423,6 +565,8 @@ GENERIC_DOC = ExtractedDocument(
 )
 
 _KEYWORDS: list[tuple[tuple[str, ...], ExtractedDocument]] = [
+    (("aid-offer", "aid_offer", "financial-aid", "award", "work-study", "ayuda"), JORDAN_AID),
+    (("snap", "denial", "denied", "negado"), JORDAN_SNAP_NOTICE),
     (("paystub", "pay-stub", "pay_stub", "payslip", "earnings", "talon"), MARIA_STUB_1),
     (("enroll", "school", "registrar", "matricula"), PRIYA_ENROLLMENT),
     (("doctor", "medical", "clinician", "physician", "medico"), JAMES_DOCTOR),

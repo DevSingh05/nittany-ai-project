@@ -17,6 +17,7 @@ from .base import (
     Rule,
     Tri,
     any_true,
+    at_least,
     fmt_hours,
     hours_at_least,
     hours_total,
@@ -43,6 +44,27 @@ CFR_273_7 = "https://www.ecfr.gov/current/title-7/section-273.7"
 CFR_273_24 = "https://www.ecfr.gov/current/title-7/section-273.24"
 PA_ABAWD = "https://www.pa.gov/agencies/dhs/resources/snap/snap-work-requirements-abawds"
 FNS_STUDENTS = "https://www.fns.usda.gov/snap/students"
+PA_STUDENTS = "https://www.pa.gov/agencies/dhs/resources/snap/snap-college-students.html"
+PA_CE_PROGRAMS = (
+    "https://www.pa.gov/agencies/dhs/resources/snap/snap-college-employability-programs.html"
+)
+CFR_273_15 = "https://www.ecfr.gov/current/title-7/section-273.15"
+PA_CODE_275_3 = (
+    "https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/055/"
+    "chapter275/s275.3.html"
+)
+
+
+def cfr_273_5(par: str) -> str:
+    """Deep link to a paragraph of 7 CFR 273.5, e.g. "b)(6"."""
+    return f"{CFR_273_5}#p-273.5({par})"
+
+
+# PA DHS: a meal plan of 10 or fewer meals a week (averaged over the term) does not block SNAP.
+MAX_MEAL_PLAN_MEALS_PER_WEEK = 10
+# 55 Pa. Code 275.3(b)(4) and 7 CFR 273.15(g): 90 days from the CAO's action to ask for a
+# SNAP fair hearing.
+SNAP_FAIR_HEARING_DAYS = 90
 
 NOTES = """\
 Uncertainties and choices (SNAP):
@@ -70,8 +92,23 @@ Uncertainties and choices (SNAP):
   (at_risk). TANF and placement in a job-training program are not modeled, so the "no" text
   tells the person to mention them to the CAO.
 - Student exemption for a parent depends on child age (under 6, or 6-11 without child care,
-  or single full-time parent of a child under 12). We only know "under 14", so a parent gives
-  "can't tell".
+  or single full-time parent of a child under 12): child_under_6, child_6_to_11_without_care,
+  single_parent_child_under_12. If all are unknown and we only know "child under 14", the result
+  is "can't tell". No child under 14 (or under 18) means all three are no.
+- PA phrases the single-parent exemption as "child age 6-11"; 7 CFR 273.5(b)(10) says "under
+  12". We follow the regulation (a child under 6 is covered by (b)(8) anyway).
+- Each student exemption is its own rule (kind student_exemption, SNAP-STU-*), shown only for
+  people who are or may be college students. SNAP-STUDENT-ELIG combines them.
+- receiving_tanf and in_approved_ce_program only count when known to be yes. Unknown does not
+  hold the result at "can't tell", so older facts (before these fields existed) score as before;
+  the interview asks about both for students.
+- Meal plan (PA DHS college student page): no meal plan, or 10 or fewer meals a week averaged
+  over the semester. More than 10 a week means the student can't get SNAP on their own; this
+  matches the federal rule that a plan giving most of a person's meals (more than half of three
+  meals a day) makes them an institutional resident (7 CFR 273.1). Unknown is not held against
+  the person (soft gate).
+- Not modeled: self-employed earning 20 x federal minimum wage a week ($145, 273.5(b)(5)),
+  on-the-job training (273.5(b)(7)), community college career majors (PA).
 - Volunteer hours count as "unpaid work" (7 CFR 273.24(a)(2)(iii)). PA sets required
   workfare hours case by case; we use 80 combined.
 - Not modeled (no Facts field): TANF compliance, the 3-countable-months clock, area waivers
@@ -109,55 +146,161 @@ def _works_30(facts: Facts, _: Context) -> Tri:
     )
 
 
-def _student_child(facts: Facts) -> Tri:
-    """Child-based student exemptions need a child under 12. We only know "under 14"."""
-    if facts.parent_of_child_under_14 is False or facts.parent_of_child_under_18 is False:
+def is_student(f: Facts) -> Tri:
+    """At least half-time in higher education (fallback: enrolled half-time or more)."""
+    if f.higher_education_student is not None:
+        return f.higher_education_student
+    return None if school_half_time_or_more(f) is not False else False
+
+
+def student_rule_applies(f: Facts) -> Tri:
+    """True if the 7 CFR 273.5 student rule covers this person (student, ages 18-49)."""
+    if f.age is not None and not (18 <= f.age <= 49):
         return False
+    student = is_student(f)
+    if student is False:
+        return False
+    if f.higher_education_student is True and f.age is not None:
+        return True
     return None
+
+
+def _no_young_children(f: Facts) -> bool:
+    return f.parent_of_child_under_14 is False or f.parent_of_child_under_18 is False
+
+
+def _kid(f: Facts, name: str) -> Tri:
+    v = getattr(f, name)
+    if v is None and _no_young_children(f):
+        return False
+    return v
+
+
+def _stu_age(f: Facts, _: Context) -> Tri:
+    return None if f.age is None else (f.age < 18 or f.age >= 50)
+
+
+def _stu_work20(f: Facts, _: Context) -> Tri:
+    return at_least(f.monthly_work_hours, WORK_HOURS_PER_MONTH)
+
+
+def _stu_single_parent(f: Facts, _: Context) -> Tri:
+    single = _kid(f, "single_parent_child_under_12")
+    if single is not True:
+        return single
+    level = f.school_enrollment_level
+    return None if level is None else level == "full_time"
+
+
+def _stu_child_any(f: Facts) -> Tri:
+    return any_true(
+        _kid(f, "child_under_6"),
+        _kid(f, "child_6_to_11_without_care"),
+        _stu_single_parent(f, Context()),
+    )
 
 
 def _student_rule_ok(facts: Facts, _: Context) -> Tri:
     """True = the student rule doesn't block SNAP; False = it does (see NOTES)."""
-    if facts.age is not None and not (18 <= facts.age <= 49):
+    applies = student_rule_applies(facts)
+    if applies is False:
         return True
-    if facts.higher_education_student is False:
-        return True
-    if facts.higher_education_student is None and school_half_time_or_more(facts) is False:
-        return True
-    # 7 CFR 273.5(b) exemptions we can see.
-    hours = facts.monthly_work_hours
     exemption = any_true(
-        facts.work_study,  # 273.5(b)(6)(ii)
-        None if hours is None else hours >= WORK_HOURS_PER_MONTH,  # 273.5(b)(6)(i)
+        facts.work_study,  # 273.5(b)(6)
+        _stu_work20(facts, Context()),  # 273.5(b)(5)
         facts.medically_frail,  # 273.5(b)(2)
         facts.has_disability,
-        _student_child(facts),  # 273.5(b)(5), (7), (8)
+        _stu_child_any(facts),  # 273.5(b)(8), (9), (10)
     )
-    if exemption is True:
+    # 273.5(b)(3) TANF and (b)(11) approved programs: only a known "yes" counts (see NOTES).
+    if exemption is True or facts.receiving_tanf is True or facts.in_approved_ce_program is True:
         return True
-    if exemption is False and facts.higher_education_student is True and facts.age is not None:
+    if exemption is False and applies is True:
         return False
     return None
+
+
+def _student_missing(f: Facts) -> list[str]:
+    out = [n for n in ("age", "higher_education_student") if getattr(f, n) is None]
+    out += [
+        n
+        for n in ("work_study", "monthly_work_hours", "medically_frail", "has_disability")
+        if getattr(f, n) is None
+    ]
+    if f.parent_of_child_under_14 is None and not _no_young_children(f):
+        out.append("parent_of_child_under_14")
+    elif f.parent_of_child_under_14 is True:
+        out += [
+            n
+            for n in ("child_under_6", "child_6_to_11_without_care", "single_parent_child_under_12")
+            if getattr(f, n) is None
+        ]
+    # TANF and approved programs only count when yes, so they are not "missing" (the interview
+    # still asks students about them).
+    return out
+
+
+def student_exemption_met(f: Facts) -> bool:
+    """The person is a college student 18-49 and meets a 273.5(b) exemption."""
+    return student_rule_applies(f) is True and _student_rule_ok(f, Context()) is True
+
+
+def _meal_plan_ok(f: Facts, _: Context) -> Tri:
+    if is_student(f) is False:
+        return True
+    meals = f.meal_plan_meals_per_week
+    return None if meals is None else meals <= MAX_MEAL_PLAN_MEALS_PER_WEEK
 
 
 def _student_yes(f: Facts) -> str:
     if f.age is not None and not (18 <= f.age <= 49):
         return "The SNAP college student rule is only for ages 18 to 49, so it does not apply."
-    if f.higher_education_student is False or (
-        f.higher_education_student is None and school_half_time_or_more(f) is False
-    ):
+    if student_rule_applies(f) is False:
         return (
             "You are not a college student at least half-time, so the SNAP college student "
             "rule does not apply."
         )
     if f.work_study is True:
         return (
-            "You have a Work-Study job. That is a student exemption, so the SNAP college "
-            "student rule does not stop you from getting SNAP."
+            "You have a Work-Study job. That is a student exemption (it counts no matter how "
+            "many hours you work or how much you earn), so the SNAP college student rule does "
+            "not stop you from getting SNAP."
+        )
+    if f.in_approved_ce_program is True:
+        return (
+            "You are in a DHS-approved program (like Act 101, TRIO or a Chafee grant). That is "
+            "a student exemption, so the SNAP college student rule does not stop you from "
+            "getting SNAP."
         )
     return (
         "You meet a student exemption, so the SNAP college student rule does not stop you "
         "from getting SNAP."
+    )
+
+
+def _stu(
+    rule_id: str,
+    title: str,
+    citation: str,
+    facts: tuple[str, ...],
+    predicate,
+    yes: str,
+    no: str,
+    unknown: str,
+    evidence: tuple[str, ...],
+) -> Rule:
+    return Rule(
+        rule_id=rule_id,
+        program=P,
+        kind=Kind.student_exemption,
+        title=title,
+        citation_url=citation,
+        facts=facts,
+        predicate=predicate,
+        yes=yes,
+        no=no,
+        unknown=unknown,
+        evidence_needed=evidence,
     )
 
 
@@ -352,8 +495,8 @@ RULES: list[Rule] = [
         kind=Kind.gate,
         title="College student rule (ages 18 to 49, half-time or more)",
         citation_url=CFR_273_5,
-        # Also reads enrolled_in_school / school_enrollment_level / parent_of_child_under_18 as
-        # fallbacks; only these are asked about.
+        # Also reads enrolled_in_school / school_enrollment_level / parent_of_child_under_18 and
+        # the child, TANF and approved-program fields; _student_missing picks what to ask.
         facts=(
             "age",
             "higher_education_student",
@@ -364,18 +507,153 @@ RULES: list[Rule] = [
             "parent_of_child_under_14",
         ),
         predicate=_student_rule_ok,
+        missing_fn=_student_missing,
         yes=_student_yes,
         no="You are a college student age 18 to 49, going at least half-time, and we did not "
         "find a student exemption (Work-Study, paid work 20 hours a week, a disability, or "
-        "caring for a young child). College students need one to get SNAP. If you get TANF "
-        "or were placed in a job-training program, tell your County Assistance Office.",
+        "caring for a young child). College students need one to get SNAP. If you get TANF, "
+        "or you are in a DHS-approved program like Act 101, TRIO or a Chafee grant, tell your "
+        "County Assistance Office: those count too.",
         unknown="College students 18 to 49 who go half-time or more can only get SNAP if "
         "they meet a student exemption. Common ones: Federal Work-Study, working 20 hours a "
-        "week, caring for a child under 6, a disability, or getting TANF. If your campus job "
-        "is Work-Study, you may qualify. Ask your financial aid office.",
+        "week, caring for a child under 6, a disability, getting TANF, or a DHS-approved "
+        "program like Act 101 or TRIO. If your campus job is Work-Study, you may qualify. "
+        "Ask your financial aid office.",
         evidence_needed=(
             "Financial aid letter showing Federal Work-Study, if you have it",
             "Pay stubs showing 20 hours a week of work, if you work that much",
         ),
+    ),
+    Rule(
+        rule_id="SNAP-STUDENT-MEALPLAN",
+        program=P,
+        kind=Kind.soft_gate,
+        title="College meal plan: 10 or fewer meals a week",
+        citation_url=PA_STUDENTS,
+        facts=("meal_plan_meals_per_week",),
+        predicate=_meal_plan_ok,
+        yes=lambda f: (
+            "You are not a college student, so a meal plan does not matter here."
+            if is_student(f) is False
+            else "You have no college meal plan."
+            if f.meal_plan_meals_per_week == 0
+            else f"Your meal plan gives {f.meal_plan_meals_per_week:g} meals a week. Plans "
+            "with 10 or fewer meals a week do not stop you from getting SNAP."
+        ),
+        no=lambda f: (
+            f"Your meal plan gives {fmt_hours(f.meal_plan_meals_per_week)} meals a week. In "
+            "Pennsylvania, a student whose meal plan gives more than 10 meals a week (averaged "
+            "over the semester) can't get SNAP. A smaller plan could change that."
+        ),
+        unknown="Do you have a college meal plan? Pennsylvania allows SNAP for students with "
+        "no meal plan or a plan of 10 or fewer meals a week.",
+        evidence_needed=("Meal plan statement or housing contract, if you have a meal plan",),
+    ),
+    _stu(
+        "SNAP-STU-WORKSTUDY",
+        "Student exemption: approved Work-Study (any hours or earnings)",
+        cfr_273_5("b)(6"),
+        ("work_study",),
+        _flag("work_study"),
+        yes="You have an approved federal or state Work-Study job. Pennsylvania counts this "
+        "no matter how many hours you work or how much you earn.",
+        no="You do not have a Work-Study job.",
+        unknown="Do you have a Federal or state Work-Study award? Check your financial aid "
+        "offer. It counts no matter how many hours you work.",
+        evidence=("Financial aid letter showing Federal Work-Study, if you have it",),
+    ),
+    _stu(
+        "SNAP-STU-WORK20",
+        "Student exemption: paid work 20 hours a week",
+        cfr_273_5("b)(5"),
+        ("monthly_work_hours",),
+        _stu_work20,
+        yes="You work at least 20 hours a week (80 a month) for pay.",
+        no="You work less than 20 hours a week for pay.",
+        unknown="How many hours a week do you work for pay? 20 or more is a student exemption.",
+        evidence=("Pay stubs showing 20 hours a week of work, if you work that much",),
+    ),
+    _stu(
+        "SNAP-STU-CHILD-UNDER-6",
+        "Student exemption: caring for a child under 6",
+        cfr_273_5("b)(8"),
+        ("child_under_6",),
+        lambda f, _: _kid(f, "child_under_6"),
+        yes="You care for a child under 6 who lives with you.",
+        no="You do not care for a child under 6.",
+        unknown="Do you care for a child under 6 who lives with you?",
+        evidence=("Birth certificate or record showing the child lives with you",),
+    ),
+    _stu(
+        "SNAP-STU-CHILD-6-11",
+        "Student exemption: child 6 to 11 without adequate child care",
+        cfr_273_5("b)(9"),
+        ("child_6_to_11_without_care",),
+        lambda f, _: _kid(f, "child_6_to_11_without_care"),
+        yes="You care for a child age 6 to 11 and can't get enough child care to attend "
+        "school and work 20 hours a week.",
+        no="You do not care for a child 6 to 11 who lacks child care.",
+        unknown="Do you care for a child age 6 to 11 and can't find child care?",
+        evidence=("Birth certificate or record showing the child lives with you",),
+    ),
+    _stu(
+        "SNAP-STU-SINGLE-PARENT",
+        "Student exemption: single parent, full-time, child under 12",
+        cfr_273_5("b)(10"),
+        ("single_parent_child_under_12", "school_enrollment_level"),
+        _stu_single_parent,
+        yes="You are a single parent going to school full-time and caring for a child under 12.",
+        no="This exemption needs a single parent who goes full-time and cares for a child "
+        "under 12.",
+        unknown="Are you a single parent caring for a child under 12, and do you go to school "
+        "full-time?",
+        evidence=("Enrollment letter showing full-time status",),
+    ),
+    _stu(
+        "SNAP-STU-ET-PROGRAM",
+        "Student exemption: DHS-approved program (Act 101, TRIO, Chafee ETG, ...)",
+        PA_CE_PROGRAMS,
+        ("in_approved_ce_program",),
+        _flag("in_approved_ce_program"),
+        yes="You are enrolled through a DHS-approved program to increase employability (for "
+        "example Act 101, TRIO, GEAR UP, ELECT, a Chafee grant or FosterEd). That is a "
+        "student exemption (7 CFR 273.5(b)(11)).",
+        no="You are not in a DHS-approved employability program.",
+        unknown="Are you in Act 101, TRIO, GEAR UP, ELECT, FosterEd or a Chafee grant program? "
+        "Pennsylvania counts these as a student exemption.",
+        evidence=("Letter from the program (Act 101, TRIO, Chafee ...) confirming you take part",),
+    ),
+    _stu(
+        "SNAP-STU-TANF",
+        "Student exemption: getting TANF cash assistance",
+        cfr_273_5("b)(3"),
+        ("receiving_tanf",),
+        _flag("receiving_tanf"),
+        yes="You get TANF cash assistance, which is a student exemption.",
+        no="You do not get TANF cash assistance.",
+        unknown="Do you get TANF (cash assistance)? That is a student exemption.",
+        evidence=("TANF approval notice",),
+    ),
+    _stu(
+        "SNAP-STU-AGE",
+        "Student exemption: under 18 or 50 and older",
+        cfr_273_5("b)(1"),
+        ("age",),
+        _stu_age,
+        yes="The college student rule only covers ages 18 to 49, so your age exempts you.",
+        no="You are between 18 and 49, so age does not exempt you from the student rule.",
+        unknown="How old are you? Students under 18 or 50 and older are exempt.",
+        evidence=("ID or birth certificate showing your age",),
+    ),
+    _stu(
+        "SNAP-STU-UNFIT",
+        "Student exemption: physically or mentally unfit",
+        cfr_273_5("b)(2"),
+        ("medically_frail", "has_disability"),
+        lambda f, _: any_true(f.medically_frail, f.has_disability),
+        yes="A health problem or disability means the student rule does not apply to you.",
+        no="You did not tell us about a health problem that keeps you from working.",
+        unknown="Does a physical or mental health problem limit you? That is a student exemption.",
+        evidence=("Doctor's statement that you can't work, or a disability award letter",),
     ),
 ]

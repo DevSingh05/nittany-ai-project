@@ -28,6 +28,13 @@ export interface Facts {
   // SNAP student rule (7 CFR 273.5): enrolled at least half-time in a college or university
   higher_education_student?: boolean | null;
   work_study?: boolean | null; // has a federal or state work-study job
+  // SNAP student exemptions (7 CFR 273.5(b); PA DHS), all optional
+  receiving_tanf?: boolean | null;
+  in_approved_ce_program?: boolean | null; // Act 101, TRIO, Chafee ETG, ...
+  child_under_6?: boolean | null;
+  child_6_to_11_without_care?: boolean | null;
+  single_parent_child_under_12?: boolean | null; // counts only with full-time enrollment
+  meal_plan_meals_per_week?: number | null; // 0 = no meal plan; more than 10 blocks SNAP in PA
 
   // household / caregiving
   parent_of_child_under_14?: boolean | null;
@@ -54,13 +61,33 @@ export interface Facts {
   // dates (ISO "YYYY-MM-DD")
   renewal_date?: string | null;
   notice_date?: string | null;
+  // SNAP denial notice: fair-hearing deadline is 90 days from this date
+  snap_denied?: boolean | null;
+  snap_denial_date?: string | null;
 }
 
-export type FactKey = keyof Facts;
+/** Facts added in #33. Kept out of FactKey until lib/i18n.ts has labels for them (factLabels is
+ * a Record<FactKey, string>); fold them in when the labels land. */
+export type StudentFactKey =
+  | "receiving_tanf"
+  | "in_approved_ce_program"
+  | "child_under_6"
+  | "child_6_to_11_without_care"
+  | "single_parent_child_under_12"
+  | "meal_plan_meals_per_week"
+  | "snap_denied"
+  | "snap_denial_date";
+
+export type FactKey = Exclude<keyof Facts, StudentFactKey>;
 
 // ---------- Document extraction ----------
 
 export type DocType = "dhs_notice" | "paystub" | "school_enrollment" | "medical_note" | "other";
+
+/** Doc types added in #33 (backend DocType has them). The API can return these in doc_type.
+ * Not yet in DocType because lib/i18n.ts docTypeLabels is a Record<DocType, string>; UploadStep
+ * falls back to the raw value. Merge into DocType when the labels land. */
+export type StudentDocType = "financial_aid_offer" | "snap_notice";
 
 export type FieldValue = string | number | boolean | null;
 
