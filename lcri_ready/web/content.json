@@ -144,7 +144,7 @@
   "map": {
     "aria": "Street map of {n} service lines on {streets} streets. {t1} lines are marked inspect first. The ranking table has the same information as text.",
     "street_unknown": "Street not given",
-    "more_streets": "{n} more streets not drawn. Streets with the most priority lines come first.",
+    "more_streets": "{n} more streets not drawn.",
     "street_count": "{n} lines",
     "legend_title": "Key",
     "legend_known": "Known material",
