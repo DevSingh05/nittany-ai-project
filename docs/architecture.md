@@ -6,10 +6,11 @@ browser ──► frontend (Next.js, :3000) ──► backend (FastAPI, :8000) �
                                                 └──► data/ + ml/ (datasets, models)
 ```
 
-- `frontend/app/page.tsx`: placeholder UI, calls `POST /api/analyze`.
-- `backend/app/main.py`: app, CORS, `/health`.
-- `backend/app/routers/core.py`: placeholder feature endpoint. Real feature routes go in `backend/app/routers/`.
+- `frontend/`: a single-page flow (landing → documents → questions → results → packet). Strings are in `lib/i18n.ts` (EN/ES), API types in `lib/types.ts`, and offline fixtures in `lib/mock.ts`.
+- `backend/app/schemas.py`: the API contract.
+- `backend/app/rules/`: the deterministic Medicaid and SNAP rules, each with a citation. `POST /api/evaluate`.
+- `backend/app/extract.py`: Claude vision document extraction. `POST /api/documents/extract`.
+- `backend/app/interview.py`: Claude interviewer that never decides eligibility. `POST /api/interview`.
+- `backend/app/packet.py`: fpdf2 PDF proof packet, EN/ES. `POST /api/packet`.
+- `backend/app/demo/`: demo personas. `GET /api/personas`.
 - `backend/app/llm.py`: the only place that talks to Claude.
-- `backend/app/config.py`: settings from `.env`.
-
-This gets updated once the idea is locked.
