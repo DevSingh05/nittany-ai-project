@@ -66,6 +66,7 @@ export function InterviewStep({
           <div
             ref={logRef}
             role="log"
+            tabIndex={0}
             aria-live="polite"
             aria-label={t(lang, "chatLog")}
             className="flex max-h-[58vh] min-h-80 flex-col gap-4 overflow-y-auto p-4 sm:p-5"
