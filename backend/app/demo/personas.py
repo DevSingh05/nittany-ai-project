@@ -7,7 +7,7 @@ backend/scripts/make_demo_docs.py from the DOC_CONTENT in that script. Keep numb
 from datetime import date
 from pathlib import PurePosixPath
 
-from ..schemas import DocType, ExtractedDocument, Facts, Persona, Program
+from app.schemas import DocType, ExtractedDocument, Facts, Persona, Program
 
 DEMO_DOCS = "/demo-docs"
 

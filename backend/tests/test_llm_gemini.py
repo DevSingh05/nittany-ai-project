@@ -4,7 +4,7 @@ import base64
 
 import pytest
 
-from app import llm
+from app.ai import llm
 from app.config import get_settings
 
 

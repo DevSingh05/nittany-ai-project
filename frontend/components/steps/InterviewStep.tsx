@@ -4,8 +4,8 @@ import { ArrowRight, CircleCheck, RefreshCw, Send, ShieldAlert, ShieldCheck, Spa
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { t } from "@/lib/i18n";
 import type { ChatMessage, Facts, GuardReport, Lang } from "@/lib/types";
-import { FactsPanel } from "./FactsPanel";
-import { Button, PageHeader, Tag } from "./ui";
+import { FactsPanel } from "@/components/shared/FactsPanel";
+import { Button, PageHeader, Tag } from "@/components/shared/ui";
 
 export function InterviewStep({
   lang,

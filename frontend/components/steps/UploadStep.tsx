@@ -21,7 +21,7 @@ import { useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { fieldsToConfirm } from "@/lib/facts";
 import { MODEL_CARD_URL, docTypeLabels, enrollmentLabels, formatDate, humanizeKey, t } from "@/lib/i18n";
 import type { ExtractedDocument, FieldValue, Lang } from "@/lib/types";
-import { Button, PageHeader, Spinner, Tag } from "./ui";
+import { Button, PageHeader, Spinner, Tag } from "@/components/shared/ui";
 
 export interface DocItem {
   id: string;

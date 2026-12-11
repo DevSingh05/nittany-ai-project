@@ -13,11 +13,11 @@ from fastapi import HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
-from . import llm
-from .config import get_settings
-from .demo.personas import canned_extract
-from .rules.snap import SNAP_FAIR_HEARING_DAYS
-from .schemas import DocType, ExtractedDocument, Facts
+from app.ai import llm
+from app.config import get_settings
+from app.demo.personas import canned_extract
+from app.rules.snap import SNAP_FAIR_HEARING_DAYS
+from app.schemas import DocType, ExtractedDocument, Facts
 
 log = logging.getLogger(__name__)
 

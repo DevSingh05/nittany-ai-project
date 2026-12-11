@@ -10,11 +10,11 @@ This page says what the AI in CoverageKeeper does, what it doesn't do, what we h
 
 | Part | AI? | What it does | What it does not do | Code |
 |---|---|---|---|---|
-| **Document extraction** | Yes (vision model) | Reads one photo or PDF. Classifies it (DHS notice, paystub, school enrollment, medical note, other), writes a one-sentence summary, pulls out fields (dates, amounts, employer, enrollment level), and gives one confidence score for the whole document. Paystub hours and pay are converted to monthly figures **in Python**, not by the model. | Decide anything about eligibility. Store the document. Read more than one document per call. | `backend/app/extract.py` |
-| **Interviewer** | Yes (text model) | Asks one plain-language question at a time about facts the rules engine still needs, in English or Spanish, and turns answers into structured facts. A regex check throws out any reply where the model states an eligibility outcome and swaps in a scripted line. | Decide eligibility. Give legal advice. Ask about anything the rules don't need. | `backend/app/interview.py` |
+| **Document extraction** | Yes (vision model) | Reads one photo or PDF. Classifies it (DHS notice, paystub, school enrollment, medical note, other), writes a one-sentence summary, pulls out fields (dates, amounts, employer, enrollment level), and gives one confidence score for the whole document. Paystub hours and pay are converted to monthly figures **in Python**, not by the model. | Decide anything about eligibility. Store the document. Read more than one document per call. | `backend/app/ai/extract.py` |
+| **Interviewer** | Yes (text model) | Asks one plain-language question at a time about facts the rules engine still needs, in English or Spanish, and turns answers into structured facts. A regex check throws out any reply where the model states an eligibility outcome and swaps in a scripted line. | Decide eligibility. Give legal advice. Ask about anything the rules don't need. | `backend/app/ai/interview.py` |
 | **Rules engine** | **No** | Takes the facts and returns exempt / compliant / needs info / at risk for Medicaid and SNAP, rule by rule. Each rule has an ID, a met / not met / unknown result, an explanation, a source link (CFR, U.S. Code or PA DHS) and the proof that would back it. Missing facts give "needs info", never a guess. | Use any model. Change its answer based on wording. | `backend/app/rules/` (37 rules, version `2026-12-11`) |
-| **Proof packet** | No | Builds the PDF from templates and the rules engine's output. | Call any model. | `backend/app/packet.py` |
-| **Student SNAP-gap model** | Yes (logistic regression we trained) | Offline analysis of public Census data (ACS 2023 PUMS): estimates how many PA college students look SNAP-eligible and which regions and groups are most often not in SNAP households. Results are a precomputed JSON served at `/api/insights`. | Run on any user. Score, rank or screen any person. Touch eligibility. | `ml/student_snap_gap/`, `backend/app/insights.py` |
+| **Proof packet** | No | Builds the PDF from templates and the rules engine's output. | Call any model. | `backend/app/services/packet.py` |
+| **Student SNAP-gap model** | Yes (logistic regression we trained) | Offline analysis of public Census data (ACS 2023 PUMS): estimates how many PA college students look SNAP-eligible and which regions and groups are most often not in SNAP households. Results are a precomputed JSON served at `/api/insights`. | Run on any user. Score, rank or screen any person. Touch eligibility. | `ml/student_snap_gap/`, `backend/app/services/insights.py` |
 
 **Every eligibility decision comes from the rules engine.** If the model is wrong about a fact, the rules engine will reason correctly from a wrong fact, so the risk lives in extraction and the interview. That's why the sections below focus on those two.
 
@@ -28,7 +28,7 @@ This page says what the AI in CoverageKeeper does, what it doesn't do, what we h
 | Configured, unused | Claude Opus 5.5 (`claude_model_heavy`) | No current code path calls it. |
 | No model | `DEMO_MODE=true` | Extraction returns canned results for the 9 sample documents; the interviewer is a deterministic script. |
 
-All LLM calls go through `backend/app/llm.py`. No LLM is fine-tuned or trained by us. The only model we train is the student SNAP-gap logistic regression (§8a), which runs offline on public survey data and never on a user.
+All LLM calls go through `backend/app/ai/llm.py`. No LLM is fine-tuned or trained by us. The only model we train is the student SNAP-gap logistic regression (§8a), which runs offline on public survey data and never on a user.
 
 ## 3. What extraction was tested on
 
@@ -67,7 +67,7 @@ The rules engine treats the same facts the same way for everyone. The unfairness
 
 We would publish these numbers broken out by group, not just a single overall accuracy.
 
-**What we did check (Dec 11 2026).** We ran metamorphic tests on the rules engine with `backend/evals/run_fairness.py`. 72 of 72 verdicts (68 scenarios and 4 demo personas) stayed the same across 1,512 changes to name, language, county, document filename, order of facts and free text. More hours, more income or an added exemption never made a verdict worse (0 violations in 2,267 pairs), and the Medicaid verdict flips exactly once at 80 hours and once at $580. `Facts` has no race, ethnicity, gender or immigration field. The engine does read age, disability, pregnancy, veteran rating and tribal membership because the statute names them. These are self-run property checks of our own code, not an external audit. They say nothing about extraction or the interview, which are the risks in the table above. Full output is in [eval-results.md](submission/eval-results.md#fairness-and-stability-checks).
+**What we did check (Dec 11 2026).** We ran metamorphic tests on the rules engine with `backend/evals/run_fairness.py`. 72 of 72 verdicts (68 scenarios and 4 demo personas) stayed the same across 1,512 changes to name, language, county, document filename, order of facts and free text. More hours, more income or an added exemption never made a verdict worse (0 violations in 2,267 pairs), and the Medicaid verdict flips exactly once at 80 hours and once at $580. `Facts` has no race, ethnicity, gender or immigration field. The engine does read age, disability, pregnancy, veteran rating and tribal membership because the statute names them. These are self-run property checks of our own code, not an external audit. They say nothing about extraction or the interview, which are the risks in the table above. Full output is in [eval-results.md](../evaluation/eval-results.md#fairness-and-stability-checks).
 
 ## 6. Out-of-scope uses
 
@@ -76,7 +76,7 @@ CoverageKeeper must not be used for any of these:
 - **As a DHS determination.** Only DHS and the County Assistance Office decide eligibility. Every result and packet says so.
 - **As legal advice.** It gives information and points to legal aid (PHLP's helpline is in every packet).
 - **By caseworkers or agencies to deny, reduce or delay anyone's benefits.** The tool is built to help people prove they qualify. A "not met" or "at risk" result means "we didn't find proof yet", not "this person is ineligible." Using it to screen people out would turn its unknowns into denials.
-- **To collect or build records on people.** No accounts, no database, no analytics in the prototype. Any future version that stores data needs consent, a partner's data agreement and a deletion policy first (see the privacy section of the [prototype documentation](submission/prototype-documentation.md#6-responsible-ai-privacy-and-ethics)).
+- **To collect or build records on people.** No accounts, no database, no analytics in the prototype. Any future version that stores data needs consent, a partner's data agreement and a deletion policy first (see the privacy section of the [prototype documentation](../submission/prototype-documentation.md#6-responsible-ai-privacy-and-ethics)).
 - **For people outside Pennsylvania or programs other than Medicaid expansion and SNAP.** The rules are PA-specific.
 
 ## 7. Misuse plan
@@ -111,7 +111,7 @@ We'll replace these with measured numbers by logging token usage per session in 
 
 ## 8a. Student SNAP-gap model (outreach targeting)
 
-Full write-up: [student-snap-gap.md](student-snap-gap.md). Issue #32.
+Full write-up: [student-snap-gap.md](../evaluation/student-snap-gap.md). Issue #32.
 
 | | |
 |---|---|
@@ -133,7 +133,7 @@ As of Dec 11 2026.
 | Rules engine, 37 rules with sources | **Real** | Runs on every request. Deterministic, unit-tested. |
 | 68/68 policy scenarios | **Real, but self-graded** | Our team wrote both the rules and the expected answers from the same reading of the policy. It shows the code matches our reading, not that our reading is right. |
 | Proof packet PDF (English and Spanish) | **Real** | Generated from templates and rule output. Rule explanations inside the Spanish packet are still in English. |
-| "What to tell DHS" script, calendar reminder, read aloud | **Real** | Deterministic, no model. The script (`POST /api/script`, `backend/app/script.py`) fills fixed English and Spanish templates from the rules that are met and cites each rule. It lists pay stubs as the only 2027 attachment for Medicaid and the rest as proof to keep for 2028. The calendar file (.ics, reminder 7 days before) and the Listen button (browser `speechSynthesis`) run in the browser. Voice quality depends on the voices installed on the device. Proof names inside the Spanish script are still in English. |
+| "What to tell DHS" script, calendar reminder, read aloud | **Real** | Deterministic, no model. The script (`POST /api/script`, `backend/app/services/script.py`) fills fixed English and Spanish templates from the rules that are met and cites each rule. It lists pay stubs as the only 2027 attachment for Medicaid and the rest as proof to keep for 2028. The calendar file (.ics, reminder 7 days before) and the Listen button (browser `speechSynthesis`) run in the browser. Voice quality depends on the voices installed on the device. Proof names inside the Spanish script are still in English. |
 | Web app: upload → interview → results → packet | **Real** | Runs against the API. If the API is unreachable, the frontend falls back to built-in mock data and shows a "demo" badge. |
 | Spanish UI and packet text | **Real, unreviewed** | Written by the team and AI. No native speaker has reviewed it. |
 | Live AI extraction (Claude or Gemini) | **Built, barely exercised** | Code exists and is unit-tested with a mocked model. As of this commit we have no record of a scored live run, and the team was still arranging an API key on Dec 11 (issue #22). |

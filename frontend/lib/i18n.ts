@@ -553,7 +553,7 @@ const es: Record<MessageKey, string> = {
 };
 
 export const INSIGHTS_DOC_URL =
-  "https://github.com/DevSingh05/nittany-ai-project/blob/coveragekeeper/prototype/docs/student-snap-gap.md";
+  "https://github.com/DevSingh05/nittany-ai-project/blob/main/docs/evaluation/student-snap-gap.md";
 
 /** Region names as they appear in GET /api/insights `regions`. */
 export const regionLabels: Record<Lang, Record<string, string>> = {
@@ -571,7 +571,7 @@ export const regionLabels: Record<Lang, Record<string, string>> = {
 };
 
 export const MODEL_CARD_URL =
-  "https://github.com/DevSingh05/nittany-ai-project/blob/coveragekeeper/prototype/docs/model-card.md";
+  "https://github.com/DevSingh05/nittany-ai-project/blob/main/docs/product/model-card.md";
 
 const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, es };
 

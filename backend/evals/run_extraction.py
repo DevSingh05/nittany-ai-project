@@ -11,10 +11,10 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from app import llm
+from app.ai import llm
+from app.ai.extract import extract_bytes
 from app.config import get_settings
 from app.demo.personas import PERSONAS
-from app.extract import extract_bytes
 
 DOCS = Path(__file__).resolve().parents[2] / "frontend" / "public" / "demo-docs"
 MONEY_TOLERANCE = 0.02  # 2%: paystub math rounds per period

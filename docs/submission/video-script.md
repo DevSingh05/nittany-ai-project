@@ -4,7 +4,7 @@
 
 **Target length: about 4:44, narration done by about 4:39.** That leaves about 16 seconds under the 5:00 cap if the demo runs slow. Narration is about 130 words a minute.
 
-**Accuracy rule for this video:** only show what the prototype actually does on recording day. Every number on screen comes from [facts.md](../facts.md). If something below isn't built yet (SMS, navigator view, and possibly the guard and per-field confidence from issue #26), say "planned for the MVP" on camera or use the fallback line given. If the demo runs in DEMO_MODE, say so on the "How the AI works" slide (wording below). What's real and what isn't is listed in the [model card](../model-card.md#9-whats-real-vs-demo).
+**Accuracy rule for this video:** only show what the prototype actually does on recording day. Every number on screen comes from [facts.md](../product/facts.md). If something below isn't built yet (SMS, navigator view, and possibly the guard and per-field confidence from issue #26), say "planned for the MVP" on camera or use the fallback line given. If the demo runs in DEMO_MODE, say so on the "How the AI works" slide (wording below). What's real and what isn't is listed in the [model card](../product/model-card.md#9-whats-real-vs-demo).
 
 ---
 
@@ -73,7 +73,7 @@ Source line at the bottom of the frame: *State estimate for H.R. 1's Medicaid ch
 
 > "The AI is never allowed to tell Maria whether she qualifies. If it tries, its reply is thrown out and replaced with a scripted one. Checking every number it writes is what we're building next."
 
-(The eligibility-claim filter is in the current build, in `backend/app/interview.py`. Don't say numbers are checked unless #26 is merged.)
+(The eligibility-claim filter is in the current build, in `backend/app/ai/interview.py`. Don't say numbers are checked unless #26 is merged.)
 
 ### 7. Demo: Jordan, a student wrongly denied SNAP (2:22 – 2:59)
 
@@ -100,7 +100,7 @@ Small type at the bottom: *Our analysis of Census ACS 2023 PUMS. A proxy: no wor
 **Narration** (about 35 words, about 15 seconds):
 > "Jordan isn't alone. In Census survey data, about fifty thousand nine hundred Pennsylvania college students, give or take six thousand, look SNAP-eligible but aren't in SNAP households. That's for planning outreach, never for scoring people."
 
-(Say "look eligible," never "are eligible." The number is a proxy; see [student-snap-gap.md](../student-snap-gap.md#caveats).)
+(Say "look eligible," never "are eligible." The number is a proxy; see [student-snap-gap.md](../evaluation/student-snap-gap.md#caveats).)
 
 ### 9. The packet, in English and Spanish (3:15 – 3:31)
 
@@ -189,7 +189,7 @@ Narration ends about 4:39; total about 4:44. Segment lengths are set from the wo
 - [ ] Window at 1920×1080. Close Slack, email and anything with personal data.
 - [ ] Use only the synthetic persona documents in `frontend/public/demo-docs/`. Never show a real person's document.
 - [ ] Record narration separately in a quiet room if the live voice-over is shaky; a phone in a closet works.
-- [ ] Check every number on screen against [facts.md](../facts.md): 310,000, scoped to H.R. 1's Medicaid changes as a whole (F1); self-attestation in 2027, paid work always verified, documents in 2028 (F14–F16); 80 hours (F8); $580 (F9); 30 days (F11); Jan 1 and Jul 1 2027 (D5, D7); **68/68** regression tests against our reading of the rules, and 37 of 37 rules (E1); Jordan's $2,500 work-study, 90 days and **Mar 1 2027** (E10, F12); **≈50,900 (±6,000)** students in households not receiving SNAP (E8); model **AUC 0.76** vs 0.50 (E9); blind check **28 of 30** (E12).
+- [ ] Check every number on screen against [facts.md](../product/facts.md): 310,000, scoped to H.R. 1's Medicaid changes as a whole (F1); self-attestation in 2027, paid work always verified, documents in 2028 (F14–F16); 80 hours (F8); $580 (F9); 30 days (F11); Jan 1 and Jul 1 2027 (D5, D7); **68/68** regression tests against our reading of the rules, and 37 of 37 rules (E1); Jordan's $2,500 work-study, 90 days and **Mar 1 2027** (E10, F12); **≈50,900 (±6,000)** students in households not receiving SNAP (E8); model **AUC 0.76** vs 0.50 (E9); blind check **28 of 30** (E12).
 - [ ] Start the backend before recording and confirm the **Jordan** card appears and the packet shows the fair-hearing section. Jordan's document cards read "Financial aid offer" and "SNAP notice".
 - [ ] Don't show partner logos or say anyone has partnered with us unless it's true on recording day.
 - [ ] Add captions (YouTube auto-captions, then fix them). This counts toward accessibility in the rubric.

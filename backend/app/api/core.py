@@ -1,10 +1,10 @@
-"""Placeholder endpoint. Replace with the real feature once the idea is locked (see docs/ideas.md)."""
+"""Placeholder endpoint. Replace with the real feature once the idea is locked (see docs/research/ideas.md)."""
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from ..config import get_settings
-from ..llm import complete
+from app.ai.llm import complete
+from app.config import get_settings
 
 router = APIRouter(prefix="/api", tags=["core"])
 
