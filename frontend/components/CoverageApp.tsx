@@ -11,8 +11,9 @@ import { InterviewStep } from "./InterviewStep";
 import { Landing } from "./Landing";
 import { ResultsStep } from "./ResultsStep";
 import { UploadStep, type DocItem } from "./UploadStep";
+import { PolicyPackPanel, UnverifiedNotice } from "./PolicyPackPanel";
 
-type Step = "landing" | "upload" | "interview" | "results";
+export type Step = "landing" | "upload" | "interview" | "results";
 const FLOW: { step: Exclude<Step, "landing">; label: MessageKey }[] = [
   { step: "upload", label: "stepDocs" },
   { step: "interview", label: "stepQuestions" },
@@ -29,9 +30,17 @@ function demoDocPath(p: string): string {
   return `/demo-docs/${p}`;
 }
 
-export function CoverageApp() {
-  const [lang, setLang] = useState<Lang>("en");
-  const [step, setStep] = useState<Step>("landing");
+export function CoverageApp({
+  initialLang = "en",
+  initialStep = "landing",
+  onStepChange,
+}: {
+  initialLang?: Lang;
+  initialStep?: Step;
+  onStepChange?: (step: Step) => void;
+} = {}) {
+  const [lang, setLang] = useState<Lang>(initialLang);
+  const [step, setStep] = useState<Step>(initialStep);
   const [usedMocks, setUsedMocks] = useState(api.MOCKS_FORCED);
   const [announce, setAnnounce] = useState("");
 
@@ -73,6 +82,11 @@ export function CoverageApp() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  // Intake mode (/intake) listens for the step so it can clear the screen after the results.
+  useEffect(() => {
+    onStepChange?.(step);
+  }, [step, onStepChange]);
 
   // Move focus to the new step's heading so keyboard and screen reader users land in the right place.
   const firstRender = useRef(true);
@@ -527,6 +541,7 @@ export function CoverageApp() {
             onFinish={goToResults}
           />
         )}
+        {step === "results" && evalResult && <UnverifiedNotice lang={lang} fields={evalResult.unverified_fields} />}
         {step === "results" && (
           <ResultsStep
             lang={lang}
@@ -542,6 +557,7 @@ export function CoverageApp() {
       </main>
 
       <footer className="mt-8 border-t border-line bg-surface-2">
+        <PolicyPackPanel lang={lang} />
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="flex items-start gap-2">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
