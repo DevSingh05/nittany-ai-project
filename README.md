@@ -176,11 +176,14 @@ The full list, failure modes, fairness tests and privacy details are in the [mod
 
 ## Quick start
 
-The project defaults are `uv` for the backend and `pnpm` for the frontend. The Makefile uses them:
+The project defaults are `uv` for the backend and `pnpm` for the frontend. The Makefile uses them. Verified on Windows with uv, pnpm 12, Python 3.12 and Node 24: `uv sync`, `uv run pytest` (252 passed), `uv run ruff check` (clean), `pnpm install --frozen-lockfile`, `pnpm lint` and `pnpm build` all pass, and the API and web app run together in demo mode.
 
 ```bash
 cp .env.example .env        # add ANTHROPIC_API_KEY or a free GEMINI_API_KEY, or set DEMO_MODE=true
 make setup                  # uv sync and pnpm install
+# on Windows without make, run the same two steps by hand:
+#   cd backend && uv sync
+#   cd frontend && pnpm install
 make dev                    # API on :8000, web on :3000
 make test                   # backend tests
 ```
