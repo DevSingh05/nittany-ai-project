@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowLeft, Check, ExternalLink, FlaskConical, Languages, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, FileText, FlaskConical, Languages, ListChecks, RotateCcw, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
-import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
+import { DEFAULT_FACTS, applyFieldEdit, knownFactKeys, mergeFacts } from "@/lib/facts";
 import { MODEL_CARD_URL, humanizeKey, t, type MessageKey } from "@/lib/i18n";
 import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
 import { useTamper } from "./ui";
@@ -363,6 +363,14 @@ export function CoverageApp() {
   }
 
   const stepIndex = FLOW.findIndex((f) => f.step === step);
+  const doneDocs = docs.filter((d) => d.status === "done").length;
+  const knownCount = knownFactKeys(facts).length;
+
+  function jumpTo(target: Exclude<Step, "landing">) {
+    if (target === "upload") setStep("upload");
+    else if (target === "interview") goToInterview();
+    else if (target === "results") goToResults();
+  }
 
   return (
     <>
@@ -430,7 +438,7 @@ export function CoverageApp() {
             aria-label={t(lang, "stepLabel", { n: stepIndex + 1, total: FLOW.length })}
             className="mb-8 flex flex-col gap-4"
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={back}
@@ -439,6 +447,27 @@ export function CoverageApp() {
                 <ArrowLeft aria-hidden className="size-4" />
                 {t(lang, "back")}
               </button>
+
+              {(packetName || doneDocs > 0 || knownCount > 1) && (
+                <div className="hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted shadow-xs sm:inline-flex">
+                  {packetName && <span className="font-semibold text-ink">{packetName}</span>}
+                  {packetName && (doneDocs > 0 || knownCount > 0) && <span aria-hidden>·</span>}
+                  {doneDocs > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <FileText aria-hidden className="size-3.5 text-brand" />
+                      {doneDocs === 1 ? t(lang, "caseContextDoc") : t(lang, "caseContextDocs", { n: doneDocs })}
+                    </span>
+                  )}
+                  {doneDocs > 0 && knownCount > 0 && <span aria-hidden>·</span>}
+                  {knownCount > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <ListChecks aria-hidden className="size-3.5 text-brand" />
+                      {knownCount === 1 ? t(lang, "caseContextFact") : t(lang, "caseContextFacts", { n: knownCount })}
+                    </span>
+                  )}
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={startOver}
@@ -448,41 +477,62 @@ export function CoverageApp() {
                 {t(lang, "startOver")}
               </button>
             </div>
-            <ol className="flex items-center">
+            <ol className="flex items-center rounded-2xl border border-line bg-surface p-2.5 shadow-[var(--shadow-card)] sm:px-4">
               {FLOW.map((f, i) => {
                 const state = i < stepIndex ? "done" : i === stepIndex ? "current" : "todo";
+                const canJump = i < stepIndex;
+                const inner = (
+                  <>
+                    <span
+                      aria-hidden
+                      className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all ${
+                        state === "done"
+                          ? "bg-brand text-white"
+                          : state === "current"
+                            ? "bg-brand-soft text-brand-dark ring-2 ring-brand ring-offset-2 ring-offset-surface"
+                            : "border-2 border-line-strong bg-surface text-muted"
+                      }`}
+                    >
+                      {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
+                    </span>
+                    <span
+                      className={`text-sm whitespace-nowrap ${
+                        state === "current"
+                          ? "font-bold text-ink"
+                          : state === "done"
+                            ? "hidden font-semibold text-brand-dark sm:inline"
+                            : "hidden font-medium text-muted sm:inline"
+                      }`}
+                    >
+                      <span className="sr-only">{t(lang, "stepLabel", { n: i + 1, total: FLOW.length })}: </span>
+                      {t(lang, f.label)}
+                    </span>
+                  </>
+                );
                 return (
                   <li
                     key={f.step}
                     className="flex flex-1 items-center last:flex-none"
                     aria-current={state === "current" ? "step" : undefined}
                   >
-                    <span className="flex items-center gap-2">
-                      <span
-                        aria-hidden
-                        className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${
-                          state === "done"
-                            ? "bg-brand text-white"
-                            : state === "current"
-                              ? "bg-brand-soft text-brand-dark ring-2 ring-brand"
-                              : "border-2 border-line-strong bg-surface text-muted"
-                        }`}
+                    {canJump ? (
+                      <button
+                        type="button"
+                        onClick={() => jumpTo(f.step)}
+                        aria-label={t(lang, "jumpToStep", { step: t(lang, f.label) })}
+                        className="flex min-h-10 items-center gap-2 rounded-xl px-1.5 py-1 transition-colors hover:bg-brand-tint"
                       >
-                        {state === "done" ? <Check className="size-4" strokeWidth={3} /> : i + 1}
-                      </span>
-                      <span
-                        className={`text-sm whitespace-nowrap ${
-                          state === "current" ? "font-bold text-ink" : "hidden font-medium text-muted sm:inline"
-                        }`}
-                      >
-                        <span className="sr-only">{t(lang, "stepLabel", { n: i + 1, total: FLOW.length })}: </span>
-                        {t(lang, f.label)}
-                      </span>
-                    </span>
+                        {inner}
+                      </button>
+                    ) : (
+                      <span className="flex min-h-10 items-center gap-2 px-1.5 py-1">{inner}</span>
+                    )}
                     {i < FLOW.length - 1 && (
                       <span
                         aria-hidden
-                        className={`mx-3 h-0.5 flex-1 rounded-full transition-colors ${i < stepIndex ? "bg-brand" : "bg-line-strong/70"}`}
+                        className={`mx-2 h-0.5 flex-1 rounded-full transition-colors sm:mx-3 ${
+                          i < stepIndex ? "bg-brand" : "bg-line-strong/70"
+                        }`}
                       />
                     )}
                   </li>

@@ -32,6 +32,7 @@ export function InterviewStep({
 }) {
   const [draft, setDraft] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // Scroll only the chat log, never the page, so the header stays put on phones.
@@ -47,6 +48,12 @@ export function InterviewStep({
     if (!text || pending) return;
     onSend(text);
     setDraft("");
+    inputRef.current?.focus();
+  }
+
+  function sendQuick(text: string) {
+    onSend(text);
+    inputRef.current?.focus();
   }
 
   const canQuickReply = !pending && !done && !error && messages.at(-1)?.role === "assistant";
@@ -55,14 +62,29 @@ export function InterviewStep({
     <div className="flex flex-col gap-6">
       <PageHeader title={t(lang, "interviewTitle")} intro={t(lang, "interviewIntro")} />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_19rem] lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="flex flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-card)]">
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3 sm:px-5">
+            <div className="flex items-center gap-2.5">
+              <Avatar />
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-ink">{t(lang, "assistant")}</span>
+                <span className="text-xs text-muted">{t(lang, "chatLog")}</span>
+              </div>
+            </div>
+            {done && (
+              <Tag icon={CircleCheck} tone="ok">
+                {t(lang, "interviewDone")}
+              </Tag>
+            )}
+          </div>
+
           <div
             ref={logRef}
             role="log"
             aria-live="polite"
             aria-label={t(lang, "chatLog")}
-            className="flex max-h-[58vh] min-h-80 flex-col gap-4 overflow-y-auto p-4 sm:p-5"
+            className="flex max-h-[60vh] min-h-88 flex-col gap-4 overflow-y-auto p-4 sm:p-5"
           >
             {messages.length === 0 && !pending && !error && (
               <p className="m-auto text-center text-muted">{t(lang, "chatStarting")}</p>
@@ -98,13 +120,13 @@ export function InterviewStep({
           </div>
 
           {canQuickReply && (
-            <div className="flex flex-wrap gap-2 border-t border-line px-4 pt-3 sm:px-5">
+            <div className="flex flex-wrap gap-2 border-t border-line bg-surface-2/60 px-4 py-3 sm:px-5">
               {(["quickYes", "quickNo", "quickNotSure"] as const).map((k) => (
                 <button
                   key={k}
                   type="button"
-                  onClick={() => onSend(t(lang, k))}
-                  className="min-h-11 rounded-full border border-brand/60 bg-surface px-4 text-sm font-semibold text-brand transition-colors hover:border-brand hover:bg-brand-tint"
+                  onClick={() => sendQuick(t(lang, k))}
+                  className="min-h-10 rounded-full border border-brand/60 bg-surface px-4 text-sm font-semibold text-brand shadow-xs transition-all hover:border-brand hover:bg-brand-tint active:translate-y-px"
                 >
                   {t(lang, k)}
                 </button>
@@ -112,11 +134,12 @@ export function InterviewStep({
             </div>
           )}
 
-          <form onSubmit={submit} className="flex gap-2 p-4 sm:p-5">
+          <form onSubmit={submit} className="flex gap-2 border-t border-line bg-surface p-4 sm:p-5">
             <label htmlFor="chat-input" className="sr-only">
               {t(lang, "typeAnswer")}
             </label>
             <input
+              ref={inputRef}
               id="chat-input"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -136,11 +159,15 @@ export function InterviewStep({
         </aside>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-end">
+      <div
+        className={`flex flex-col-reverse gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-end sm:p-5 ${
+          done ? "border-emerald-300 bg-ok-soft/60" : "border-line bg-surface-2"
+        }`}
+      >
         {done ? (
           <>
-            <p className="flex items-center justify-center gap-2 font-medium text-ok sm:mr-auto sm:justify-start">
-              <CircleCheck aria-hidden className="size-5" />
+            <p className="flex items-center justify-center gap-2 font-semibold text-ok sm:mr-auto sm:justify-start">
+              <CircleCheck aria-hidden className="size-5 shrink-0" />
               {t(lang, "interviewDone")}
             </p>
             <Button onClick={onFinish}>

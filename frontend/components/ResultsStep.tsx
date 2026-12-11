@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ArrowDown,
   CalendarClock,
+  Check,
   ChevronDown,
   CircleCheck,
   CircleHelp,
@@ -49,10 +51,16 @@ export function ResultsStep({
     state: "idle" | "building" | "done" | "error";
   };
 }) {
+  const [gathered, setGathered] = useState<Record<string, boolean>>({});
   const missing = Array.from(new Set(result?.results.flatMap((r) => r.missing_facts) ?? []));
   const proof = Array.from(
     new Set(result?.results.flatMap((r) => r.hits.filter((h) => h.met).flatMap((h) => h.evidence_needed)) ?? []),
   );
+  const gatheredCount = proof.filter((p) => gathered[p]).length;
+
+  function toggleProof(item: string) {
+    setGathered((prev) => ({ ...prev, [item]: !prev[item] }));
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -97,6 +105,35 @@ export function ResultsStep({
 
       {result && !loading && (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-[var(--shadow-card)] sm:px-5">
+            <ul className="flex flex-wrap items-center gap-2">
+              {result.results.map((r) => {
+                const st = STATUS_STYLE[r.status] ?? STATUS_STYLE.needs_info;
+                const lb = statusLabels[lang][r.status] ?? statusLabels[lang].needs_info;
+                const Icon = st.icon;
+                return (
+                  <li key={r.program}>
+                    <a
+                      href={`#prog-${r.program}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-opacity hover:opacity-90 ${st.chip}`}
+                    >
+                      <Icon aria-hidden className="size-3.5" />
+                      <span>{programLabels[lang][r.program] ?? r.program}:</span>
+                      <span>{lb.label}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+            <a
+              href="#packet-heading"
+              className="no-print inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-brand-tint px-3 py-1.5 text-xs font-bold text-brand-dark hover:bg-brand-soft"
+            >
+              <ArrowDown aria-hidden className="size-3.5" />
+              {t(lang, "summaryJumpPacket")}
+            </a>
+          </div>
+
           <ul className={`grid gap-4 ${result.results.length > 1 ? "md:grid-cols-2" : ""}`}>
             {result.results.map((r, i) => (
               <li key={r.program} className="animate-rise" style={{ animationDelay: `${i * 90}ms` }}>
@@ -126,10 +163,10 @@ export function ResultsStep({
             </section>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-[1fr_19rem] lg:items-start">
+          <div className="grid gap-4 lg:grid-cols-[1fr_20rem] lg:items-start">
             <section
               aria-labelledby="packet-heading"
-              className="flex flex-col gap-4 rounded-3xl border-2 border-brand bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+              className="flex scroll-mt-24 flex-col gap-4 rounded-3xl border-2 border-brand bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
             >
               <h2 id="packet-heading" className="flex items-center gap-3 font-display text-2xl font-semibold text-ink">
                 <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-soft">
@@ -138,16 +175,49 @@ export function ResultsStep({
                 {t(lang, "packetTitle")}
               </h2>
               <p className="text-ink">{t(lang, "packetIntro")}</p>
+              <p className="rounded-2xl border border-brand/20 bg-brand-tint px-4 py-3 text-sm leading-relaxed text-ink">
+                {t(lang, "packet2027Note")}
+              </p>
               {proof.length > 0 && (
-                <div>
-                  <h3 className="mb-1 font-semibold text-ink">{t(lang, "proofNeeded")}</h3>
-                  <ul className="flex flex-col gap-1">
-                    {proof.map((p) => (
-                      <li key={p} className="flex items-start gap-2 text-ink">
-                        <span aria-hidden className="mt-1 size-4 shrink-0 rounded border-2 border-brand" />
-                        {p}
-                      </li>
-                    ))}
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold text-ink">{t(lang, "proofNeeded")}</h3>
+                    <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-ink tabular-nums">
+                      {t(lang, "proofGathered", { done: gatheredCount, total: proof.length })}
+                    </span>
+                  </div>
+                  <ul className="flex flex-col gap-2">
+                    {proof.map((p) => {
+                      const checked = !!gathered[p];
+                      return (
+                        <li key={p}>
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={checked}
+                            aria-label={t(lang, "proofItemToggle", { item: p })}
+                            onClick={() => toggleProof(p)}
+                            className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
+                              checked
+                                ? "border-emerald-300 bg-ok-soft/60 text-ink"
+                                : "border-line bg-surface-2 text-ink hover:border-brand/50 hover:bg-brand-tint/40"
+                            }`}
+                          >
+                            <span
+                              aria-hidden
+                              className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${
+                                checked ? "border-ok bg-ok text-white" : "border-brand bg-surface"
+                              }`}
+                            >
+                              {checked && <Check className="size-3.5" strokeWidth={3} />}
+                            </span>
+                            <span className={`text-sm leading-snug ${checked ? "line-through opacity-80" : "font-medium"}`}>
+                              {p}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
@@ -377,9 +447,15 @@ function RuleRow({ hit, lang, emphasis = false }: { hit: RuleHit; lang: Lang; em
         ? { icon: CircleX, text: t(lang, "ruleNotMet"), cls: "text-stone-700 bg-stone-100" }
         : { icon: CircleHelp, text: t(lang, "ruleUnknown"), cls: "text-amber-900 bg-amber-50" };
   const MetIcon = met.icon;
+  const accent =
+    hit.met === true
+      ? "border-l-4 border-l-emerald-600"
+      : hit.met === null
+        ? "border-l-4 border-l-amber-500"
+        : "";
   return (
     <details
-      className={`group rounded-xl border transition-colors open:bg-surface-2 ${
+      className={`group rounded-xl border transition-colors open:bg-surface-2 ${accent} ${
         emphasis ? "border-line-strong bg-surface shadow-[var(--shadow-card)]" : "border-line bg-surface"
       }`}
     >
@@ -405,18 +481,23 @@ function RuleRow({ hit, lang, emphasis = false }: { hit: RuleHit; lang: Lang; em
             </ul>
           </div>
         )}
-        {hit.citation_url && (
-          <a
-            href={hit.citation_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 self-start text-sm font-semibold text-brand underline underline-offset-2"
-          >
-            {t(lang, "readRule")}
-            <ExternalLink aria-hidden className="size-4" />
-            <span className="sr-only">{t(lang, "opensNewTab")}</span>
-          </a>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {hit.citation_url ? (
+            <a
+              href={hit.citation_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 self-start text-sm font-semibold text-brand underline underline-offset-2"
+            >
+              {t(lang, "readRule")}
+              <ExternalLink aria-hidden className="size-4" />
+              <span className="sr-only">{t(lang, "opensNewTab")}</span>
+            </a>
+          ) : (
+            <span />
+          )}
+          <span className="rounded bg-sand px-2 py-0.5 font-mono text-[11px] font-medium text-muted">{hit.rule_id}</span>
+        </div>
       </div>
     </details>
   );

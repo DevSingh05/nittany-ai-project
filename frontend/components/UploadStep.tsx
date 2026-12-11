@@ -15,9 +15,11 @@ import {
   Trash2,
   TriangleAlert,
   Upload,
+  X,
+  ZoomIn,
 } from "lucide-react";
 import Image from "next/image";
-import { useId, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { fieldsToConfirm } from "@/lib/facts";
 import { MODEL_CARD_URL, docTypeLabels, enrollmentLabels, formatDate, humanizeKey, t } from "@/lib/i18n";
 import type { ExtractedDocument, FieldValue, Lang } from "@/lib/types";
@@ -67,10 +69,13 @@ export function UploadStep({
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [lightbox, setLightbox] = useState<DocItem | null>(null);
   const busy = items.some((i) => i.status === "loading");
   const doneCount = items.filter((i) => i.status === "done").length;
+  const totalConfirm = items.reduce((n, i) => n + (i.doc ? fieldsToConfirm(i.doc).length : 0), 0);
   const pending = items.reduce((n, i) => n + pendingFields(i).length, 0);
-  const anyToReview = items.some((i) => i.doc && fieldsToConfirm(i.doc).length > 0);
+  const checkedCount = totalConfirm - pending;
+  const anyToReview = totalConfirm > 0;
   const compact = items.length > 0;
 
   function take(list: FileList | null) {
@@ -180,11 +185,37 @@ export function UploadStep({
 
       <section aria-labelledby="docs-heading" className="flex flex-col gap-4">
         {anyToReview ? (
-          <div className="flex flex-col gap-1">
-            <h2 id="docs-heading" className="font-display text-2xl font-semibold text-ink">
-              {t(lang, "confirmTitle")}
-            </h2>
-            <p className="text-muted">{t(lang, "confirmIntro")}</p>
+          <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-0.5">
+              <h2 id="docs-heading" className="font-display text-2xl font-semibold text-ink">
+                {t(lang, "confirmTitle")}
+              </h2>
+              <p className="text-sm text-muted">{t(lang, "confirmIntro")}</p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-1.5 sm:min-w-52 sm:items-end">
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-bold ${
+                  pending === 0 ? "text-ok" : "text-warn"
+                }`}
+              >
+                {pending === 0 ? (
+                  <>
+                    <CircleCheck aria-hidden className="size-4" />
+                    {t(lang, "allReviewed")}
+                  </>
+                ) : (
+                  t(lang, "reviewProgress", { done: checkedCount, total: totalConfirm })
+                )}
+              </span>
+              <div aria-hidden className="h-2 w-full overflow-hidden rounded-full bg-sand">
+                <div
+                  className={`h-full rounded-full transition-[width] duration-300 ${
+                    pending === 0 ? "bg-ok" : "bg-amber-500"
+                  }`}
+                  style={{ width: `${Math.round((checkedCount / totalConfirm) * 100)}%` }}
+                />
+              </div>
+            </div>
           </div>
         ) : (
           <h2 id="docs-heading" className="sr-only">
@@ -207,12 +238,17 @@ export function UploadStep({
                   onRemove={onRemove}
                   onConfirmField={onConfirmField}
                   onEditField={onEditField}
+                  onPreview={() => setLightbox(item)}
                 />
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {lightbox && lightbox.previewUrl && (
+        <DocLightbox item={lightbox} lang={lang} onClose={() => setLightbox(null)} />
+      )}
 
       <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-line bg-background/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:bg-transparent sm:px-0 sm:pt-5 sm:pb-0 sm:backdrop-blur-none">
         <p aria-live="polite" className="text-center text-sm font-medium text-warn sm:mr-auto sm:text-left">
@@ -279,7 +315,17 @@ function Confidence({ value, lang }: { value: number; lang: Lang }) {
   );
 }
 
-function Thumb({ src, alt }: { src?: string; alt: string }) {
+function Thumb({
+  src,
+  alt,
+  lang,
+  onClick,
+}: {
+  src?: string;
+  alt: string;
+  lang: Lang;
+  onClick?: () => void;
+}) {
   const [broken, setBroken] = useState(false);
   if (!src || broken || src.toLowerCase().endsWith(".pdf")) {
     return (
@@ -289,15 +335,88 @@ function Thumb({ src, alt }: { src?: string; alt: string }) {
     );
   }
   return (
-    <Image
-      src={src}
-      alt={alt}
-      width={80}
-      height={80}
-      unoptimized
-      onError={() => setBroken(true)}
-      className="size-16 shrink-0 rounded-xl border border-line bg-sand object-cover object-top sm:size-20"
-    />
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${t(lang, "viewFullDoc")}: ${alt}`}
+      className="group relative size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-sand sm:size-20"
+    >
+      <Image
+        src={src}
+        alt={alt}
+        width={80}
+        height={80}
+        unoptimized
+        onError={() => setBroken(true)}
+        className="size-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
+      />
+      <span
+        aria-hidden
+        className="absolute right-1 bottom-1 flex size-6 items-center justify-center rounded-md bg-ink/75 text-white opacity-90 shadow-xs transition-opacity group-hover:opacity-100"
+      >
+        <ZoomIn className="size-3.5" />
+      </span>
+    </button>
+  );
+}
+
+function DocLightbox({ item, lang, onClose }: { item: DocItem; lang: Lang; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  if (!item.previewUrl) return null;
+  const title = item.doc ? (docTypeLabels[lang][item.doc.doc_type] ?? item.doc.doc_type) : item.name;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4 backdrop-blur-xs"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90vh] w-full max-w-2xl animate-rise flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-lift)]"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+          <div className="min-w-0">
+            <h3 id="lightbox-title" className="truncate font-display text-lg font-semibold text-ink">
+              {title}
+            </h3>
+            <p className="truncate text-xs text-muted">{item.name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t(lang, "closeModal")}
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 text-ink hover:bg-sand"
+          >
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+        <div className="overflow-auto bg-sand/50 p-4">
+          <Image
+            src={item.previewUrl}
+            alt={item.name}
+            width={1000}
+            height={1400}
+            unoptimized
+            className="mx-auto h-auto max-h-[65vh] w-auto rounded-xl border border-line bg-white object-contain shadow-sm"
+          />
+        </div>
+        {item.doc?.summary && (
+          <p className="border-t border-line bg-surface-2 px-5 py-3 text-sm leading-relaxed text-ink">
+            {item.doc.summary}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -308,6 +427,7 @@ function DocCard({
   onRemove,
   onConfirmField,
   onEditField,
+  onPreview,
 }: {
   lang: Lang;
   item: DocItem;
@@ -315,6 +435,7 @@ function DocCard({
   onRemove: (id: string) => void;
   onConfirmField: (id: string, key: string) => void;
   onEditField: EditFn;
+  onPreview: () => void;
 }) {
   const doc = item.doc;
   const toConfirm = doc ? fieldsToConfirm(doc) : [];
@@ -336,7 +457,7 @@ function DocCard({
       }`}
     >
       <div className="flex gap-4">
-        <Thumb src={item.previewUrl} alt={item.name} />
+        <Thumb src={item.previewUrl} alt={item.name} lang={lang} onClick={onPreview} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {item.status === "loading" && (
             <>

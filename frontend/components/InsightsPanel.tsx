@@ -164,26 +164,45 @@ function RegionList({ regions, lang }: { regions: Record<string, GapEstimate>; l
     .filter(([, r]) => r.pct_not_snap != null && r.not_snap != null)
     .sort(([, a], [, b]) => (b.not_snap ?? 0) - (a.not_snap ?? 0));
   return (
-    <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      {rows.map(([name, r]) => (
-        <li key={name} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface-2 p-3">
-          <span className="text-sm font-semibold text-ink">{regionLabels[lang][name] ?? name}</span>
-          <span className="flex items-baseline justify-between gap-2">
-            <span className="font-display text-xl font-semibold text-brand-dark tabular-nums">
-              {t(lang, "insightsRegionShare", { pct: pct(r.pct_not_snap!), moe: pct(r.pct_not_snap_moe90 ?? 0) })}
+    <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      {rows.map(([name, r]) => {
+        const share = pct(r.pct_not_snap!);
+        const high = share >= 80;
+        return (
+          <li
+            key={name}
+            className={`flex flex-col gap-1.5 rounded-xl border p-3.5 transition-colors ${
+              high ? "border-brand/30 bg-brand-tint/50" : "border-line bg-surface-2"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-sm font-semibold text-ink">{regionLabels[lang][name] ?? name}</span>
+              {high && (
+                <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-bold text-brand-dark">
+                  {t(lang, "insightsPriorityBadge")}
+                </span>
+              )}
+            </div>
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="font-display text-xl font-semibold text-brand-dark tabular-nums">
+                {t(lang, "insightsRegionShare", { pct: share, moe: pct(r.pct_not_snap_moe90 ?? 0) })}
+              </span>
+              <span className="text-xs text-muted tabular-nums">
+                {t(lang, "insightsRegionSample", { n: fmtInt(r.n_unweighted, lang) })}
+              </span>
             </span>
-            <span className="text-xs text-muted tabular-nums">
-              {t(lang, "insightsRegionSample", { n: fmtInt(r.n_unweighted, lang) })}
+            <span aria-hidden className="h-2 overflow-hidden rounded-full bg-line">
+              <span
+                className={`block h-full rounded-full ${high ? "bg-brand" : "bg-brand/75"}`}
+                style={{ width: `${share}%` }}
+              />
             </span>
-          </span>
-          <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-line">
-            <span className="block h-full rounded-full bg-brand" style={{ width: `${pct(r.pct_not_snap!)}%` }} />
-          </span>
-          <span className="text-sm text-muted tabular-nums">
-            {t(lang, "insightsRegionStudents", { n: fmtInt(hundreds(r.not_snap!), lang) })}
-          </span>
-        </li>
-      ))}
+            <span className="text-sm text-muted tabular-nums">
+              {t(lang, "insightsRegionStudents", { n: fmtInt(hundreds(r.not_snap!), lang) })}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -240,17 +259,24 @@ function HowWeKnow({ data, lang }: { data: InsightsResponse; lang: Lang }) {
             <ul className="grid gap-2 sm:grid-cols-2">
               {factors.map((f) => {
                 const up = f.or > 1;
+                const barWidth = Math.min(100, Math.round((Math.min(f.or, 4) / 4) * 100));
                 return (
                   <li
                     key={f.feature}
-                    className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3"
+                    className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3.5"
                   >
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="font-medium text-ink">{t(lang, f.label)}</span>
                       <span className="font-display text-xl font-semibold text-brand-dark tabular-nums">
-                        {fmtDec(f.or, lang, 2)}
+                        {fmtDec(f.or, lang, 2)}×
                         <span className="sr-only"> ({t(lang, "insightsOddsRatio", { n: fmtDec(f.or, lang, 2) })})</span>
                       </span>
+                    </span>
+                    <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-sand">
+                      <span
+                        className={`block h-full rounded-full ${up ? "bg-amber-600" : "bg-brand"}`}
+                        style={{ width: `${barWidth}%` }}
+                      />
                     </span>
                     <Tag icon={up ? ArrowUp : ArrowDown} tone={up ? "warn" : "brand"} className="self-start">
                       {t(lang, up ? "insightsMoreLikely" : "insightsLessLikely")}

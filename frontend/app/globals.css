@@ -87,10 +87,25 @@ html {
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 420px at 50% -120px, rgb(15 94 87 / 0.06), transparent 70%),
+    var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   font-feature-settings: "ss01", "cv11";
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+  header,
+  footer,
+  nav,
+  button,
+  .no-print {
+    display: none !important;
+  }
 }
 
 .font-display {

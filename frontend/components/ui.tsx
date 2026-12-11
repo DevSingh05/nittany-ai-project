@@ -84,35 +84,39 @@ export function Tag({
 
 export const STATUS_STYLE: Record<
   Status,
-  { icon: LucideIcon; card: string; band: string; chip: string; iconColor: string }
+  { icon: LucideIcon; card: string; band: string; chip: string; iconColor: string; ring: string }
 > = {
   exempt: {
     icon: ShieldCheck,
-    card: "border-indigo-200",
-    band: "bg-gradient-to-br from-indigo-50 to-white text-indigo-950",
-    chip: "bg-indigo-700 text-white",
+    card: "border-indigo-200/90",
+    band: "bg-gradient-to-br from-indigo-50/90 via-indigo-50/40 to-white text-indigo-950",
+    chip: "bg-indigo-700 text-white shadow-sm",
     iconColor: "text-indigo-700",
+    ring: "ring-indigo-200/70",
   },
   compliant: {
     icon: CircleCheck,
-    card: "border-emerald-200",
-    band: "bg-gradient-to-br from-emerald-50 to-white text-emerald-950",
-    chip: "bg-emerald-700 text-white",
+    card: "border-emerald-200/90",
+    band: "bg-gradient-to-br from-emerald-50/90 via-emerald-50/40 to-white text-emerald-950",
+    chip: "bg-emerald-700 text-white shadow-sm",
     iconColor: "text-emerald-700",
+    ring: "ring-emerald-200/70",
   },
   at_risk: {
     icon: TriangleAlert,
-    card: "border-rose-200",
-    band: "bg-gradient-to-br from-rose-50 to-white text-rose-950",
-    chip: "bg-rose-700 text-white",
+    card: "border-rose-200/90",
+    band: "bg-gradient-to-br from-rose-50/90 via-rose-50/40 to-white text-rose-950",
+    chip: "bg-rose-700 text-white shadow-sm",
     iconColor: "text-rose-700",
+    ring: "ring-rose-200/70",
   },
   needs_info: {
     icon: CircleHelp,
-    card: "border-amber-200",
-    band: "bg-gradient-to-br from-amber-50 to-white text-amber-950",
-    chip: "bg-amber-800 text-white",
+    card: "border-amber-200/90",
+    band: "bg-gradient-to-br from-amber-50/90 via-amber-50/40 to-white text-amber-950",
+    chip: "bg-amber-800 text-white shadow-sm",
     iconColor: "text-amber-800",
+    ring: "ring-amber-200/70",
   },
 };
 
