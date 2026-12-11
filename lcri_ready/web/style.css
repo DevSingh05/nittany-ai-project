@@ -181,7 +181,7 @@ details.how { margin: .5rem 0 1rem; }
 /* responsive tables on narrow screens */
 @media (max-width: 760px) {
   .masthead { grid-template-columns: 1fr; }
-  .art-hero { max-width: 22rem; }
+  .art-hero { max-width: 14rem; }
   .inv-grid { grid-template-columns: 1fr; }
   .steps { grid-template-columns: repeat(2, 1fr); }
   table.resp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -209,5 +209,44 @@ details.how { margin: .5rem 0 1rem; }
 .running .masthead .lede, .running .masthead-art, .running .privacy { display: none; }
 .running h1 { font-size: clamp(1.3rem, 2.6vw, 1.7rem); max-width: none; }
 .running .brand { margin-bottom: .5rem; }
-.running .cta { display: none; }
 table.comp td:nth-child(3) { min-width: 8rem; }
+
+/* tabs */
+.tabbar { border-bottom: var(--hair) solid var(--ink); padding-top: .75rem; }
+.tabs { display: flex; gap: 0; flex-wrap: wrap; }
+.tabs [role=tab] { border: var(--hair) solid var(--rule); border-bottom: 0; margin-right: -1px; background: transparent; font-weight: 600; padding: .7rem 1.2rem; }
+.tabs [role=tab][aria-selected=true] { background: var(--paper); border-color: var(--ink); border-top: 3px solid var(--accent); margin-bottom: -1px; position: relative; padding-top: calc(.7rem - 2px); }
+.tabpanel { padding-block: 1.5rem 0; }
+
+/* lookup */
+.lookup-head { display: flex; justify-content: space-between; gap: var(--gap); align-items: flex-start; }
+.lookup-head .art-side { width: 7rem; height: 7rem; }
+.lookup-form { margin: 1.5rem 0 .5rem; }
+.lookup-form label { font-family: var(--serif); font-weight: 400; font-size: 1.3rem; margin-bottom: .5rem; }
+.lookup-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+.lookup-row input { flex: 1 1 16rem; width: auto; min-height: 3.4rem; font-size: 1.15rem; border-width: 2px; }
+.lookup-row button { min-height: 3.4rem; padding-inline: 1.8rem; font-size: 1.1rem; }
+.lookup-note { margin: 1rem 0; display: flex; gap: 1rem; align-items: center; font-weight: 600; }
+.lookup-note:empty { display: none; }
+.lookup-note .art-side { width: 4.5rem; height: 4.5rem; }
+.matches { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .5rem; max-width: 36rem; }
+.matches button { width: 100%; text-align: left; }
+.rcard { display: flex; gap: 1.25rem; border: var(--hair) solid var(--ink); border-top: 4px solid var(--accent); background: #fff; padding: 1.5rem; margin: 1rem 0; }
+.rcard .art-side { width: 5rem; height: 5rem; }
+.rcard-body { flex: 1; min-width: 0; }
+.rcard h3 { margin-top: 0; font-size: 1.5rem; }
+.record { display: flex; align-items: center; gap: .6rem; font-family: var(--serif); font-size: clamp(1.4rem, 3.4vw, 2rem); line-height: 1.2; color: var(--accent); }
+.record .recicon { width: 1.6rem; height: 1.6rem; flex: none; }
+.flag { font-weight: 600; }
+.facts { list-style: none; margin: 0 0 .75rem; padding: 0; border-top: var(--hair) solid var(--rule); }
+.facts li { margin: 0; padding: .4rem 0; border-bottom: var(--hair) solid var(--rule); font-size: .95rem; }
+.letter { border-top: var(--hair) solid var(--rule); margin-top: 1.5rem; padding-top: 1rem; }
+textarea { font: inherit; width: min(100%, 44rem); border: var(--hair) solid var(--ink); padding: .7rem; background: #fff; color: var(--ink); border-radius: 0; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
+.urgency { border: var(--hair) solid var(--rule); border-left: 4px solid var(--accent); padding: 1rem 1.25rem; margin: 2rem 0 0; background: var(--paper-2); }
+.urgency h3 { margin-top: 0; }
+@media (max-width: 760px) {
+  .rcard { flex-direction: column; padding: 1rem; }
+  .lookup-head .art-side { display: none; }
+  .tabs [role=tab] { flex: 1 1 100%; margin-right: 0; border-bottom: var(--hair) solid var(--rule); }
+}

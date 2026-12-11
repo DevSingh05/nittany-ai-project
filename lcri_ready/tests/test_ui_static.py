@@ -73,3 +73,14 @@ def test_banner_texts_present():
     assert CONTENT["banner"]["synthetic"] == "Synthetic demo data. Not a real water system."
     assert "{source}" in CONTENT["banner"]["real"] and "{time}" in CONTENT["banner"]["real"]
     assert CONTENT["banner"]["real_caveat"]
+
+
+def test_lookup_copy_and_wording_rules():
+    assert not re.search(r"\bshap\b", RAW.lower())
+    assert CONTENT["lookup"]["not_found"].startswith("This address is not in the inventory we loaded.")
+    assert "not a water test" in CONTENT["lookup"]["not_a_test"]
+    assert CONTENT["urgency"]["deadline_iso"] == "2027-11-01"
+    assert "141.92(d)" in CONTENT["urgency"]["cite"] and "141.84" in CONTENT["urgency"]["cite"]
+    assert CONTENT["lookup"]["epa_url"].startswith("https://www.epa.gov/")
+    for k in ("lead", "grr", "non_lead", "unknown"):
+        assert has(f"lookup.record.{k}") and has(f"lookup.record_help.{k}")

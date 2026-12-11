@@ -20,23 +20,84 @@
       <p class="brand"><span class="art art-mark" data-art="drop" aria-hidden="true"></span><span data-c="app.name">LCRI-Ready</span></p>
       <h1 data-c="app.tagline"></h1>
       <p class="lede" data-c="app.lede"></p>
-      <p class="cta">
-        <button type="button" id="btn-start" class="primary" data-c="app.start_demo">Start demo</button>
-      </p>
       <p class="privacy"><span class="art art-inline" data-art="shield-check" aria-hidden="true"></span><span data-c="app.privacy"></span></p>
     </div>
     <div class="masthead-art art art-hero" data-art="hero" aria-hidden="true"></div>
   </header>
 
+  <main id="main" tabindex="-1">
+    <div class="tabbar">
+      <div class="tabs" role="tablist" aria-labelledby="tabs-label">
+        <span id="tabs-label" class="sr-only" data-c="tabs.label"></span>
+        <button type="button" role="tab" id="tab-btn-lookup" aria-controls="tab-lookup" aria-selected="true" data-tab="lookup" data-c="tabs.lookup"></button>
+        <button type="button" role="tab" id="tab-btn-system" aria-controls="tab-system" aria-selected="false" tabindex="-1" data-tab="system" data-c="tabs.system"></button>
+      </div>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="tab-lookup" class="tabpanel" role="tabpanel" aria-labelledby="tab-btn-lookup">
+      <div class="lookup-head">
+        <div>
+          <h2 id="h-lookup" tabindex="-1" data-c="lookup.title"></h2>
+          <p class="intro" data-c="lookup.explain"></p>
+        </div>
+        <div class="art art-side" data-art="school" aria-hidden="true"></div>
+      </div>
+      <form id="lookup-form" class="lookup-form" role="search">
+        <label for="lookup-q" data-c="lookup.label"></label>
+        <div class="lookup-row">
+          <input id="lookup-q" type="search" autocomplete="off" data-cph="lookup.placeholder" aria-describedby="lookup-data">
+          <button type="submit" class="primary" data-c="lookup.search"></button>
+        </div>
+      </form>
+      <p id="lookup-data" class="help"></p>
+      <p><button type="button" id="lookup-synth" hidden data-c="lookup.use_synthetic"></button></p>
+      <div id="lookup-note" class="lookup-note" role="status" tabindex="-1"></div>
+      <ul id="lookup-matches" class="matches" hidden></ul>
+      <article id="lookup-card" class="rcard" aria-labelledby="rcard-h" hidden>
+        <div class="art art-side" data-art="house-line" aria-hidden="true"></div>
+        <div class="rcard-body">
+          <p class="provline" id="prov-lookup"></p>
+          <h3 id="rcard-h" tabindex="-1"></h3>
+          <p id="rcard-record" class="record"></p>
+          <p id="rcard-help"></p>
+          <p id="rcard-flag" class="flag"></p>
+          <ul id="rcard-facts" class="facts"></ul>
+          <p id="rcard-source" class="help"></p>
+          <p class="honest" data-c="lookup.not_a_test"></p>
+        </div>
+      </article>
+      <section id="lookup-letter" class="letter" aria-labelledby="h-letter" hidden>
+        <h3 id="h-letter" data-c="lookup.letter_title"></h3>
+        <p class="help" data-c="lookup.letter_help"></p>
+        <label for="letter-text" data-c="lookup.letter_label"></label>
+        <textarea id="letter-text" rows="12"></textarea>
+        <p class="actions-row">
+          <button type="button" id="letter-copy" data-c="lookup.copy"></button>
+          <a id="letter-mail" class="btn" href="mailto:" data-c="lookup.mail"></a>
+        </p>
+        <p class="help" data-c="lookup.letter_privacy"></p>
+        <p id="letter-copied" class="note" role="status"></p>
+        <p class="help"><a id="epa-link" target="_blank" rel="noopener"></a> <span id="epa-note"></span></p>
+      </section>
+      <aside class="urgency" aria-labelledby="h-urgency">
+        <h3 id="h-urgency" data-c="urgency.title"></h3>
+        <p id="urgency-deadline"></p>
+        <p id="urgency-sampling"></p>
+        <p class="help" id="urgency-cite"></p>
+      </aside>
+    </section>
+
+    <div id="tab-system" class="tabpanel" role="tabpanel" aria-labelledby="tab-btn-system" hidden>
+      <p class="cta"><button type="button" id="btn-start" class="primary" data-c="app.start_demo">Start demo</button></p>
   <nav class="steps-nav" aria-labelledby="steps-label">
     <h2 id="steps-label" class="sr-only" data-c="steps.nav_label"></h2>
     <ol id="steps" class="steps"></ol>
     <p id="progress" class="progress-text" role="status" aria-live="polite"></p>
   </nav>
 
-  <p id="status" class="status" role="status" aria-live="polite"></p>
 
-  <main id="main" tabindex="-1">
     <!-- Step 1 -->
     <section id="p1" class="panel" aria-labelledby="h1-load" data-step="0">
       <h2 id="h1-load" tabindex="-1" data-c="steps.list.0.title"></h2>
@@ -178,6 +239,8 @@
       <p id="disclaimer" class="disclaimer"></p>
       <div class="step-actions" id="actions-3"></div>
     </section>
+
+    </div>
 
     <section class="caveats" aria-labelledby="h-cav">
       <h2 id="h-cav" data-c="caveats.title"></h2>

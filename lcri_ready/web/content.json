@@ -1,8 +1,8 @@
 {
   "app": {
     "name": "LCRI-Ready",
-    "tagline": "Know which lead service lines to inspect first, and what is due when.",
-    "lede": "A planning aid for water systems preparing for the federal Lead and Copper Rule Improvements. Load an inventory, see how many lines are unknown, see which to inspect first and why, and get a dated checklist.",
+    "tagline": "Find out what your water utility has recorded about your child's school or child care.",
+    "lede": "Parents can look up an address. Water system managers can load a whole inventory, see which unknown lines to inspect first, and get a dated checklist.",
     "skip": "Skip to main content",
     "start_demo": "Start demo",
     "demo_running": "Running the demo",
@@ -195,7 +195,8 @@
     "empty": "No unknown lines to rank.",
     "school": "School or childcare",
     "tier_counts": "{t1} inspect first, {t2} inspect soon, {t3} standard monitoring.",
-    "preview_rows": 12
+    "preview_rows": 12,
+    "school_first": "Schools and child care sites flagged in the data are listed first."
   },
   "comply": {
     "title": "Compliance checklist",
@@ -270,5 +271,73 @@
   "art": {
     "privacy_title": "Private by design",
     "empty_title": "Nothing to show yet"
+  },
+  "tabs": {
+    "label": "Views",
+    "lookup": "Parent and child care lookup",
+    "system": "Water system view"
+  },
+  "lookup": {
+    "title": "Look up a school or child care address",
+    "explain": "Water utilities keep an inventory of the pipes that connect each building to the water main. Type an address and we will show what that inventory records for it, and where the record came from. Nothing you type leaves this page.",
+    "label": "Type the address of your child's school or child care",
+    "placeholder": "For example: 123 Main St",
+    "search": "Look up",
+    "data_real": "Searching {n} service lines from {source}, fetched {time}.",
+    "data_synth": "Searching a synthetic demo inventory of {n} made-up lines. These are not real buildings.",
+    "data_supplied": "Searching {n} lines you uploaded.",
+    "data_none": "No real dataset is loaded right now, so there is nothing to search.",
+    "data_loading": "Loading the inventory",
+    "use_synthetic": "Try the synthetic demo instead",
+    "empty_query": "Type an address first.",
+    "no_data": "No inventory is loaded, so we cannot look this address up. Ask your water utility.",
+    "not_found": "This address is not in the inventory we loaded. That does not mean anything about its pipes. Ask your water utility.",
+    "pick": "{n} addresses match. Choose one.",
+    "match_label": "{address} (line {id})",
+    "record": {
+      "lead": "Recorded as lead",
+      "grr": "Recorded as galvanized that may need replacement",
+      "non_lead": "Recorded as not lead by the system's inventory",
+      "unknown": "Material unknown"
+    },
+    "record_help": {
+      "lead": "The inventory lists a lead pipe on this line. Ask the utility when it plans to replace it and whether the building's water has been tested.",
+      "grr": "The inventory lists a galvanized pipe that may need replacement. Ask the utility about its replacement plan.",
+      "non_lead": "This is only what the system's inventory says. It is not a water test and it does not tell you about the water in the building.",
+      "unknown": "This is common. It means the water system has not confirmed the pipe material yet. Ask when it will be checked."
+    },
+    "sides": "Utility side: {u}. Customer side: {c}.",
+    "verified_yes": "The record says this line was physically verified.",
+    "verified_no": "The record does not say this line was physically verified.",
+    "school_flag": "The data flags this address as a school or child care site.",
+    "no_flag": "The data does not flag this address as a school or child care site.",
+    "install_year": "Service line installed: {y}.",
+    "built_year": "Building built: {y}.",
+    "line_source": "Record note: {s}",
+    "source_line": "Source: {source}, fetched {time}.",
+    "source_unknown": "Source not named in the data.",
+    "not_a_test": "An inventory record is not a water test. Only a test of the water, or a physical check of the pipe, can tell you more.",
+    "letter_title": "Ask the right people",
+    "letter_help": "A short note you can edit, copy, or open in your email program. We do not send it and we do not store it.",
+    "letter_label": "Your message",
+    "copy": "Copy message",
+    "mail": "Open in email",
+    "copied": "Message copied.",
+    "copy_failed": "Could not copy automatically. Select the text and copy it.",
+    "letter_privacy": "Add the recipient yourself. The message stays in this page.",
+    "letter_subject": "Question about the water service line at {address}",
+    "letter_body": "Hello,\n\nI am a parent of a child at {address}. I looked up this address in the lead service line inventory published by {system}.\n\nCould you tell me:\n1. Has the material of the water service line to this building been confirmed, and what is it?\n2. Is a tap test of the drinking water available for this building, and when was the last one?\n\nThank you,\n",
+    "epa_text": "EPA: 3Ts for Reducing Lead in Drinking Water in schools and child care",
+    "epa_url": "https://www.epa.gov/ground-water-and-drinking-water/3ts-reducing-lead-drinking-water",
+    "epa_note": "Official EPA guidance on testing and reducing lead in drinking water at schools and child care facilities.",
+    "found_title": "{address}"
+  },
+  "urgency": {
+    "title": "Why this matters now",
+    "deadline_iso": "2027-11-01",
+    "deadline": "Water systems must submit their service line inventories by {date}. That is {n} days from today.",
+    "deadline_past": "The deadline for water systems to submit their service line inventories was {date}, {n} days ago.",
+    "sampling": "Under the same rule, systems must also test the drinking water at at least 20 percent of elementary schools and child care facilities each year, within 5 years of Nov 1 2027.",
+    "cite": "Sources: 40 CFR 141.80 and 141.84 for the inventory deadline. 40 CFR 141.92(d) for school and child care sampling."
   }
 }

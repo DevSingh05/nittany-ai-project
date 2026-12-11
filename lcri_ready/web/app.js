@@ -10,6 +10,7 @@
     source: null, datasets: [], datasetsOk: false, system: null,
     inventory: null, scores: [], report: null, meta: null, stub: false,
     loaded: false, step: 0, showAll: false, busy: false,
+    tab: "lookup", lookup: null, lookupMatches: [],
   };
 
   // ---- content ---------------------------------------------------------------------
@@ -23,6 +24,7 @@
   }
   function applyContent() {
     document.querySelectorAll("[data-c]").forEach((n) => { n.textContent = t(n.dataset.c); });
+    document.querySelectorAll("[data-cph]").forEach((n) => { n.placeholder = t(n.dataset.cph); });
   }
 
   // ---- small DOM helpers -------------------------------------------------------------
@@ -196,17 +198,21 @@
 
   // ---- banner and provenance ---------------------------------------------------------
   function provKind() { return state.inventory ? state.inventory.system.provenance : null; }
+  // The banner follows the tab you are looking at, so it always matches the data on screen.
+  function cur() {
+    return state.tab === "lookup" ? state.lookup : (state.inventory ? { inventory: state.inventory, meta: state.meta, stub: state.stub } : null);
+  }
   function updateBanner() {
-    const b = $("banner"), kind = provKind();
+    const b = $("banner"), c = cur(), kind = c && c.inventory ? c.inventory.system.provenance : null;
     if (!kind) { b.hidden = true; return; }
     b.hidden = false;
     let tag = t("provenance." + kind), text = "", caveat = "";
     if (kind === "synthetic") { text = t("banner.synthetic"); b.dataset.kind = "synthetic"; }
     else if (kind === "public_record") {
-      text = t("banner.real", { source: state.meta.sourceName || t("provenance.public_note"), time: fmtTime(state.meta.fetchedAt) });
+      text = t("banner.real", { source: c.meta.sourceName || t("provenance.public_note"), time: fmtTime(c.meta.fetchedAt) });
       caveat = t("banner.real_caveat"); b.dataset.kind = "real";
     } else { text = t("banner.supplied"); caveat = t("banner.real_caveat"); b.dataset.kind = "supplied"; }
-    if (state.stub) caveat = (caveat ? caveat + " " : "") + t("banner.placeholder");
+    if (c.stub) caveat = (caveat ? caveat + " " : "") + t("banner.placeholder");
     $("banner-tag").textContent = tag; $("banner-text").textContent = text; $("banner-caveat").textContent = caveat;
   }
   function renderProvLines() {
@@ -309,8 +315,8 @@
     state.stub = !!j.stub;
     return { inventory: j.inventory, meta: { sourceName: "", sourceUrl: null, fetchedAt: null }, problems: [] };
   }
-  async function loadReal() {
-    const id = $("dataset-select").value, d = datasetById(id) || {};
+  async function loadReal(forId) {
+    const id = forId || $("dataset-select").value, d = datasetById(id) || {};
     const j = await (await api("/datasets/" + encodeURIComponent(id) + "/load", { method: "POST" })).json();
     const inv = j.inventory || j;
     const problems = listOf(j.problems || j.unmapped || j.unmapped_rows || (j.report && (j.report.problems || j.report.unmapped)) || [], "rows");
@@ -328,11 +334,12 @@
       postJson("/risk", state.inventory).then((r) => r.json()),
       postJson("/compliance", { inventory: state.inventory, as_of: $("as-of").value || undefined }).then((r) => r.json()),
     ]);
-    state.scores = risk.scores.slice().sort((a, b) => b.p_lead - a.p_lead);
+    const isSchool = {}; state.inventory.lines.forEach((l) => { isSchool[l.line_id] = !!l.is_school_or_childcare; });
+    state.scores = risk.scores.slice().sort((a, b) => (isSchool[b.line_id] - isSchool[a.line_id]) || (b.p_lead - a.p_lead));
     state.report = comp.report;
     state.stub = !!(state.stub || risk.stub || comp.stub);
     if (!$("as-of").value) $("as-of").value = comp.report.as_of;
-    state.loaded = true; document.body.classList.add("running");
+    state.loaded = true; syncCompact();
     updateBanner(); renderProvLines(); renderAll();
   }
 
@@ -514,7 +521,8 @@
   }
   function renderRisk() {
     const kind = provKind(), scores = state.scores;
-    const note = [scores.length ? scores[0].caveat : "", kind !== "synthetic" ? t("inspect.ranking_note_real") : ""].filter(Boolean).join(" ");
+    const note = [scores.length ? scores[0].caveat : "", kind !== "synthetic" ? t("inspect.ranking_note_real") : "",
+      state.inventory.lines.some((l) => l.is_school_or_childcare) ? t("inspect.school_first") : ""].filter(Boolean).join(" ");
     $("rank-note").textContent = note;
     const cnt = { tier_1_inspect_first: 0, tier_2_inspect_soon: 0, tier_3_standard_monitoring: 0 };
     scores.forEach((s) => { if (s.tier in cnt) cnt[s.tier]++; });
@@ -623,6 +631,151 @@
     catch (e) { setStatus(e.message, true); }
   }
 
+  // ---- tabs ------------------------------------------------------------------------------------
+  function syncCompact() { document.body.classList.toggle("running", state.tab === "system" && state.loaded); }
+  function setTab(name, focus) {
+    state.tab = name;
+    document.querySelectorAll("[role=tab]").forEach((b) => {
+      const on = b.dataset.tab === name;
+      b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    $("tab-lookup").hidden = name !== "lookup"; $("tab-system").hidden = name !== "system";
+    syncCompact(); updateBanner();
+    if (name === "system" && state.loaded) renderMaps();
+  }
+  function wireTabs() {
+    const tabs = Array.from(document.querySelectorAll("[role=tab]"));
+    tabs.forEach((b, i) => {
+      b.addEventListener("click", () => setTab(b.dataset.tab));
+      b.addEventListener("keydown", (ev) => {
+        const k = ev.key; let j = null;
+        if (k === "ArrowRight") j = (i + 1) % tabs.length; else if (k === "ArrowLeft") j = (i + tabs.length - 1) % tabs.length;
+        else if (k === "Home") j = 0; else if (k === "End") j = tabs.length - 1;
+        if (j !== null) { ev.preventDefault(); setTab(tabs[j].dataset.tab, true); }
+      });
+    });
+  }
+
+  // ---- parent and child care lookup ------------------------------------------------------------
+  const SUFFIX = { street: "st", avenue: "ave", road: "rd", drive: "dr", lane: "ln", boulevard: "blvd", court: "ct", place: "pl", north: "n", south: "s", east: "e", west: "w" };
+  function normAddr(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean).map((w) => SUFFIX[w] || w);
+  }
+  function findAddress(query, lines) {
+    const q = normAddr(query);
+    if (!q.length) return [];
+    const out = [];
+    lines.forEach((l) => {
+      const a = normAddr(l.address);
+      if (!q.every((w) => a.includes(w))) return;
+      const exact = a.length === q.length ? 0 : 1;
+      out.push({ l: l, score: exact * 100 + Math.abs(a.length - q.length) });
+    });
+    out.sort((x, y) => x.score - y.score);
+    return out.slice(0, 6).map((x) => x.l);
+  }
+  function setLookupData(inv, meta, stub) {
+    state.lookup = { inventory: inv, meta: meta, stub: !!stub };
+    const kind = inv.system.provenance, n = nf(inv.lines.length), p = $("lookup-data");
+    p.textContent = kind === "synthetic" ? t("lookup.data_synth", { n: n })
+      : kind === "public_record" ? t("lookup.data_real", { n: n, source: meta.sourceName || t("provenance.public_note"), time: fmtTime(meta.fetchedAt) })
+      : t("lookup.data_supplied", { n: n });
+    $("lookup-synth").hidden = kind === "synthetic";
+    if (state.tab === "lookup") updateBanner();
+  }
+  async function initLookupData() {
+    const p = $("lookup-data"); p.textContent = t("lookup.data_loading");
+    $("lookup-synth").hidden = false;
+    if (state.datasetsOk) {
+      try {
+        const res = await loadReal(String(state.datasets[0].id));
+        setLookupData(res.inventory, res.meta, false);
+        return;
+      } catch (e) { /* fall through to the plain message */ }
+    }
+    p.textContent = t("lookup.data_none");
+  }
+  async function useSyntheticLookup() {
+    try { const r = await loadSynthetic(); setLookupData(r.inventory, r.meta, state.stub); }
+    catch (e) { $("lookup-data").textContent = e.message; }
+  }
+  function clearLookupResult() {
+    $("lookup-card").hidden = true; $("lookup-letter").hidden = true; $("lookup-matches").hidden = true;
+    $("lookup-note").replaceChildren(); $("lookup-matches").replaceChildren();
+  }
+  function lookupNote(text, art) {
+    const box = $("lookup-note"); box.replaceChildren();
+    if (art) { const a = el("div", null, "art art-side"); a.dataset.art = art; a.setAttribute("aria-hidden", "true"); box.appendChild(a); loadArt(); }
+    box.appendChild(el("p", text)); box.focus();
+  }
+  function onLookup(ev) {
+    ev.preventDefault(); clearLookupResult();
+    const q = $("lookup-q").value.trim();
+    if (!q) { lookupNote(t("lookup.empty_query")); return; }
+    if (!state.lookup) { lookupNote(t("lookup.no_data")); return; }
+    const hits = findAddress(q, state.lookup.inventory.lines);
+    if (!hits.length) { lookupNote(t("lookup.not_found"), "empty-state"); return; }
+    if (hits.length === 1) { showResult(hits[0]); return; }
+    lookupNote(t("lookup.pick", { n: hits.length }));
+    const ul = $("lookup-matches"); ul.hidden = false;
+    hits.forEach((l) => {
+      const li = el("li"), b = el("button", t("lookup.match_label", { address: l.address, id: l.line_id }));
+      b.type = "button"; b.addEventListener("click", () => showResult(l)); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function showResult(l) {
+    const inv = state.lookup.inventory, meta = state.lookup.meta, mat = matOf(l);
+    $("lookup-matches").hidden = true; $("lookup-note").replaceChildren();
+    $("rcard-h").textContent = t("lookup.found_title", { address: l.address });
+    const rec = $("rcard-record"); rec.replaceChildren(); rec.appendChild(icon(MAT_SHAPE[mat], "recicon")); rec.appendChild(document.createTextNode(t("lookup.record." + mat)));
+    $("rcard-help").textContent = t("lookup.record_help." + mat);
+    $("rcard-flag").textContent = t(l.is_school_or_childcare ? "lookup.school_flag" : "lookup.no_flag");
+    const facts = $("rcard-facts"); facts.replaceChildren();
+    const fact = (txt) => facts.appendChild(el("li", txt));
+    fact(t("lookup.sides", { u: t("inventory.cats." + sideKey(l.utility_side)), c: t("inventory.cats." + sideKey(l.customer_side)) }));
+    fact(t(l.verified ? "lookup.verified_yes" : "lookup.verified_no"));
+    if (l.install_year) fact(t("lookup.install_year", { y: l.install_year }));
+    if (l.year_built) fact(t("lookup.built_year", { y: l.year_built }));
+    if (l.source) fact(t("lookup.line_source", { s: l.source }));
+    const src = $("rcard-source"); src.replaceChildren();
+    if (inv.system.provenance === "public_record") {
+      src.appendChild(document.createTextNode(t("lookup.source_line", { source: meta.sourceName || t("lookup.source_unknown"), time: fmtTime(meta.fetchedAt) }) + " "));
+      if (meta.sourceUrl) { const a = el("a", t("source.source_link")); a.href = meta.sourceUrl; a.target = "_blank"; a.rel = "noopener"; src.appendChild(a); }
+    }
+    const pl = $("prov-lookup"); pl.replaceChildren();
+    const kind = inv.system.provenance; pl.appendChild(el("span", t("provenance." + kind), "prov-tag")).dataset.kind = kind;
+    pl.appendChild(document.createTextNode(t("provenance." + (kind === "synthetic" ? "synthetic_note" : kind === "public_record" ? "public_note" : "supplied_note"))));
+    $("lookup-card").hidden = false;
+    buildLetter(l, inv);
+    $("rcard-h").focus({ preventScroll: true }); $("lookup-card").scrollIntoView({ block: "start" });
+  }
+  const sideKey = (m) => (m === "galvanized_requiring_replacement" ? "grr" : m);
+  function mailto() {
+    const subject = $("letter-text").dataset.subject || "";
+    $("letter-mail").href = "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent($("letter-text").value);
+  }
+  function buildLetter(l, inv) {
+    const ta = $("letter-text");
+    ta.value = t("lookup.letter_body", { address: l.address, system: inv.system.name });
+    ta.dataset.subject = t("lookup.letter_subject", { address: l.address });
+    $("letter-copied").textContent = ""; mailto();
+    $("lookup-letter").hidden = false;
+  }
+  async function copyLetter() {
+    const ta = $("letter-text"), out = $("letter-copied");
+    try { await navigator.clipboard.writeText(ta.value); out.textContent = t("lookup.copied"); }
+    catch (e) { ta.focus(); ta.select(); out.textContent = t("lookup.copy_failed"); }
+  }
+  function renderUrgency() {
+    const deadline = t("urgency.deadline_iso");
+    const days = Math.round((new Date(deadline + "T00:00:00") - new Date(new Date().toDateString())) / 86400000);
+    $("urgency-deadline").textContent = days >= 0 ? t("urgency.deadline", { date: fmtDate(deadline), n: nf(days) }) : t("urgency.deadline_past", { date: fmtDate(deadline), n: nf(-days) });
+    $("urgency-sampling").textContent = t("urgency.sampling");
+    $("urgency-cite").textContent = t("urgency.cite");
+    const a = $("epa-link"); a.textContent = t("lookup.epa_text"); a.href = t("lookup.epa_url"); $("epa-note").textContent = t("lookup.epa_note");
+  }
+
   // ---- init ------------------------------------------------------------------------------------
   async function init() {
     C = await (await fetch("content.json")).json();
@@ -642,7 +795,13 @@
     $("btn-risk-csv").addEventListener("click", () => exportCsv("/export/risk.csv", "inspection_priority.csv", state.inventory));
     $("btn-comp-csv").addEventListener("click", () => exportCsv("/export/findings.csv", "compliance_checklist.csv", { inventory: state.inventory, as_of: $("as-of").value || undefined }));
     let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (state.loaded) renderMaps(); }, 150); });
+    wireTabs(); renderUrgency();
+    $("lookup-form").addEventListener("submit", onLookup);
+    $("lookup-synth").addEventListener("click", useSyntheticLookup);
+    $("letter-copy").addEventListener("click", copyLetter);
+    $("letter-text").addEventListener("input", mailto);
     await loadDatasets();
+    await initLookupData();
   }
   init().catch((e) => { setStatus(String(e && e.message || e), true); });
 })();
