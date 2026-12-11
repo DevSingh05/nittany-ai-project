@@ -35,6 +35,6 @@ Only the lead edits `backend/app/routers/coverage.py`, `schemas.py`, `main.py` a
 
 ## Demo personas (the video uses these)
 
-1. **Maria, 34, Altoona. Gig worker.** DoorDash plus cleaning, about 62 hr/month, $1,150/month. She fails the 80-hour test but passes the income test (≥ 80 × federal minimum wage = $580). → **Compliant**, with paystub evidence.
+1. **Maria, 34, Altoona. Gig worker.** Cleaning and delivery jobs through an app, about 62 hr/month, about $1,150/month (two sample paystubs). She fails the 80-hour test but passes the income test (≥ 80 × federal minimum wage = $580). → **Compliant**, with paystub evidence.
 2. **James, 51, Lock Haven. Caregiver** for his mother, who has dementia. No paid work. → **Exempt** (caregiver of a person with a disability). Needs a doctor's statement, and CoverageKeeper drafts the request.
 3. **Priya, 22, Penn State Altoona student.** Half-time enrollment, 10 hr/month at a campus job. → **Compliant through school enrollment**, *but* the enrollment letter has to be submitted. Also flags a possible SNAP student exemption.

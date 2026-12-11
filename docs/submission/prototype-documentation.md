@@ -29,11 +29,11 @@ Nittany AI Challenge 2026-27, Prototype Phase. Submitted Dec 11 2026.
 
 ### The problem
 
-On January 1 2027, adults aged 19 to 64 who get Pennsylvania Medicaid through the expansion have to show 80 hours a month of work, volunteering, job training or school, or $580 a month in income, unless they qualify for an exemption ([PA DHS](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes)). They also move from yearly to six-month renewals. Pennsylvania DHS puts the group at about 700,000 people ([WFMZ, Dec 7 2026](https://www.wfmz.com/news/area/pennsylvania/pa-nj-opt-in-to-six-month-hold-harmless-period-as-medicaid-work-rules-take/article_c3baea7d-955a-40fb-981c-a9b0ff3162c3.html)), and the state expects about 310,000 Pennsylvanians to lose Medicaid from these changes, including some who are still eligible ([WPSU, Aug 2026](https://radio.wpsu.org/2026-08-10/with-monumental-medicaid-changes-looming-pennsylvania-braces-for-healthcare-coverage-losses); [PHLP](https://www.phlp.org/en/news/historic-medicaid-cuts-coming-to-pennsylvania-310-000-could-lose-coverage)).
+On January 1 2027, adults aged 19 to 64 who get Pennsylvania Medicaid through the expansion have to show 80 hours a month of work, volunteering, job training or school, or $580 a month in income, unless they qualify for an exemption ([PA DHS](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes)). They also move from yearly to six-month renewals. The state expects about 310,000 Pennsylvanians to lose Medicaid from these changes, including some who are still eligible ([WPSU, Aug 10 2026](https://radio.wpsu.org/2026-08-10/with-monumental-medicaid-changes-looming-pennsylvania-braces-for-healthcare-coverage-losses); [PHLP](https://www.phlp.org/en/news/historic-medicaid-cuts-coming-to-pennsylvania-310-000-could-lose-coverage)). The Shapiro Administration says H.R. 1 puts coverage at risk for more than 700,000 Pennsylvanians ([WFMZ, Dec 7 2026](https://www.wfmz.com/news/area/pennsylvania/pa-nj-opt-in-to-six-month-hold-harmless-period-as-medicaid-work-rules-take/article_c3baea7d-955a-40fb-981c-a9b0ff3162c3.html)). Every number in this document is listed with its source and date in [facts.md](../facts.md).
 
 Most of those people won't lose coverage because they fail the test. They'll lose it because they can't prove they pass. DHS Deputy Secretary Hoa Pham told WPSU that people lose benefits "more often than not for failure to work through the administrative processes" rather than for failing the work rule itself.
 
-SNAP already shows how this goes. H.R. 1 widened SNAP work rules to adults up to age 64, to parents whose youngest child is 14 or older, and to veterans, people experiencing homelessness and former foster youth, starting in Pennsylvania on Nov 1 2025 ([Penn State Office of Rural Health](https://www.porh.psu.edu/help-available-in-pennsylvania-for-navigating-the-snap-changes/)). By July 2026, DHS estimated that roughly 98,000 Pennsylvanians no longer received SNAP because of those requirements ([Pennsylvania Capital-Star via PhillyVoice, Jul 12 2026](https://www.phillyvoice.com/year-later-one-big-beautiful-bill-act-pennsylvanians-snap/)).
+SNAP already shows how this goes. H.R. 1 widened SNAP work rules to adults aged 55 to 64, to parents whose youngest child is 14 or older, and to veterans, people experiencing homelessness and former foster youth, starting in Pennsylvania on Nov 1 2025 ([Penn State Office of Rural Health](https://www.porh.psu.edu/help-available-in-pennsylvania-for-navigating-the-snap-changes/)). By July 2026, DHS estimated that roughly 98,000 Pennsylvanians no longer received SNAP because of those requirements ([Pennsylvania Capital-Star via PhillyVoice, Jul 12 2026](https://www.phillyvoice.com/year-later-one-big-beautiful-bill-act-pennsylvanians-snap/)).
 
 ### Who has it
 
@@ -46,10 +46,10 @@ SNAP already shows how this goes. H.R. 1 widened SNAP work rules to adults up to
 
 | Date | What happens | Source |
 |---|---|---|
-| Jul 4 2025 | H.R. 1 signed. | |
+| Jul 4 2025 | H.R. 1 signed. | [Congress.gov](https://www.congress.gov/bill/119th-congress/house-bill/1/text) |
 | Nov 1 2025 | Expanded SNAP work rules start in PA. | [PORH](https://www.porh.psu.edu/help-available-in-pennsylvania-for-navigating-the-snap-changes/) |
-| Jun 1 2026 | CMS interim final rule on Medicaid community engagement. | [CMS](https://cms.gov/newsroom/fact-sheets/medicaid-community-engagement-requirement-certain-individuals-interim-final-rule-comment-period-cms) |
-| Dec 1 2026 | PA opts into the federal six-month "hold harmless" period. | [RCPA](https://www.paproviders.org/pa-dhs-opts-in-to-cms-hold-harmless-period-for-medicaid-work-requirement-implementation) |
+| Jun 3 2026 | CMS interim final rule on Medicaid community engagement published. | [CMS](https://cms.gov/newsroom/fact-sheets/medicaid-community-engagement-requirement-certain-individuals-interim-final-rule-comment-period-cms) |
+| Early Dec 2026 | PA opts into the federal six-month "hold harmless" period. | [RCPA, Dec 2 2026](https://www.paproviders.org/pa-dhs-opts-in-to-cms-hold-harmless-period-for-medicaid-work-requirement-implementation) |
 | **Jan 1 2027** | Work requirement, six-month renewals and one-month retroactive coverage start. DHS begins screening applications and renewals. | [PA DHS](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes) |
 | Jan 1 – Jun 30 2027 | Hold harmless: nobody is denied or disenrolled *solely* for not meeting the work requirement. Other paperwork failures can still end coverage. | [PA DHS](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes) |
 | **Jul 1 2027** | Full enforcement. People who don't meet the requirement or show an exemption can be denied or lose coverage. | [PA DHS](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes) |
@@ -60,11 +60,11 @@ The hold-harmless window is the opportunity. For six months, people get screened
 
 States and CMS are spending on verification tools, but those tools check what's easy to check. KFF Health News reported in October 2025 that pilots in Louisiana and Arizona "can verify only income," and that neither could confirm other qualifying activities "or any of the numerous exemptions" ([KFF Health News](https://kffhealthnews.org/health-care-costs/medicaid-eligibility-tool-pilot-test-work-requirements-ai-louisiana-arizona-georgia/)). In Louisiana, about 13,000 enrollees got a text with a link to confirm their income, and 894 completed it, just under 7%.
 
-Exemptions are where eligible people fall through. PA's list runs to ten categories: caregiving for a child under 14 or a person with a disability, medical frailty, substance use treatment, pregnancy and postpartum, recent incarceration, former foster youth under 26, tribal membership, a 100% VA disability rating, and people already meeting TANF or SNAP work rules ([PA DHS](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes)). DHS says it will first check the data it already has; if that isn't enough, it sends a letter and the person has 30 days to respond with documents. A data match won't know that James spends his days caring for his mother. Someone has to ask him, and then help him prove it inside 30 days.
+Exemptions are where eligible people fall through. PA's list includes caregiving for a child under 14 or a person with a disability, medical frailty, substance use treatment, pregnancy and postpartum, recent incarceration, former foster youth under 26, tribal membership, a 100% VA disability rating, people already meeting TANF or SNAP work rules, and temporary hardships such as a recent hospital stay ([PA DHS](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes)). DHS says it will first check the data it already has; if that isn't enough, it sends a letter and the person has 30 days to respond with documents. A data match won't know that James spends his days caring for his mother. Someone has to ask him, and then help him prove it inside 30 days.
 
 ### Our method
 
-CoverageKeeper does the asking. You photograph your DHS letter, paystubs, school enrollment letter or doctor's note. Claude reads them, asks short follow-up questions to find exemptions you didn't know you had, and hands the facts to a rules engine written in plain Python, where every rule cites a DHS or federal source. You get one of four answers (exempt, compliant, at risk, or "we need one more thing") and a PDF proof packet: the verdict, the rule behind it, the documents that prove it, the deadline, and how to submit through COMPASS, by phone or at the County Assistance Office.
+CoverageKeeper does the asking. You photograph your DHS letter, paystubs, school enrollment letter or doctor's note. An AI model (Claude by default) reads them, asks short follow-up questions to find exemptions you didn't know you had, and hands the facts to a rules engine written in plain Python, where every rule cites a DHS or federal source. You get one of four answers (exempt, compliant, at risk, or "we need one more thing") and a PDF proof packet: the verdict, the rule behind it, the documents that prove it, the deadline, and how to submit through COMPASS, by phone or at the County Assistance Office.
 
 ---
 
@@ -72,13 +72,15 @@ CoverageKeeper does the asking. You photograph your DHS letter, paystubs, school
 
 These are the three demo personas. They're composites built from the rules, not real people.
 
-**Maria, 34, Altoona. DoorDash and house cleaning.** She works about 62 hours a month, so on hours alone she fails. She uploads three paystubs and a screenshot of her DoorDash earnings. Claude extracts the pay periods and totals; the rules engine finds $1,150 a month against the $580 income test and returns **Compliant**, citing the income rule. Her packet lists the paystubs as evidence and reminds her that her first renewal after January will check this, and that renewals then come every six months.
+**Maria, 34, Altoona. Cleaning and delivery jobs through an app.** She works about 62 hours a month, so on hours alone she fails. She uploads two paystubs from the cleaning service. The model extracts the pay period, hours and gross pay from each, Python converts them to monthly figures, and the rules engine finds about $1,150 a month against the $580 income test and returns **Compliant**, citing the income rule. Her packet lists the paystubs as evidence and reminds her that her first renewal after January will check this, and that renewals then come every six months.
 
 **James, 51, Lock Haven. Full-time caregiver for his mother, who has dementia.** No paid work. He uploads his DHS notice. The interview asks who lives with him and whether he looks after anyone; his answer triggers the caregiver-of-a-person-with-a-disability exemption. Result: **Exempt**, pending proof. CoverageKeeper drafts a short letter he can take to his mother's doctor asking for a statement of her condition and care needs, and puts the 30-day response window on his checklist.
 
 **Priya, 22, Penn State Altoona.** Half-time enrollment and a 10-hour-a-month campus job. Ten hours fails the hours test, but half-time school meets the requirement in full. Result: **Compliant through school enrollment**, flagged because she still has to report it. The packet tells her how to get an enrollment verification letter from the Registrar and upload it to COMPASS. A second card checks her against SNAP's student rules and points her to the Lion's Pantry and campus basic-needs staff if she might qualify.
 
-**What the MVP adds by March 16:** a Spanish interface and packets (the API already carries a language field), SMS reminders before each renewal, a navigator view where a legal aid or health center worker sees a client's facts, verdict and missing documents on one screen, and a 50-case test set reviewed by a legal aid partner.
+**Already in the prototype:** a Spanish interface and Spanish packets. No native speaker has reviewed them yet, and rule explanations inside the Spanish packet are still in English.
+
+**What the MVP adds by March 16:** native-speaker review of the Spanish, SMS reminders before each renewal, a navigator view where a legal aid or health center worker sees a client's facts, verdict and missing documents on one screen, and a 50-case test set reviewed by a legal aid partner.
 
 **Benefit:** someone at risk spends ten minutes with their phone instead of waiting for a caseworker, and arrives at the County Assistance Office or COMPASS with the right documents already in order. Navigators spend their time on the hard cases.
 
@@ -90,7 +92,7 @@ These are the three demo personas. They're composites built from the rules, not 
 
 - **Rules:** PA DHS's [Medicaid changes page](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes) and [Medicaid toolkit](https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-toolkit), the [CMS interim final rule](https://www.federalregister.gov/documents/2026/06/03/2026-11094/medicaid-program-community-engagement-requirement-for-certain-individuals) (June 2026), PA DHS's SNAP work-requirement pages, and USDA SNAP student eligibility rules. We hand-encode these into rules with a version number and a source link on every rule.
 - **Documents:** synthetic DHS notices, paystubs, an enrollment letter and a doctor's note made for the three personas. No real person's documents were used.
-- **No personal data is stored.** Uploads are processed in memory and discarded after extraction.
+- **No personal data is stored by our backend.** Uploads are sent to the model provider for reading and then dropped. Details, including what the provider keeps, are in section 6.
 
 **Needed for the MVP**
 
@@ -113,23 +115,62 @@ chat ─────────► Claude interviewer ────────�
 
 - **Frontend:** Next.js web app, mobile-first, since most users will be on a phone.
 - **Backend:** FastAPI (Python). A shared Pydantic schema defines the `Facts` object that every part of the system reads and writes.
-- **Claude (Anthropic API):** two jobs only. (1) Vision extraction turns a photo of a document into structured fields plus a confidence score. (2) The interviewer looks at which facts the rules engine still needs and asks for them in plain language, one question at a time.
+- **AI model:** Claude Sonnet 5.5 through the Anthropic API by default, or Gemini through Google's API (`LLM_PROVIDER`). Two jobs only. (1) Vision extraction turns a photo of a document into structured fields plus one confidence score for the document. (2) The interviewer looks at which facts the rules engine still needs and asks for them in plain language, one question at a time.
 - **Rules engine:** deterministic Python with no LLM in it. Each rule has an ID (e.g. `MA-EX-CAREGIVER`), a met/not met/unknown result, an explanation, a citation URL and the evidence that would prove it. Unit tests cover the three personas.
-- **Measured accuracy (Dec 10):** the rules engine returns the expected result on **51 of 51 labeled policy scenarios** covering every Medicaid and SNAP exemption, both ways to comply, the boundaries ($579 vs. $580, 79 vs. 80 hours, ages 18/19/64/65) and the "needs more information" cases. All 27 rules fire at least once ([eval-results.md](eval-results.md); `backend/evals/`). Our team wrote both the rules and the labels, so this shows the code matches our reading of the policy. A legal aid partner will check that reading on the 50-case MVP set. Extraction accuracy on the sample documents is measured with the same harness (see eval-results.md).
+- **Measured accuracy (Dec 10):** the rules engine returns the expected result on **51 of 51 labeled policy scenarios** covering every Medicaid and SNAP exemption, both ways to comply, the boundaries ($579 vs. $580, 79 vs. 80 hours, ages 18/19/64/65) and the "needs more information" cases. All 27 rules fire at least once ([eval-results.md](eval-results.md); `backend/evals/`). Our team wrote both the rules and the labels, so this shows the code matches our reading of the policy. We want a legal aid partner to check that reading on a 50-case MVP set; we don't have one yet. **Extraction accuracy has not been measured**: the harness for the 7 synthetic sample documents is written but hasn't been run with an API key. See [What's real vs. demo](../model-card.md#9-whats-real-vs-demo) and [Not yet measured](../model-card.md#10-not-yet-measured).
 - **Packet:** server-generated PDF.
-- **Demo mode:** every Claude endpoint has a `DEMO_MODE` path that returns canned output, so the demo runs without a network connection.
+- **Demo mode:** every AI endpoint has a `DEMO_MODE` path that returns canned output, so the demo runs without a network connection.
+- **Limits:** what the AI does and doesn't do, what it was tested on, known failure modes and fairness tests are in the [model card](../model-card.md).
 
-**Planned for the MVP:** SMS reminders (Twilio or similar), Spanish output, a navigator dashboard with role-based access, an evaluation harness that scores extraction and verdicts against the 50-case set, and hosting on Penn State-approved infrastructure if a campus partner signs on.
+**Planned for the MVP:** SMS reminders (Twilio or similar), reviewed Spanish, a navigator dashboard with role-based access, an evaluation harness that scores extraction and verdicts against the 50-case set, and hosting on Penn State-approved infrastructure if a campus partner signs on.
 
 ### Why the LLM never decides eligibility
 
-Claude is good at reading a crumpled paystub and at asking a nervous person the right question. It is not a reliable judge of whether 62 hours plus $1,150 meets a federal rule, and when it's wrong it sounds just as confident as when it's right. So we split the work. Claude turns messy input into facts, the rules engine turns facts into a verdict, and a human can read the rule and its source. If DHS changes a threshold, we change one line and its test, not a prompt. When the engine doesn't have a fact, it says `needs_info` rather than guessing; it never fills a gap with an assumption.
+A language model can read a messy paystub and ask a nervous person the right question (how well it reads real paystubs is something we still have to measure). It is not a reliable judge of whether 62 hours plus $1,150 meets a federal rule, and when it's wrong it sounds just as confident as when it's right. So we split the work. Claude turns messy input into facts, the rules engine turns facts into a verdict, and a human can read the rule and its source. If DHS changes a threshold, we change one line and its test, not a prompt. When the engine doesn't have a fact, it says `needs_info` rather than guessing; it never fills a gap with an assumption.
 
 ---
 
 ## 6. Responsible AI, privacy and ethics
 
-**Minimal retention.** Documents are processed in memory and thrown away once fields are extracted. The prototype has no accounts and no database. For the MVP, anything we keep (facts, verdicts) stays on the user's device or, for navigator use, in a partner-controlled store with consent. We won't sell or share data, and we won't use it to train models.
+Limits, failure modes, fairness tests and a misuse plan are written up in the [model card](../model-card.md), along with an honest [What's real vs. demo](../model-card.md#9-whats-real-vs-demo) table and a [Not yet measured](../model-card.md#10-not-yet-measured) list.
+
+### Privacy and retention
+
+**What leaves the person's phone or computer.**
+
+| Data | Goes to | Why |
+|---|---|---|
+| Each uploaded document image or PDF | Our backend, then the **model provider** (Anthropic by default, or Google if `LLM_PROVIDER=gemini`) | The model has to see the document to read it. |
+| Interview messages, plus the facts collected so far (age, county, yes/no answers about caregiving, pregnancy, disability, substance use treatment, hours, income) | Our backend, then the model provider | The interviewer needs them to choose the next question. |
+| Facts sent to `/api/evaluate` and `/api/packet` (including the name typed for the packet) | Our backend only | The rules engine and the PDF builder run on our server. No model sees them. |
+| Nothing | DHS, COMPASS or anyone else | CoverageKeeper never submits anything. |
+
+**What our backend keeps: nothing, as far as we can tell from the code.** We read `backend/app/` on Dec 11 2026 to check. There is no database, no file writes, no cache and no analytics. Uploads are read into memory (`await file.read()`), passed to the model, and dropped when the request ends. The packet PDF is built in memory and returned. Two caveats we found:
+
+- FastAPI's upload handling (Starlette) spools uploads larger than 1 MB to a temporary file on the server's disk while the request runs. The file is deleted when the request finishes. A pilot deployment should put temp files on encrypted or memory-backed storage.
+- On a failed model call, the server logs a one-line warning with the error message (`extract.py`, `interview.py`). Those messages don't include the document, but a validation error could echo a fact value. For a pilot we'd log error types only.
+
+The frontend keeps everything in page memory: no cookies, no localStorage, no analytics scripts. Closing the tab clears it. Hosting logs (request paths and IP addresses) depend on where we deploy and aren't set up yet.
+
+**What the model providers keep.** Checked Dec 11 2026.
+
+- **Anthropic API (default).** Anthropic's commercial terms say "Anthropic may not train models on Customer Content from Services" ([Commercial Terms](https://www.anthropic.com/legal/commercial-terms), effective Jun 17 2025). Anthropic deletes API inputs and outputs on its backend within 30 days, except when a request is flagged for a Usage Policy violation (inputs and outputs kept up to 2 years), when a zero-data-retention agreement is in place, or when the law requires otherwise ([Anthropic privacy center](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), updated Jul 1 2026). Anthropic offers a Business Associate Agreement for its HIPAA-ready API configuration through its sales team ([BAA article](https://support.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers)).
+- **Gemini API, free tier.** Google's terms say that for unpaid services, including the free Gemini API quota, Google uses submitted content and responses "to provide, improve, and develop Google products and services and machine learning technologies," that "human reviewers may read, annotate, and process your API input and output," and: "Do not submit sensitive, confidential, or personal information to the Unpaid Services" ([Gemini API Additional Terms](https://aistudio.google.com/docs/terms), effective Mar 23 2026). **So the free tier is only for our synthetic demo documents. It must never be used with a real person's letters or paystubs.**
+- **Gemini API, paid tier.** The same terms say Google doesn't use prompts or responses from paid services to improve its products, and logs them "for a limited period of time" for safety, policy enforcement and legal reasons; no period is stated. Use counts as paid only when the API key belongs to a Cloud project with an active billing account. The terms also require users of the APIs to be 18 or older.
+
+**No training on user data.** We don't train or fine-tune any model. On the Anthropic API and on paid Gemini, the providers' terms say they don't either. On free Gemini, Google may, which is why it's demo-only.
+
+**Redaction plan (MVP).** Before a document image goes to the model, the app would let the person black out what the rules don't need: Social Security number, case number, account numbers, a family member's name. The rules need dates, hours, gross pay, enrollment level and caregiving status. We'd also crop to the region the person selects. This isn't built.
+
+**Consent screen plan (MVP).** Before the first upload, one plain-language screen in English and Spanish: what's sent where ("Your photo is sent to Anthropic, an AI company, so it can be read. Anthropic deletes it within 30 days and doesn't use it to train AI."), what we keep (nothing), that answers are optional, and a link to call PHLP instead. The person taps "I understand" to continue. This isn't built.
+
+**What a real pilot would need.**
+
+- **A paid model account, never a free tier,** and ideally a zero-data-retention agreement with the provider.
+- **The HIPAA question answered.** If the partner is a covered entity (a health center, for example) and CoverageKeeper handles health information on its behalf, we'd likely be a business associate and need a BAA with the partner, and the partner would need one with the model provider. A legal aid organization or campus office may not be a covered entity at all. We need the partner's counsel to tell us which case we're in.
+- **IRB review** through Penn State's Office for Research Protections if we collect data from participants to study or publish (for example, measuring whether users kept coverage). A service pilot with no research use may not need it; we'd ask the IRB rather than decide ourselves.
+- **A data agreement with the partner** covering who can see what, retention, deletion and breach notice.
+- **Accessibility and language review** of the consent screen itself.
 
 **No auto-submission.** CoverageKeeper never files anything with DHS. The person submits their own packet through COMPASS, by phone or in person. A wrong answer from us can't change anyone's case on its own.
 
@@ -141,14 +182,14 @@ Claude is good at reading a crumpled paystub and at asking a nervous person the 
 
 | Failure | Mitigation |
 |---|---|
-| Extraction misreads a number (e.g. gross vs. net pay) | Extracted fields are shown to the user to confirm before the rules run; low-confidence fields are flagged. |
+| Extraction misreads a number (e.g. gross vs. net pay) | The extracted fields and a confidence bar are shown for every document, and the monthly math is shown as a formula. Per-field confidence and a confirm step before the rules run are in progress (issue #26). |
 | The rules change (medical frailty is still undefined in PA) | Rules carry a version and date; the packet prints the version; we review DHS updates weekly through the MVP. |
 | An exemption the user doesn't mention | The interviewer walks through every exemption category the engine still marks unknown, not just the ones the user raised. |
 | False reassurance ("you're fine") | "Compliant" always comes with the proof needed and the deadline; the tool never says no action is needed. |
-| Language and literacy barriers | Plain-language output at about a 6th-grade reading level; Spanish in the MVP; screen-reader-friendly HTML and large tap targets. |
+| Language and literacy barriers | Text written for about a 6th-grade reading level (not yet scored); Spanish UI and packet in the prototype (not yet reviewed by a native speaker); large tap targets and labeled controls (no screen-reader audit yet). |
 | Unequal access (no smartphone, no data plan) | Navigator mode lets a health center or library worker run it for someone. |
 
-**Fairness and bias.** The rules engine treats everyone with the same facts the same way, and anyone can read the rules. The bias risk is in **extraction**: Claude may misread handwritten paystubs, photos taken in poor light, cash-income notes, or documents in Spanish more often than clean printed English documents. If it does, the people most likely to lose coverage get the worst service. Mitigations: (1) every extracted field is shown to the user to confirm before the rules run; (2) the interview can establish any fact without a document; (3) the MVP eval set will include handwritten, low-light, gig-platform and Spanish documents, and **we report extraction accuracy separately for each group**, not just overall; (4) the plain-language reading level and Spanish output are tested with real users, not assumed.
+**Fairness and bias.** The rules engine treats everyone with the same facts the same way, and anyone can read the rules. The bias risk is in **extraction**: the model may misread handwritten paystubs, photos taken in poor light, cash-income notes, or documents in Spanish more often than clean printed English documents. If it does, the people most likely to lose coverage get the worst service. Mitigations: (1) every extracted field is shown to the user before the rules run (a confirm step is in progress); (2) the interview can establish any fact without a document; (3) the MVP eval set will include handwritten, low-light, gig-platform and Spanish documents, and **we report extraction accuracy separately for each group**, not just overall; (4) the plain-language reading level and Spanish output are tested with real users, not assumed. The test for each risk is listed in the [model card](../model-card.md#5-fairness-risks-and-the-test-that-would-catch-each).
 
 **Misuse.** Someone could enter false facts to get a reassuring answer. CoverageKeeper can't change a case, and DHS still verifies everything, so the harm is limited to the person misleading themselves. Every packet lists the proof DHS will ask for.
 
@@ -204,10 +245,10 @@ We'll ask every partner the same three questions: what makes people lose coverag
 
 | When | Milestone |
 |---|---|
-| Dec 11 2026 | Prototype: three personas, upload → interview → verdict → packet, English. |
+| Dec 11 2026 | Prototype: three personas, upload → interview → verdict → packet, English and Spanish (Spanish not yet reviewed by a native speaker). |
 | Dec 14 – Jan 15 | Customer discovery (above). Rewrite rules against DHS operations memos as they're released. |
 | Jan 6 2027 | Prototype results. |
-| Jan 15 – Feb 15 | Spanish; SMS reminders; full exemption coverage including medical frailty once PA defines it; 50-case test set with a legal aid reviewer. |
+| Jan 15 – Feb 15 | Native-speaker review of the Spanish; SMS reminders; full exemption coverage including medical frailty once PA defines it; 50-case test set with a legal aid reviewer. |
 | Feb 15 – Mar 10 | Navigator view; accessibility audit (WCAG 2.1 AA); one supervised pilot session with a partner. |
 | **Mar 16 2027** | MVP code and docs for code review, with published accuracy numbers. |
 | Mar 17 – 26 | 5-minute video and one-page executive summary. |
@@ -230,11 +271,16 @@ After launch, the number that matters is whether people who used CoverageKeeper 
 
 ## 11. Costs and keeping it running
 
-| Item | Estimate | Basis |
+Estimates, not measurements; prices checked Dec 11 2026. The packet PDF makes no model calls, so one completed packet costs one session. Full working in the [model card](../model-card.md#8-cost-per-completed-packet).
+
+| Item | Cost per completed packet | Basis |
 |---|---|---|
-| Claude per session | **about $0.10** | Claude Sonnet 5.5 at $2 per million input tokens and $10 per million output. Assumes 3 document photos (about 3,500 input tokens each with instructions, about 600 output) and a 5-turn interview (about 3,000 input and 300 output per turn). That's ≈26k input + ≈3.5k output ≈ $0.09. This is an estimate; the extraction eval logs real token counts. |
-| 10,000 sessions (a large county pilot) | about $1,000 in API costs | The same estimate scaled up. Prompt caching on the fixed instructions lowers it. |
-| Hosting | $0 to about $50/month | Small web app and API. Free student tiers for the prototype; Penn State or partner-approved hosting for a pilot. No database of documents to secure. |
-| Rule maintenance | about 2–4 staff hours per DHS update, plus 1 hour of legal aid review | Change one rule and its test, rerun the 51-scenario eval, bump the rules version. |
+| Claude Sonnet 5.5 (default) | **≈ $0.09** (≈ $0.12 if the model uses ~3,000 thinking tokens) | $2 / $10 per million input / output tokens. Assumes 3 document photos (≈3,500 input, ≈600 output tokens each) and a 5-turn interview (≈3,000 input, ≈300 output per turn): ≈25,500 input + ≈3,300 output tokens. |
+| Gemini 3.8 Flash, paid tier | **≈ $0.03** now, **≈ $0.06** from Jan 1 2027 | $0.75 / $3.75 per million tokens through Dec 31 2026, then $1.50 / $7.50. Same token assumption; Gemini counts image tokens differently, so this is rougher. |
+| Gemini free tier | $0 | Demo with synthetic documents only. Google may use free-tier inputs to improve its products (see section 6). |
+| Hosting | $0 to about $50 / month | Small web app and API. Free student tiers for the prototype; Penn State or partner-approved hosting for a pilot. No document database to secure. |
+| Rule maintenance | about 2–4 staff hours per DHS update, plus about 1 hour of legal aid review | Change one rule and its test, rerun the 51-scenario eval, bump the rules version. |
+
+At 10,000 packets (a large county pilot), model costs come to about $900 on Sonnet 5.5 or about $600 on paid Gemini at 2027 prices. Prompt caching on the fixed instructions would lower both. We haven't logged real token counts yet; that's on the [Not yet measured](../model-card.md#10-not-yet-measured) list.
 
 The real ongoing cost is people's time: someone has to update the rules when DHS changes them and keep a legal aid reviewer in the loop. We plan to ask a partner (PHLP, PORH or a health center network) to own rule review, with the team maintaining the code, and to apply for the extra development funding the Alliance offers to teams working with a partner.
