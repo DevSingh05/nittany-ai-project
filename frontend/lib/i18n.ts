@@ -199,6 +199,45 @@ const en = {
   feedbackThanks: "Thank you. Your feedback helps us improve.",
   feedbackLocal: "In this prototype, feedback stays on your device. Nothing is sent.",
   footerLimits: "How it works and its limits",
+
+  // Insights (PA student SNAP gap model)
+  insightsEyebrow: "Measured with public data",
+  insightsTitle: "Why this matters in Pennsylvania",
+  insightsHeadline:
+    "About {n} PA college students (±{moe}) look SNAP-eligible under student rules but live in households not getting SNAP.",
+  insightsShareLabel: "of likely-eligible students live in a household not getting SNAP",
+  insightsSharePts: "±{n} pts",
+  insightsMapAlt:
+    "Map of Pennsylvania shaded by region, showing the share of likely SNAP-eligible college students in households not getting SNAP. Allegheny County and Central PA are darkest, at 80% or more. Southeast suburbs and South Central are 75 to 80%. Northeast & Lehigh Valley and Northwest are 70 to 75%. Philadelphia and Southwest are the lightest, at 65 to 70%. The same numbers are listed below the map.",
+  insightsMapCaption: "Darker means a bigger share of likely-eligible students are not getting SNAP. Region numbers:",
+  insightsRegionShare: "{pct}% ±{moe}",
+  insightsRegionStudents: "≈{n} students",
+  insightsRegionSample: "{n} surveyed",
+  insightsHowTitle: "How we know",
+  insightsSourceTitle: "Source",
+  insightsSource:
+    "U.S. Census American Community Survey 2023 public microdata (PUMS) for Pennsylvania. Every number is survey-weighted. The ± margins are 90% margins from the Census replicate weights.",
+  insightsModelTitle: "Model",
+  insightsModel:
+    "An explainable logistic regression looks at which likely-eligible students live in households without SNAP. On held-out data it scores an AUC of {auc}, compared with {base} for guessing.",
+  insightsAccuracy:
+    "To be plain: its accuracy is {acc}%, which barely beats the {baseAcc}% you get by always guessing \"not getting SNAP\". It shows patterns across groups. It can't predict any one person.",
+  insightsUseTitle: "How it's used",
+  insightsUse:
+    "Only to plan outreach by region and group. It is never used to score, rank or screen any person, and it plays no part in your result.",
+  insightsFactorsTitle: "Factors linked to missing SNAP",
+  insightsFactorsHelp:
+    "Odds ratio above 1 means more likely to be missing SNAP. Below 1 means less likely. Compared with a public-college undergraduate who works 35+ hours and doesn't live with a parent.",
+  insightsOddsRatio: "Odds ratio {n}",
+  insightsMoreLikely: "More likely to miss SNAP",
+  insightsLessLikely: "Less likely to miss SNAP",
+  factorPrivate: "Goes to a private college",
+  factorGrad: "Graduate student",
+  factorLivesWithParent: "Lives with a parent",
+  factorNoWork: "Works 0 hours",
+  insightsDocLink: "Read the full method and limits",
+  insightsCompactBody: "If you're a student, check the SNAP student rules. Many people who qualify never apply.",
+  insightsLoading: "Loading Pennsylvania data…",
 };
 
 export type MessageKey = keyof typeof en;
@@ -393,6 +432,63 @@ const es: Record<MessageKey, string> = {
   feedbackThanks: "Gracias. Sus comentarios nos ayudan a mejorar.",
   feedbackLocal: "En este prototipo, los comentarios se quedan en su dispositivo. No se envía nada.",
   footerLimits: "Cómo funciona y sus límites",
+
+  insightsEyebrow: "Medido con datos públicos",
+  insightsTitle: "Por qué esto importa en Pensilvania",
+  insightsHeadline:
+    "Unos {n} estudiantes universitarios de PA (±{moe}) parecen calificar para SNAP según las reglas para estudiantes, pero viven en hogares que no reciben SNAP.",
+  insightsShareLabel: "de los estudiantes que probablemente califican viven en un hogar sin SNAP",
+  insightsSharePts: "±{n} puntos",
+  insightsMapAlt:
+    "Mapa de Pensilvania sombreado por región. Muestra qué parte de los estudiantes universitarios que probablemente califican para SNAP viven en hogares sin SNAP. El condado de Allegheny y el centro de PA son los más oscuros, con 80% o más. Los suburbios del sureste y el centro-sur están entre 75 y 80%. El noreste y Lehigh Valley y el noroeste están entre 70 y 75%. Filadelfia y el suroeste son los más claros, entre 65 y 70%. Los mismos números aparecen debajo del mapa.",
+  insightsMapCaption: "Más oscuro significa que más estudiantes que probablemente califican no reciben SNAP. Números por región:",
+  insightsRegionShare: "{pct}% ±{moe}",
+  insightsRegionStudents: "≈{n} estudiantes",
+  insightsRegionSample: "{n} encuestados",
+  insightsHowTitle: "Cómo lo sabemos",
+  insightsSourceTitle: "Fuente",
+  insightsSource:
+    "Microdatos públicos (PUMS) de la Encuesta sobre la Comunidad Estadounidense 2023 del Censo de EE. UU., para Pensilvania. Cada número usa los pesos de la encuesta. Los márgenes ± son de 90% y salen de los pesos replicados del Censo.",
+  insightsModelTitle: "Modelo",
+  insightsModel:
+    "Una regresión logística fácil de explicar estudia qué estudiantes que probablemente califican viven en hogares sin SNAP. Con datos de prueba aparte, logra un AUC de {auc}, comparado con {base} al adivinar.",
+  insightsAccuracy:
+    "Para ser claros: su exactitud es {acc}%, apenas mejor que el {baseAcc}% que se logra al adivinar siempre \"no recibe SNAP\". Muestra patrones entre grupos. No puede predecir a una persona.",
+  insightsUseTitle: "Para qué se usa",
+  insightsUse:
+    "Solo para planear el alcance por región y grupo. Nunca se usa para calificar, ordenar o evaluar a una persona, y no influye en su resultado.",
+  insightsFactorsTitle: "Factores ligados a no recibir SNAP",
+  insightsFactorsHelp:
+    "Una razón de probabilidades mayor que 1 significa más probable que no reciba SNAP. Menor que 1 significa menos probable. Se compara con un estudiante de licenciatura en una universidad pública que trabaja 35+ horas y no vive con sus padres.",
+  insightsOddsRatio: "Razón de probabilidades {n}",
+  insightsMoreLikely: "Más probable que no reciba SNAP",
+  insightsLessLikely: "Menos probable que no reciba SNAP",
+  factorPrivate: "Va a una universidad privada",
+  factorGrad: "Estudiante de posgrado",
+  factorLivesWithParent: "Vive con su madre o padre",
+  factorNoWork: "Trabaja 0 horas",
+  insightsDocLink: "Lea el método completo y sus límites",
+  insightsCompactBody:
+    "Si usted es estudiante, revise las reglas de SNAP para estudiantes. Muchas personas que califican nunca lo solicitan.",
+  insightsLoading: "Cargando datos de Pensilvania…",
+};
+
+export const INSIGHTS_DOC_URL =
+  "https://github.com/DevSingh05/nittany-ai-project/blob/coveragekeeper/prototype/docs/student-snap-gap.md";
+
+/** Region names as they appear in GET /api/insights `regions`. */
+export const regionLabels: Record<Lang, Record<string, string>> = {
+  en: {},
+  es: {
+    "Allegheny County": "Condado de Allegheny",
+    Central: "Centro",
+    "Northeast & Lehigh Valley": "Noreste y Lehigh Valley",
+    Northwest: "Noroeste",
+    Philadelphia: "Filadelfia",
+    "South Central": "Centro-sur",
+    "Southeast suburbs": "Suburbios del sureste",
+    Southwest: "Suroeste",
+  },
 };
 
 export const MODEL_CARD_URL =

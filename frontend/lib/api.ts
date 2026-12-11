@@ -1,8 +1,9 @@
-import { mockEvaluate, mockExtract, mockInterview, mockPacket, mockPersonas } from "./mock";
+import { mockEvaluate, mockExtract, mockInsights, mockInterview, mockPacket, mockPersonas } from "./mock";
 import type {
   EvaluateRequest,
   EvaluateResponse,
   ExtractedDocument,
+  InsightsResponse,
   InterviewRequest,
   InterviewResponse,
   PacketRequest,
@@ -90,4 +91,15 @@ export function evaluate(req: EvaluateRequest) {
 
 export function buildPacket(req: PacketRequest) {
   return call<Blob>("/api/packet", post(req), (res) => res.blob(), () => mockPacket(req));
+}
+
+// Read-only, precomputed public data: fetch once per page load and share it between placements.
+// Any failure (e.g. 503 when the backend hasn't built the data) falls back to the same numbers in lib/mock.ts.
+let insightsPromise: Promise<ApiResult<InsightsResponse>> | null = null;
+export function getInsights() {
+  insightsPromise ??= call<InsightsResponse>("/api/insights", { method: "GET" }, json, mockInsights).catch(async () => ({
+    data: await mockInsights(),
+    mocked: true,
+  }));
+  return insightsPromise;
 }

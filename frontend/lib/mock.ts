@@ -11,6 +11,7 @@ import type {
   ExtractedDocument,
   FactKey,
   Facts,
+  InsightsResponse,
   InterviewRequest,
   InterviewResponse,
   Lang,
@@ -821,4 +822,279 @@ export async function mockPacket(req: PacketRequest): Promise<Blob> {
   }
   lines.push({ text: c.disclaimer, size: 9 });
   return buildPdf(lines);
+}
+
+// ---------- Insights ----------
+// Real values from backend/app/data/student_snap_gap.json (ACS 2023 PUMS), minus the per-PUMA rows the UI never shows.
+
+export const MOCK_INSIGHTS: InsightsResponse = {
+  "title": "PA college student SNAP gap (ACS 2023 1-year PUMS)",
+  "as_of": "2026-12-11",
+  "issue": 32,
+  "headline": "≈66,500 PA college students look SNAP-eligible under student rules (±6,700); ≈76% (±4 pts) live in households not receiving SNAP.",
+  "estimate": {
+    "n_unweighted": 490,
+    "eligible": 66545,
+    "eligible_moe90": 6747,
+    "not_snap": 50904,
+    "not_snap_moe90": 6030,
+    "pct_not_snap": 0.765,
+    "pct_not_snap_moe90": 0.042
+  },
+  "method": "Person weights (PWGTP) for every estimate; 90% MOE from 80 replicate weights (SE = sqrt(4/80 * sum (X_r - X)^2), MOE = 1.645 * SE).",
+  "use": "Outreach targeting by region and group only. Never for scoring, ranking or screening individual people.",
+  "model": {
+    "type": "logistic regression (scikit-learn, L2, C=1.0), survey-weighted",
+    "target": "household not receiving SNAP (FS=2), among likely-eligible students",
+    "n_train": 367,
+    "n_test": 123,
+    "holdout_auc": 0.759,
+    "baseline_auc": 0.5,
+    "cv_auc_mean": 0.755,
+    "cv_auc_min": 0.694,
+    "cv_auc_max": 0.802,
+    "holdout_accuracy": 0.737,
+    "baseline_accuracy": 0.722,
+    "baseline_rule": "always predict 'not receiving SNAP'",
+    "holdout_brier": 0.1775,
+    "baseline_brier": 0.2041,
+    "calibration": [
+      {
+        "bin": 1,
+        "n_unweighted": 25,
+        "mean_predicted": 0.421,
+        "observed": 0.419
+      },
+      {
+        "bin": 2,
+        "n_unweighted": 24,
+        "mean_predicted": 0.732,
+        "observed": 0.537
+      },
+      {
+        "bin": 3,
+        "n_unweighted": 21,
+        "mean_predicted": 0.885,
+        "observed": 0.812
+      },
+      {
+        "bin": 4,
+        "n_unweighted": 28,
+        "mean_predicted": 0.925,
+        "observed": 0.765
+      },
+      {
+        "bin": 5,
+        "n_unweighted": 25,
+        "mean_predicted": 0.96,
+        "observed": 0.954
+      }
+    ],
+    "reference_levels": "age 18-21, Male, White non-Hispanic, Philadelphia, works 35+ hrs, not a parent, undergraduate, public school, no disability, not living in a parent's household",
+    "coefficients": [
+      {
+        "feature": "race_eth=Black",
+        "coef": -1.679,
+        "odds_ratio": 0.19
+      },
+      {
+        "feature": "lives_with_parent=Yes",
+        "coef": -1.572,
+        "odds_ratio": 0.21
+      },
+      {
+        "feature": "work_hours=0",
+        "coef": -1.047,
+        "odds_ratio": 0.35
+      },
+      {
+        "feature": "parent=Yes",
+        "coef": -0.998,
+        "odds_ratio": 0.37
+      },
+      {
+        "feature": "race_eth=Hispanic",
+        "coef": -0.932,
+        "odds_ratio": 0.39
+      },
+      {
+        "feature": "school_type=Private",
+        "coef": 0.918,
+        "odds_ratio": 2.5
+      },
+      {
+        "feature": "sex=Female",
+        "coef": -0.822,
+        "odds_ratio": 0.44
+      },
+      {
+        "feature": "age=25-29",
+        "coef": -0.57,
+        "odds_ratio": 0.57
+      },
+      {
+        "feature": "age=30-49",
+        "coef": -0.57,
+        "odds_ratio": 0.57
+      },
+      {
+        "feature": "region=Southwest",
+        "coef": -0.563,
+        "odds_ratio": 0.57
+      },
+      {
+        "feature": "disability=Yes",
+        "coef": -0.552,
+        "odds_ratio": 0.58
+      },
+      {
+        "feature": "race_eth=Other/multiracial",
+        "coef": 0.486,
+        "odds_ratio": 1.63
+      },
+      {
+        "feature": "school=Graduate",
+        "coef": 0.422,
+        "odds_ratio": 1.53
+      },
+      {
+        "feature": "race_eth=Asian",
+        "coef": -0.287,
+        "odds_ratio": 0.75
+      },
+      {
+        "feature": "work_hours=20-34",
+        "coef": 0.252,
+        "odds_ratio": 1.29
+      },
+      {
+        "feature": "region=Northwest",
+        "coef": -0.228,
+        "odds_ratio": 0.8
+      },
+      {
+        "feature": "region=South Central",
+        "coef": 0.204,
+        "odds_ratio": 1.23
+      },
+      {
+        "feature": "region=Allegheny County",
+        "coef": 0.182,
+        "odds_ratio": 1.2
+      },
+      {
+        "feature": "region=Southeast suburbs",
+        "coef": -0.165,
+        "odds_ratio": 0.85
+      },
+      {
+        "feature": "age=22-24",
+        "coef": -0.16,
+        "odds_ratio": 0.85
+      },
+      {
+        "feature": "region=Central",
+        "coef": -0.104,
+        "odds_ratio": 0.9
+      },
+      {
+        "feature": "work_hours=1-19",
+        "coef": -0.102,
+        "odds_ratio": 0.9
+      },
+      {
+        "feature": "region=Northeast & Lehigh Valley",
+        "coef": 0.097,
+        "odds_ratio": 1.1
+      }
+    ]
+  },
+  "regions": {
+    "Allegheny County": {
+      "n_unweighted": 75,
+      "eligible": 11554,
+      "eligible_moe90": 3134,
+      "not_snap": 9951,
+      "not_snap_moe90": 2972,
+      "pct_not_snap": 0.861,
+      "pct_not_snap_moe90": 0.071
+    },
+    "Central": {
+      "n_unweighted": 76,
+      "eligible": 9375,
+      "eligible_moe90": 2107,
+      "not_snap": 7977,
+      "not_snap_moe90": 2087,
+      "pct_not_snap": 0.851,
+      "pct_not_snap_moe90": 0.103
+    },
+    "Northeast & Lehigh Valley": {
+      "n_unweighted": 86,
+      "eligible": 9916,
+      "eligible_moe90": 2473,
+      "not_snap": 7324,
+      "not_snap_moe90": 2096,
+      "pct_not_snap": 0.739,
+      "pct_not_snap_moe90": 0.081
+    },
+    "Northwest": {
+      "n_unweighted": 24,
+      "eligible": 1671,
+      "eligible_moe90": 705,
+      "not_snap": 1185,
+      "not_snap_moe90": 610,
+      "pct_not_snap": 0.709,
+      "pct_not_snap_moe90": 0.177
+    },
+    "Philadelphia": {
+      "n_unweighted": 74,
+      "eligible": 15032,
+      "eligible_moe90": 4304,
+      "not_snap": 10266,
+      "not_snap_moe90": 3409,
+      "pct_not_snap": 0.683,
+      "pct_not_snap_moe90": 0.134
+    },
+    "South Central": {
+      "n_unweighted": 37,
+      "eligible": 4671,
+      "eligible_moe90": 1686,
+      "not_snap": 3600,
+      "not_snap_moe90": 1348,
+      "pct_not_snap": 0.771,
+      "pct_not_snap_moe90": 0.132
+    },
+    "Southeast suburbs": {
+      "n_unweighted": 62,
+      "eligible": 9719,
+      "eligible_moe90": 2695,
+      "not_snap": 7535,
+      "not_snap_moe90": 2701,
+      "pct_not_snap": 0.775,
+      "pct_not_snap_moe90": 0.124
+    },
+    "Southwest": {
+      "n_unweighted": 56,
+      "eligible": 4607,
+      "eligible_moe90": 1285,
+      "not_snap": 3066,
+      "not_snap_moe90": 929,
+      "pct_not_snap": 0.666,
+      "pct_not_snap_moe90": 0.152
+    }
+  },
+  "suppression": {
+    "suppress_below_n": 10,
+    "unreliable_below_n": 30
+  },
+  "sources": {
+    "pums_persons": "https://www2.census.gov/programs-surveys/acs/data/pums/2023/1-Year/csv_ppa.zip",
+    "pums_housing": "https://www2.census.gov/programs-surveys/acs/data/pums/2023/1-Year/csv_hpa.zip",
+    "puma_shapes": "https://www2.census.gov/geo/tiger/TIGER2023/PUMA/tl_2023_42_puma20.zip"
+  }
+};
+
+export async function mockInsights(): Promise<InsightsResponse> {
+  await wait(150);
+  return MOCK_INSIGHTS;
 }

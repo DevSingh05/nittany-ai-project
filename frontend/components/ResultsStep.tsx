@@ -22,6 +22,7 @@ import { useId, useState } from "react";
 import { factLabels, formatDate, humanizeKey, programLabels, statusLabels, t } from "@/lib/i18n";
 import type { EvaluateResponse, FactKey, Facts, Lang, ProgramResult, RuleHit } from "@/lib/types";
 import { FactsPanel } from "./FactsPanel";
+import { InsightsCard } from "./InsightsPanel";
 import { Button, PageHeader, STATUS_STYLE, Spinner, Tag, daysBetween, useToday } from "./ui";
 
 export function ResultsStep({
@@ -188,6 +189,8 @@ export function ResultsStep({
             </section>
             <FactsPanel facts={facts} lang={lang} />
           </div>
+
+          {result.results.some((r) => r.program === "snap") && <InsightsCard lang={lang} />}
 
           <Feedback lang={lang} />
 
