@@ -1,23 +1,39 @@
 // Text of the Terms and Privacy pages. Every statement below was checked against the code on the date
-// in LEGAL_UPDATED. If you change what the app stores or sends, change this text in the same pull request.
+// in LEGAL_UPDATED. If you change what the app stores or sends, change this text in the same pull request,
+// and update docs/product/data-map.md (the same facts as a table, with file references).
 //
 // Where each privacy claim comes from:
 //  - No accounts, cookies, storage or tracking: no auth code in backend/app, and no cookie, localStorage,
-//    sessionStorage or analytics calls anywhere in frontend/app, components or lib (checked with grep and in a
-//    real browser run).
-//  - Browser-only features: components/results/ActOnIt.tsx (speechSynthesis, clipboard), lib/ics.ts (calendar
-//    file), components/steps/ResultsStep.tsx (the feedback form only sets local state).
+//    sessionStorage, indexedDB or analytics calls anywhere in frontend/app, components or lib (checked with
+//    grep and in a real browser run).
+//  - Browser-only features: components/results/ActOnIt.tsx (speechSynthesis, clipboard), lib/ics.ts and
+//    lib/ring1-ics.ts (calendar files), components/steps/ResultsStep.tsx (the feedback form only sets local
+//    state), lib/lang.ts (language in memory, or ?lang=es in a link).
 //  - Requests to our server: lib/api.ts, lib/ring2.ts, lib/ring1-api.ts, lib/policyPack.ts (all through request()
-//    in lib/api.ts). With NEXT_PUBLIC_USE_MOCKS=true none are made.
-//  - Nothing saved on the server: no database or file writes in backend/app. The only logging is in
-//    backend/app/ai (short failure messages and ai/guard.py log_rejection, which records the numbers it blocked).
+//    in lib/api.ts). Documents and answers travel in the request body (FormData or JSON), never in the address.
+//    With NEXT_PUBLIC_USE_MOCKS=true none are made.
+//  - Nothing saved on the server: no database or file writes in backend/app. One thing the framework does:
+//    Starlette reads an upload into a SpooledTemporaryFile, which moves to a temporary file on disk once the
+//    upload passes 1 MB (starlette/formparsers.py, spool_max_size) and is deleted when the request closes.
+//    Logging is only in backend/app/ai:
+//    short failure messages (ai/llm.py safe_error keeps model output out of them), ai/guard.py log_rejection
+//    (the numbers it blocked, and the file name for a document summary) and log_facts (field names and reasons,
+//    never values).
+//  - Request counting by address: backend/app/api/limits.py. In memory only, and only when a live key is set.
+//  - Hosting: .github/workflows/deploy.yml deploys the site and the API to Vercel. Vercel's privacy policy says it
+//    collects end users' IP addresses and log files (https://vercel.com/legal/privacy-policy, read Dec 12, 2026).
 //  - What reaches the AI provider: backend/app/ai/extract.py (the file), backend/app/ai/interview.py (messages and
 //    the facts JSON), backend/app/ai/llm.py (the only place a provider is called). Demo mode returns before any
 //    provider call in both files. Rules, explain, what-if, script, packet and drafts make no model calls.
+//  - What the providers say they keep (read Dec 12, 2026; the page gives no number of days so it cannot go stale):
+//    Anthropic: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data and
+//    https://www.anthropic.com/legal/commercial-terms ("may not train models on Customer Content from Services").
+//    Google: https://aistudio.google.com/docs/terms (free: used to improve products, human reviewers may read;
+//    paid: not used to improve products, logged "for a limited period of time").
 //  - Free Gemini tier: docs/product/model-card.md section 7.
 import type { Lang } from "./types";
 
-export const LEGAL_UPDATED = "2026-12-11";
+export const LEGAL_UPDATED = "2026-12-12";
 
 export interface Block {
   h: string;
@@ -37,7 +53,7 @@ export interface LegalDoc {
 
 const termsEn: LegalDoc = {
   title: "Terms of use",
-  lead: "Plain-language terms for using CoverageKeeper. They were written by students and have not been reviewed by a lawyer.",
+  lead: "Plain terms for using CoverageKeeper. Students wrote them. No lawyer has checked them.",
   updated: "Last updated {date}",
   contactHeading: "Contact",
   contactLine: "Questions about these terms: {email}",
@@ -46,31 +62,33 @@ const termsEn: LegalDoc = {
     {
       h: "What this is",
       p: [
-        "CoverageKeeper is a prototype for learning. It is a student project. It is not a government website and is not part of Pennsylvania DHS.",
+        "CoverageKeeper is a student prototype for learning. It is not a government website. It is not part of Pennsylvania DHS.",
       ],
     },
     {
       h: "Not legal advice",
       p: [
-        "CoverageKeeper gives general information. It is not legal advice and it does not create a lawyer and client relationship.",
-        "Only Pennsylvania DHS decides who keeps Medicaid or SNAP. A result here is a check of your answers against written rules. It is not a decision about you.",
+        "This site gives general information. It is not legal advice. Using it does not make anyone your lawyer.",
+        "Only Pennsylvania DHS decides who keeps Medicaid or SNAP. A result here is a check of what you told us against written rules. It is not a decision about you.",
+        "A result says what appears to apply, based on your answers. DHS may see it another way.",
       ],
     },
     {
       h: "No guarantee",
       p: [
-        "The rules we use are shown with their version and sources. They may be incomplete, out of date or read differently by DHS. A result may be wrong.",
-        "An AI reads your documents when the server has a live key. It can misread a number or a date. We have not measured how accurate it is, so please check every field it shows you.",
+        "We show the rules we use, with their version and sources. They may be incomplete or out of date. DHS may read them another way. A result may be wrong.",
+        "When the server uses a live AI model, the AI reads your documents and asks the questions. It can misread a number or a date. We have not measured how often it is right on real documents. Please check every item it shows you.",
+        "A set of fixed rules makes the result. The AI does not.",
         "We do not promise that you will keep, get or lose any benefit because of what you see here.",
       ],
     },
     {
       h: "What it does not do",
       ul: [
-        "It does not send anything to DHS or to anyone else.",
-        "It does not file appeals, renew benefits or contact your caseworker.",
-        "It does not save your documents, answers or results. See the Privacy page.",
-        "The PDF packets and letters are drafts for you to read, correct and decide whether to share.",
+        "It does not send anything to DHS.",
+        "It does not file an appeal for you. It does not renew your benefits. It does not call your caseworker.",
+        "Our server does not keep your documents, answers or results. An AI company may get your documents and chat. See the Privacy page.",
+        "The PDF packets and letters are drafts. Read them, fix them and decide if you want to share them.",
       ],
     },
     {
@@ -84,31 +102,31 @@ const termsEn: LegalDoc = {
     {
       h: "Limits",
       ul: [
-        "It covers Medicaid and SNAP in Pennsylvania only.",
-        "It is available in English and Spanish. Some rule text and proof names stay in English.",
-        "Figures and rules come from public sources that we link. Those sources can change.",
+        "It covers two programs in one state: Medicaid and SNAP in Pennsylvania.",
+        "It is in English and Spanish. Some rule text and proof names are still in English. No native Spanish speaker has reviewed the Spanish yet.",
+        "Numbers and rules come from public sources that we link. Those sources can change.",
       ],
     },
     {
       h: "Other websites",
-      p: ["Links to other sites open in a new tab. We do not control those sites and their own terms apply."],
+      p: ["Links to other sites open in a new tab. We do not control those sites. Their own terms apply."],
     },
     {
       h: "Responsibility",
       p: [
-        "To the extent the law allows, the people who built this prototype are not responsible for losses that come from using it. Nothing here limits any right you have under the law.",
+        "As far as the law allows, the people who built this prototype are not responsible for losses that come from using it. Nothing here limits any right you have under the law.",
       ],
     },
     {
       h: "Changes",
-      p: ["We may change these terms. Because there are no accounts, we cannot tell you directly. The date at the top shows the latest version."],
+      p: ["We may change these terms. There are no accounts, so we cannot tell you directly. The date at the top shows the latest version."],
     },
   ],
 };
 
 const termsEs: LegalDoc = {
   title: "Términos de uso",
-  lead: "Términos en lenguaje sencillo para usar CoverageKeeper. Los escribieron estudiantes y no los ha revisado un abogado.",
+  lead: "Estos son los términos, en palabras simples. Los escribieron estudiantes. Ningún abogado los ha leído.",
   updated: "Última actualización: {date}",
   contactHeading: "Contacto",
   contactLine: "Preguntas sobre estos términos: {email}",
@@ -117,31 +135,33 @@ const termsEs: LegalDoc = {
     {
       h: "Qué es esto",
       p: [
-        "CoverageKeeper es un prototipo para aprender. Es un proyecto de estudiantes. No es un sitio del gobierno y no forma parte del DHS de Pensilvania.",
+        "CoverageKeeper es un prototipo de estudiantes para aprender. No es un sitio del gobierno. No es parte del DHS de Pensilvania.",
       ],
     },
     {
       h: "No es asesoría legal",
       p: [
-        "CoverageKeeper da información general. No es asesoría legal y no crea una relación con un abogado.",
-        "Solo el DHS de Pensilvania decide quién mantiene Medicaid o SNAP. Un resultado aquí compara sus respuestas con reglas escritas. No es una decisión sobre usted.",
+        "Este sitio da información general. No es asesoría legal. Usarlo no hace que nadie sea su abogado.",
+        "Solo el DHS de Pensilvania decide quién mantiene Medicaid o SNAP. Un resultado aquí compara lo que usted nos dijo con reglas escritas. No es una decisión sobre usted.",
+        "Un resultado dice lo que parece aplicarse, según sus respuestas. El DHS puede verlo de otra forma.",
       ],
     },
     {
       h: "Sin garantía",
       p: [
-        "Las reglas que usamos se muestran con su versión y sus fuentes. Pueden estar incompletas, desactualizadas o ser interpretadas de otra forma por el DHS. Un resultado puede ser incorrecto.",
-        "Una IA lee sus documentos cuando el servidor tiene una clave activa. Puede leer mal un número o una fecha. No hemos medido qué tan precisa es, así que revise cada dato que le mostramos.",
+        "Mostramos las reglas que usamos, con su versión y sus fuentes. Pueden estar incompletas o no estar al día. El DHS puede leerlas de otra forma. Un resultado puede estar mal.",
+        "Cuando el servidor usa un modelo de IA en vivo, la IA lee sus documentos y hace las preguntas. Puede leer mal un número o una fecha. No hemos medido qué tan seguido acierta con documentos reales. Revise cada dato que le muestra.",
+        "Un grupo de reglas fijas da el resultado. La IA no lo da.",
         "No prometemos que usted mantendrá, obtendrá o perderá algún beneficio por lo que vea aquí.",
       ],
     },
     {
       h: "Lo que no hace",
       ul: [
-        "No envía nada al DHS ni a otra persona.",
-        "No presenta apelaciones, no renueva beneficios y no contacta a su trabajador de caso.",
-        "No guarda sus documentos, respuestas ni resultados. Vea la página de Privacidad.",
-        "Los paquetes en PDF y las cartas son borradores para que usted los lea, los corrija y decida si los comparte.",
+        "No envía nada al DHS.",
+        "No presenta una apelación por usted. No renueva sus beneficios. No llama a su trabajador social.",
+        "Nuestro servidor no guarda sus documentos, respuestas ni resultados. Una empresa de IA puede recibir sus documentos y su chat. Vea la página de Privacidad.",
+        "Los paquetes en PDF y las cartas son borradores. Léalos, corríjalos y decida si quiere compartirlos.",
       ],
     },
     {
@@ -155,31 +175,31 @@ const termsEs: LegalDoc = {
     {
       h: "Límites",
       ul: [
-        "Cubre solo Medicaid y SNAP en Pensilvania.",
-        "Está en inglés y español. Parte del texto de las reglas y los nombres de las pruebas siguen en inglés.",
+        "Cubre dos programas en un estado: Medicaid y SNAP en Pensilvania.",
+        "Está en inglés y español. Parte del texto de las reglas y los nombres de las pruebas siguen en inglés. Ningún hablante nativo ha revisado el español todavía.",
         "Las cifras y reglas vienen de fuentes públicas que enlazamos. Esas fuentes pueden cambiar.",
       ],
     },
     {
       h: "Otros sitios web",
-      p: ["Los enlaces a otros sitios se abren en una pestaña nueva. No controlamos esos sitios y se aplican sus propios términos."],
+      p: ["Los enlaces a otros sitios se abren en una pestaña nueva. No controlamos esos sitios. Se aplican sus propios términos."],
     },
     {
       h: "Responsabilidad",
       p: [
-        "En la medida que la ley lo permita, las personas que crearon este prototipo no son responsables de pérdidas por usarlo. Nada aquí limita los derechos que usted tiene según la ley.",
+        "Hasta donde la ley lo permita, las personas que crearon este prototipo no son responsables de pérdidas por usarlo. Nada aquí limita los derechos que usted tiene según la ley.",
       ],
     },
     {
       h: "Cambios",
-      p: ["Podemos cambiar estos términos. Como no hay cuentas, no podemos avisarle directamente. La fecha de arriba muestra la versión más reciente."],
+      p: ["Podemos cambiar estos términos. No hay cuentas, así que no podemos avisarle directamente. La fecha de arriba muestra la versión más reciente."],
     },
   ],
 };
 
 const privacyEn: LegalDoc = {
   title: "Privacy",
-  lead: "What CoverageKeeper keeps, what it sends and where. Short answer: the app keeps nothing.",
+  lead: "What CoverageKeeper collects, where it goes and how long it lasts. Short answer: our server keeps no copy of your documents or answers. When the site uses a live AI model, an AI company gets them and keeps them for a limited time.",
   updated: "Last updated {date}",
   contactHeading: "Contact",
   contactLine: "Privacy questions: {email}",
@@ -188,39 +208,59 @@ const privacyEn: LegalDoc = {
     {
       h: "The short version",
       ul: [
-        "There are no accounts, no cookies, no analytics and no tracking.",
-        "The app does not save your documents, answers or results. They stay in the open page and are gone when you reload or close it.",
-        "To read documents and ask questions, the page sends them to the CoverageKeeper server. If that server has a live AI key, it passes them on to an AI provider.",
-        "Nothing is sent to Pennsylvania DHS.",
+        "There are no accounts, no cookies, no ads and no tracking.",
+        "Your documents, answers and results live in the open page. Our server does not save them.",
+        "To read a document or ask a question, the page sends it to our server. When the server uses a live AI model, it passes it on to an AI company. That company keeps it for a limited time under its own terms.",
+        "In demo mode nothing is sent to any AI company.",
+        "Nothing is sent to Pennsylvania DHS. You choose what to share.",
+        "This is a student prototype. It is not legal advice.",
+        "To delete what is in the page, close the tab. There is nothing on our server to delete.",
+      ],
+    },
+    {
+      h: "What we collect",
+      p: [
+        "Only what you put in the page. That is the photos or PDFs you add, what you type in the chat, your answers, the hours and pay you enter, and a name if you type one for the packet.",
+        "We do not ask you to make an account. We do not ask for your email or phone number.",
       ],
     },
     {
       h: "What stays in your browser",
       ul: [
-        "Your answers, the facts we found and your results are held in the page while you use it.",
+        "Your answers, the facts we found and your results are held in the page while it is open.",
+        "The page does not use cookies, local storage or session storage.",
         "The Was this right? form keeps your vote and note in the page only. It is not sent anywhere.",
-        "The calendar file is made in your browser. The copy button uses your clipboard.",
-        "Read aloud uses your browser's built-in speech. Some browsers use an online voice service for this. We do not control that.",
-        "Your language choice is kept in memory for the visit only. No cookie or storage is used.",
+        "The calendar files are made in your browser. The copy button uses your clipboard.",
+        "Read aloud uses the speech built into your browser. Some browsers use an online voice service for this. We do not control that.",
+        "Your language choice is kept in memory for the visit. A link can also carry it.",
+        "Files you download are saved on your device. That means the PDF packet, the letters and the calendar files. They stay there until you delete them.",
       ],
     },
     {
-      h: "What is sent to the CoverageKeeper server",
+      h: "What is sent to our server",
       ul: [
         "Each photo or PDF you add, so it can be read.",
         "Your chat answers and the facts known so far, so the next question can be chosen.",
-        "Your facts, results and the fields read from your documents, to build your result, the explanation, the what if tool, the What to tell DHS script, your PDF packet and any draft letters. If you type a name for the packet, that is sent too.",
-        "Questions about the rules, the sources and the public statistics send nothing about you.",
-      ],
-      p: [
-        "The server code has no database and does not write your files, answers or packets to disk. It holds them in memory while it answers the request.",
-        "The server logs short technical messages, for example that a model call failed. When our number check blocks a reply, the log records the numbers it blocked.",
+        "Your facts, your results and the items read from your documents. The server uses them to build your result, the explanation, the what if tool, the What to tell DHS script, your PDF packet and any draft letters. If you type a name for the packet, that is sent too.",
+        "The hours and pay you enter in the Over time tool, so the server can add them up.",
+        "When you look at the rules, the sources or the public numbers, nothing about you is sent.",
       ],
     },
     {
-      h: "What an AI provider receives",
+      h: "What our server keeps",
       p: [
-        "Only when the server has a live key and is not in demo mode. The provider is Anthropic (Claude) or Google (Gemini), whichever the person running the server chose. Their own terms and privacy policies apply to what they receive.",
+        "The server has no database. It does not save your files, answers or packets. It holds them only while it answers the request.",
+        "One detail: when an upload is over 1 MB, the server software may put it in a temporary file while it reads it. That file is deleted when the request ends.",
+        "The server writes short technical log lines. One example is a note that a model call failed. When our number check blocks some text, the log notes the numbers it blocked. For a document summary it also notes the file name. When the AI suggests a fact and we hold it back, the log notes which kind of fact it was, not its value. The log lines do not hold your documents or your chat.",
+        "When a live AI model is on, the server counts requests by internet address (IP address) to stop misuse. It keeps that count in memory, not on disk. The count is lost when the server restarts.",
+        "The public site runs on Vercel, a hosting company. Vercel keeps its own log of each request. That log has the time, the address that was asked for and your IP address. We send your documents and answers in the body of a request, not in its address. Vercel's own privacy policy applies to its logs.",
+      ],
+    },
+    {
+      h: "What an AI company receives",
+      p: [
+        "Only when the server uses a live model. The company is Anthropic (Claude) or Google (Gemini). The person who runs the server picks one. The notice on the upload step names the one in use.",
+        "Both companies say they keep what they receive for a limited time. Their own terms and privacy policies apply. Anthropic's terms say it may not train its models on this content. Google's terms say the same about its paid plan, but not about its free plan. We cannot delete what an AI company holds.",
       ],
       ul: [
         "Reading a document: the photo or PDF and our fixed reading instructions.",
@@ -231,14 +271,15 @@ const privacyEn: LegalDoc = {
     {
       h: "Demo mode and sample data",
       p: [
-        "In demo mode the server returns made-up sample answers and does not call an AI provider. When the page shows a Demo data badge it is using built-in sample answers because the server was not reachable or the site was built to use samples. The sample people on the home page are fictional.",
+        "In demo mode the server returns made-up sample answers. It does not call any AI company. A file you add in demo mode still goes to our server. The server checks if it is one of our sample files, and then drops it.",
+        "The sample people on the home page are made up. An offline demo build shows a banner on every page. It makes no requests to our server.",
       ],
     },
     {
-      h: "Warning about the free Gemini tier",
+      h: "Warning about the free Gemini plan",
       p: [
-        "Google's free Gemini tier may use what it receives to improve Google products, and human reviewers may read it. Our free option is meant for made-up demo documents only.",
-        "If you are not sure what a site uses, do not add a real document. Use a sample person, or skip the upload and answer the questions by typing.",
+        "Google's free Gemini plan may use what it receives to improve Google products. Human reviewers at Google may read it. A server on the free plan is for made-up demo documents only.",
+        "The upload step shows a warning when the server uses Gemini. If you see it, do not add a real document. Use a sample person, or skip the upload and type your answers.",
       ],
     },
     {
@@ -250,13 +291,14 @@ const privacyEn: LegalDoc = {
     {
       h: "Outside requests",
       p: [
-        "The page loads its fonts, images and code from the same site. It loads no ads, trackers or third-party scripts. Links to sources open other websites, and those sites have their own privacy rules.",
+        "The page loads its fonts, images and code from the same site. It loads no ads, trackers or outside scripts. Links to sources open other websites. Those sites have their own privacy rules.",
       ],
     },
     {
-      h: "Your choices",
+      h: "How to delete your information",
       p: [
-        "Press Start over, or reload the page, to clear everything from the screen. Because the app keeps no copy, we have nothing to delete or send back to you. If an AI provider keeps a copy under its own terms, we cannot remove it.",
+        "Press Start over, or reload or close the page. That clears everything from the page. Our server keeps no copy, so we have nothing to delete or send back to you.",
+        "Delete downloaded files from your device yourself. If an AI company holds a copy for a limited time under its terms, we cannot remove it.",
       ],
     },
     {
@@ -268,7 +310,7 @@ const privacyEn: LegalDoc = {
 
 const privacyEs: LegalDoc = {
   title: "Privacidad",
-  lead: "Qué guarda CoverageKeeper, qué envía y adónde. En corto: la aplicación no guarda nada.",
+  lead: "Qué recoge CoverageKeeper, adónde va y cuánto dura. En corto: nuestro servidor no guarda copia de sus documentos ni de sus respuestas. Cuando el sitio usa un modelo de IA en vivo, una empresa de IA los recibe y los guarda por un tiempo limitado.",
   updated: "Última actualización: {date}",
   contactHeading: "Contacto",
   contactLine: "Preguntas de privacidad: {email}",
@@ -277,39 +319,59 @@ const privacyEs: LegalDoc = {
     {
       h: "En resumen",
       ul: [
-        "No hay cuentas, ni cookies, ni analítica, ni rastreo.",
-        "La aplicación no guarda sus documentos, respuestas ni resultados. Se quedan en la página abierta y desaparecen al recargarla o cerrarla.",
-        "Para leer documentos y hacer preguntas, la página los envía al servidor de CoverageKeeper. Si ese servidor tiene una clave de IA activa, los pasa a un proveedor de IA.",
-        "No se envía nada al DHS de Pensilvania.",
+        "No hay cuentas, ni cookies, ni anuncios, ni rastreo.",
+        "Sus documentos, respuestas y resultados viven en la página abierta. Nuestro servidor no los guarda.",
+        "Para leer un documento o hacer una pregunta, la página lo envía a nuestro servidor. Cuando el servidor usa un modelo de IA en vivo, lo pasa a una empresa de IA. Esa empresa lo guarda por un tiempo limitado según sus propios términos.",
+        "En modo de demostración no se envía nada a ninguna empresa de IA.",
+        "No se envía nada al DHS de Pensilvania. Usted elige qué compartir.",
+        "Este es un prototipo de estudiantes. No es asesoría legal.",
+        "Para borrar lo que hay en la página, cierre la pestaña. No hay nada que borrar en nuestro servidor.",
+      ],
+    },
+    {
+      h: "Qué recogemos",
+      p: [
+        "Solo lo que usted pone en la página. Son las fotos o los PDF que agrega, lo que escribe en el chat, sus respuestas, las horas y el pago que anota, y un nombre si lo escribe para el paquete.",
+        "No le pedimos crear una cuenta. No le pedimos su correo ni su teléfono.",
       ],
     },
     {
       h: "Lo que se queda en su navegador",
       ul: [
-        "Sus respuestas, los datos que encontramos y sus resultados se guardan en la página mientras la usa.",
+        "Sus respuestas, los datos que encontramos y sus resultados se quedan en la página mientras está abierta.",
+        "La página no usa cookies ni guarda datos en su navegador.",
         "El formulario ¿Fue correcto? guarda su voto y su nota solo en la página. No se envía a ningún lado.",
-        "El archivo de calendario se crea en su navegador. El botón de copiar usa su portapapeles.",
-        "La lectura en voz alta usa la voz integrada de su navegador. Algunos navegadores usan un servicio de voz en línea para esto. No lo controlamos.",
-        "Su idioma se guarda en la memoria solo durante la visita. No se usa ninguna cookie ni almacenamiento.",
+        "Los archivos de calendario se crean en su navegador. El botón de copiar usa su portapapeles.",
+        "La lectura en voz alta usa la voz que trae su navegador. Algunos navegadores usan un servicio de voz en línea para esto. No lo controlamos.",
+        "Su idioma se guarda en la memoria durante la visita. Un enlace también puede llevarlo.",
+        "Los archivos que usted baja se guardan en su dispositivo. Son el paquete en PDF, las cartas y los archivos de calendario. Se quedan ahí hasta que usted los borre.",
       ],
     },
     {
-      h: "Lo que se envía al servidor de CoverageKeeper",
+      h: "Lo que se envía a nuestro servidor",
       ul: [
         "Cada foto o PDF que agrega, para poder leerlo.",
         "Sus respuestas del chat y los datos conocidos hasta ahora, para elegir la siguiente pregunta.",
-        "Sus datos, resultados y los campos leídos de sus documentos, para crear su resultado, la explicación, la herramienta de qué pasaría si, el guion Qué decirle al DHS, su paquete en PDF y las cartas borrador. Si escribe un nombre para el paquete, también se envía.",
-        "Las consultas sobre las reglas, las fuentes y las estadísticas públicas no envían nada sobre usted.",
-      ],
-      p: [
-        "El código del servidor no tiene base de datos y no escribe sus archivos, respuestas ni paquetes en disco. Los mantiene en memoria mientras responde la solicitud.",
-        "El servidor registra mensajes técnicos cortos, por ejemplo que falló una llamada al modelo. Cuando nuestra revisión de números bloquea una respuesta, el registro anota los números que bloqueó.",
+        "Sus datos, sus resultados y lo que leímos de sus documentos. El servidor los usa para crear su resultado, la explicación, la herramienta de qué pasaría si, el guion Qué decirle al DHS, su paquete en PDF y las cartas borrador. Si escribe un nombre para el paquete, también se envía.",
+        "Las horas y el pago que anota en la herramienta Con el tiempo, para que el servidor los sume.",
+        "Cuando usted mira las reglas, las fuentes o las cifras públicas, no se envía nada sobre usted.",
       ],
     },
     {
-      h: "Lo que recibe un proveedor de IA",
+      h: "Lo que guarda nuestro servidor",
       p: [
-        "Solo cuando el servidor tiene una clave activa y no está en modo demo. El proveedor es Anthropic (Claude) o Google (Gemini), el que haya elegido quien opera el servidor. Se aplican sus propios términos y políticas de privacidad a lo que reciben.",
+        "El servidor no tiene base de datos. No guarda sus archivos, respuestas ni paquetes. Los tiene solo mientras responde.",
+        "Un detalle: si un archivo pesa más de 1 MB, el programa del servidor puede ponerlo en un archivo temporal mientras lo lee. Ese archivo se borra cuando termina la solicitud.",
+        "El servidor escribe notas técnicas cortas. Un ejemplo es una nota de que falló una llamada al modelo. Cuando nuestra revisión de números bloquea un texto, la nota dice qué números bloqueó. Si es el resumen de un documento, también dice el nombre del archivo. Cuando la IA propone un dato y no lo usamos, la nota dice qué tipo de dato era, no su valor. Las notas no tienen sus documentos ni su chat.",
+        "Cuando hay un modelo de IA en vivo, el servidor cuenta las solicitudes por dirección de internet (dirección IP) para frenar el mal uso. Guarda esa cuenta en memoria, no en disco. La cuenta se pierde cuando el servidor se reinicia.",
+        "El sitio público está en Vercel, una empresa de alojamiento web. Vercel lleva su propio registro de cada solicitud. Ese registro tiene la hora, la dirección que se pidió y su dirección IP. Enviamos sus documentos y respuestas dentro de la solicitud, no en la dirección. La política de privacidad de Vercel se aplica a sus registros.",
+      ],
+    },
+    {
+      h: "Lo que recibe una empresa de IA",
+      p: [
+        "Solo cuando el servidor usa un modelo en vivo. La empresa es Anthropic (Claude) o Google (Gemini). La elige quien opera el servidor. El aviso del paso de subir documentos dice cuál se usa.",
+        "Las dos empresas dicen que guardan lo que reciben por un tiempo limitado. Se aplican sus propios términos y políticas de privacidad. Los términos de Anthropic dicen que no puede entrenar sus modelos con este contenido. Los términos de Google dicen lo mismo de su plan de pago, pero no de su plan gratis. No podemos borrar lo que guarda una empresa de IA.",
       ],
       ul: [
         "Leer un documento: la foto o el PDF y nuestras instrucciones fijas de lectura.",
@@ -318,16 +380,17 @@ const privacyEs: LegalDoc = {
       ],
     },
     {
-      h: "Modo demo y datos de ejemplo",
+      h: "Modo de demostración y datos de ejemplo",
       p: [
-        "En modo demo el servidor devuelve respuestas de ejemplo inventadas y no llama a un proveedor de IA. Cuando la página muestra la etiqueta Datos de muestra, usa respuestas de ejemplo incluidas porque no pudo conectarse al servidor o el sitio se creó para usar ejemplos. Las personas de ejemplo de la página de inicio son ficticias.",
+        "En modo de demostración el servidor devuelve respuestas de ejemplo inventadas. No llama a ninguna empresa de IA. Un archivo que usted agrega en este modo igual va a nuestro servidor. El servidor mira si es uno de nuestros archivos de ejemplo y luego lo descarta.",
+        "Las personas de ejemplo de la página de inicio son inventadas. Una versión de demostración sin conexión muestra un aviso en cada página. No hace solicitudes a nuestro servidor.",
       ],
     },
     {
-      h: "Aviso sobre el nivel gratuito de Gemini",
+      h: "Aviso sobre el plan gratis de Gemini",
       p: [
-        "El nivel gratuito de Gemini de Google puede usar lo que recibe para mejorar productos de Google, y personas revisoras pueden leerlo. Nuestra opción gratuita es solo para documentos de demostración inventados.",
-        "Si no está seguro de lo que usa un sitio, no agregue un documento real. Use una persona de ejemplo, o salte la carga y conteste las preguntas escribiendo.",
+        "El plan gratis de Gemini de Google puede usar lo que recibe para mejorar productos de Google. Personas de Google pueden leerlo. Un servidor en el plan gratis es solo para documentos de ejemplo inventados.",
+        "El paso de subir documentos muestra un aviso cuando el servidor usa Gemini. Si lo ve, no agregue un documento real. Use una persona de ejemplo, o salte la carga y escriba sus respuestas.",
       ],
     },
     {
@@ -339,13 +402,14 @@ const privacyEs: LegalDoc = {
     {
       h: "Solicitudes externas",
       p: [
-        "La página carga sus letras, imágenes y código desde el mismo sitio. No carga anuncios, rastreadores ni scripts de terceros. Los enlaces a fuentes abren otros sitios web, que tienen sus propias reglas de privacidad.",
+        "La página carga sus letras, imágenes y código desde el mismo sitio. No carga anuncios, rastreadores ni programas de otros sitios. Los enlaces a fuentes abren otros sitios web. Esos sitios tienen sus propias reglas de privacidad.",
       ],
     },
     {
-      h: "Sus opciones",
+      h: "Cómo borrar su información",
       p: [
-        "Oprima Empezar de nuevo, o recargue la página, para borrar todo de la pantalla. Como la aplicación no guarda copia, no tenemos nada que borrar ni devolverle. Si un proveedor de IA guarda una copia según sus propios términos, no podemos quitarla.",
+        "Oprima Empezar de nuevo, o recargue o cierre la página. Eso borra todo de la página. Nuestro servidor no guarda copia, así que no tenemos nada que borrar ni devolverle.",
+        "Borre usted los archivos que bajó a su dispositivo. Si una empresa de IA guarda una copia por un tiempo limitado según sus términos, no podemos quitarla.",
       ],
     },
     {

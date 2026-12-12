@@ -343,6 +343,6 @@ def test_clinician_letter_has_clinician_and_patient_blocks_on_one_page():
         "Date of birth (clinician fills in)",
         "Patient signature",
         "Clinician signature",
-        "I allow my clinician to share the information on this page",
+        "I allow my clinician to share what is on this page",
     ):
         assert label in text

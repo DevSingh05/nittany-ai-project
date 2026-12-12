@@ -79,8 +79,8 @@ LIKELY_EXEMPTIONS = (
 
 QUESTIONS: dict[str, dict[Lang, str]] = {
     "caregiver_of_disabled_person": {
-        Lang.en: "Do you take care of someone who has a disability or a serious illness, like a "
-        "parent, partner or child?",
+        Lang.en: "Think of a parent, partner or child. Do you take care of someone who is very "
+        "sick or has a disability?",
         Lang.es: "¿Usted cuida a alguien que tiene una discapacidad o una enfermedad grave, como "
         "un padre, su pareja o un hijo?",
     },
@@ -160,7 +160,7 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
     },
     "enrolled_in_school": {
         Lang.en: "Are you going to school or college right now?",
-        Lang.es: "¿Está estudiando en una escuela o universidad ahora?",
+        Lang.es: "¿Va a la escuela o a la universidad ahora?",
     },
     "school_enrollment_level": {
         Lang.en: "Are you in school full-time, half-time, or less than half-time?",
@@ -176,7 +176,7 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
     },
     "monthly_volunteer_hours": {
         Lang.en: "Do you volunteer or do community service? About how many hours a month?",
-        Lang.es: "¿Hace trabajo voluntario o servicio comunitario? ¿Cuántas horas al mes?",
+        Lang.es: "¿Hace trabajo voluntario o ayuda en su comunidad? ¿Cuántas horas al mes?",
     },
     "age": {
         Lang.en: "How old are you?",
@@ -219,8 +219,8 @@ VARIANTS: dict[str, dict[Lang, list[str]]] = {
     "medically_frail": {
         Lang.en: [
             (
-                "Does a health problem make everyday things hard, like working, dressing or "
-                "getting around?"
+                "Think about work, getting dressed or getting around. Does a health problem "
+                "make daily things hard?"
             )
         ],
         Lang.es: [
@@ -240,7 +240,7 @@ VARIANTS: dict[str, dict[Lang, list[str]]] = {
     },
     "enrolled_in_school": {
         Lang.en: ["Are you studying at a school or college at the moment?"],
-        Lang.es: ["¿Estudia en una escuela o universidad en este momento?"],
+        Lang.es: ["¿Va a la escuela o a la universidad en este momento?"],
     },
     "school_enrollment_level": {
         Lang.en: ["Is that full-time, half-time, or less than half-time?"],
@@ -881,7 +881,7 @@ def _draft(
     except llm.RECOVERABLE_ERRORS as e:  # network / auth / refusal: keep the conversation going
         log.warning("interview: model call failed, using script: %s", e)
     except (ValidationError, ValueError, TypeError, AttributeError, KeyError) as e:
-        log.warning("interview: bad model output, using script: %s", e)
+        log.warning("interview: bad model output, using script: %s", llm.safe_error(e))
     return scripted_turn(req), grounding.Grounded()
 
 

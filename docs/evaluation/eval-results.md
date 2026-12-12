@@ -266,9 +266,9 @@ Run on Dec 11 2026 with `claude-sonnet-5-5` through the same `extract_bytes` cod
 | ✅ | jordan-snap-denial.png | `snap_denied` | True | True |
 | ✅ | jordan-snap-denial.png | `snap_denial_date` | 2026-12-01 | 2026-12-01 |
 
-## Reading level: English grade 4.0, Spanish 79.9 (just under the bar of 80)
+## Reading level: English grade 3.6, Spanish 82.4 (both meet the bar)
 
-Measured Dec 12 2026 by `uv run python -m evals.run_readability`. The full report, with every string over the bar, is [readability.md](readability.md).
+Measured Dec 12 2026 by `uv run python -m evals.run_readability`, after the copy rewrite in issue #86. The full report, with every string over the bar, is [readability.md](readability.md).
 
 **What changed.** The earlier check (`frontend/scripts/readability.mjs`, now removed) reported grade 1.1. It scored 41 hand-picked strings from one file, most of them button labels and headings such as "Show more", and counted each label as a sentence. One- and two-word "sentences" pull a grade-level formula toward zero, so the number said nothing about the text people read. It also did not look at the backend rule text or at any Spanish.
 
@@ -278,13 +278,15 @@ Measured Dec 12 2026 by `uv run python -m evals.run_readability`. The full repor
 
 | Language | Text | Strings scored | All text together | Meets the bar | Strings over the single-string bar |
 |---|---|---|---|---|---|
-| English | Backend | 332 | grade 4.0 | yes | 38 |
-| English | Frontend | 208 | grade 3.9 | yes | 14 |
-| English | Both | 503 | grade 4.0 | yes | 52 |
-| Spanish | Backend | 165 | 81.3 | yes | 16 |
-| Spanish | Frontend | 226 | 79.4 | **no** | 16 |
-| Spanish | Both | 354 | 79.9 | **no** | 32 |
+| English | Backend | 333 | grade 3.6 | yes | 24 |
+| English | Frontend | 237 | grade 3.5 | yes | 3 |
+| English | Both | 532 | grade 3.6 | yes | 27 |
+| Spanish | Backend | 166 | 82.6 | yes | 6 |
+| Spanish | Frontend | 254 | 82.5 | yes | 1 |
+| Spanish | Both | 382 | 82.4 | yes | 7 |
 
-**Result.** English body text meets the 6th-grade bar with room to spare. Spanish misses it narrowly: 79.9 against 80, pulled down by the frontend copy at 79.4. 84 single strings are over their bar (52 English, 32 Spanish). The highest English score, 17.0, is an address line ("{county} County Assistance Office, Pennsylvania Department of Human Services"), which is a list of names, not a sentence. The hardest real sentence is grade 12.3: "I allow my clinician to share the information on this page with my County Assistance Office so it can consider my exemption." None of this copy was rewritten here: wording is owned by issue #86, and the 84 strings are listed in `backend/evals/readability_baseline.json`. A test fails if a new or edited string goes over the single-string bar, or if the Spanish total drops below 79.9.
+**Before and after issue #86.** The first measurement, earlier on Dec 12, was English grade 4.0 and Spanish 79.9, which missed the Spanish bar of 80, with 84 single strings over their bar (52 English, 32 Spanish). The rewrite for issue #86 (conditional result wording, the privacy and terms pages, and plainer sentences) brought that to grade 3.6 and 82.4, with 34 strings over (27 English, 7 Spanish).
+
+**Result.** Both languages now meet the 6th-grade bar for all text together, in the backend text and the frontend text alike. 34 single strings are still over their bar. The highest English score, 17.0, is an address line ("{county} County Assistance Office, Pennsylvania Department of Human Services"), which is a list of names, not a sentence. The hardest real sentence is grade 10.7: "Do you look after a family member who has a disability or a serious illness?" Most of what is left is short text built around one long word that the rules need ("disability", "exemption", "unemployment"), and proof names. 8 of the 27 English strings are rule explanations in `backend/app/rules/medicaid.py` and `snap.py`. They were left alone on purpose, because issue #84 is rewriting those rules at the same time. The 34 strings are listed in `backend/evals/readability_baseline.json`. A test fails if a new or edited string goes over the single-string bar, or if either language misses the bar for all text together.
 
 **Limits.** Both formulas measure sentence length and word length only. They do not know whether a word is familiar ("exemption" and "tomorrow" count the same), and they cannot judge whether the Spanish is correct. Syllables are counted by rule, not from a dictionary, so a score can be off by a few tenths. Rule explanations exist in English only, so the Spanish numbers do not include them. Some proof names inside the Spanish script are still English; those strings are scored as English. Text typed directly into page components (not in the six copy files) is not scored. No person has tested whether readers understand the text.

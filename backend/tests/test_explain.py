@@ -18,7 +18,9 @@ BOTH = [Program.medicaid, Program.snap]
 # origin/main after the school rule wording change, before the explain module existed.
 # Re-taken for issue #87, which moved the demo people's notice dates out of January 2027: with
 # every date masked, the engine output before and after that change was byte-identical.
-EVALUATE_DIGEST = "fb08999f62c1a988a3f53270fb7eba9c66361b51ba306ce47ff466e105c6c149"
+# Re-taken for issue #86, which reworded two text fields (`disclaimer` and `decision_note`): with
+# the two old texts put back, the engine reproduced the old digest exactly.
+EVALUATE_DIGEST = "b14c7c9ddbb97e2faa40c95ba7d8ea417ce2dcd90995d77d868846112e1c6314"
 
 
 def _facts_set() -> list[Facts]:

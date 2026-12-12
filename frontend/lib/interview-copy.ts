@@ -33,7 +33,7 @@ export const QUESTION_KIND = {
 export const QUESTION_POOL = {
   "caregiver_of_disabled_person": {
     "en": [
-      "Do you take care of someone who has a disability or a serious illness, like a parent, partner or child?",
+      "Think of a parent, partner or child. Do you take care of someone who is very sick or has a disability?",
       "Do you look after a family member who has a disability or a serious illness?"
     ],
     "es": [
@@ -160,7 +160,7 @@ export const QUESTION_POOL = {
   "medically_frail": {
     "en": [
       "Do you have a health problem that makes it hard to do daily things, like work, get dressed or get around?",
-      "Does a health problem make everyday things hard, like working, dressing or getting around?"
+      "Think about work, getting dressed or getting around. Does a health problem make daily things hard?"
     ],
     "es": [
       "¿Tiene algún problema de salud que le hace difícil hacer cosas diarias, como trabajar, vestirse o moverse?",
@@ -193,8 +193,8 @@ export const QUESTION_POOL = {
       "Are you studying at a school or college at the moment?"
     ],
     "es": [
-      "¿Está estudiando en una escuela o universidad ahora?",
-      "¿Estudia en una escuela o universidad en este momento?"
+      "¿Va a la escuela o a la universidad ahora?",
+      "¿Va a la escuela o a la universidad en este momento?"
     ]
   },
   "school_enrollment_level": {
@@ -233,7 +233,7 @@ export const QUESTION_POOL = {
       "Do you do any volunteer work? About how many hours a month?"
     ],
     "es": [
-      "¿Hace trabajo voluntario o servicio comunitario? ¿Cuántas horas al mes?",
+      "¿Hace trabajo voluntario o ayuda en su comunidad? ¿Cuántas horas al mes?",
       "¿Hace algún trabajo voluntario? ¿Cuántas horas al mes, más o menos?"
     ]
   },

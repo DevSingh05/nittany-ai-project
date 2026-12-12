@@ -13,74 +13,49 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 
 | Text | Strings scored | All text together | Strings over the bar |
 |---|---|---|---|
-| Backend | 332 | 4.0 (meets the bar) | 38 |
-| Frontend | 209 | 3.9 (meets the bar) | 14 |
-| Both | 504 | 4.0 (meets the bar) | 52 |
+| Backend | 333 | 3.6 (meets the bar) | 24 |
+| Frontend | 237 | 3.5 (meets the bar) | 3 |
+| Both | 532 | 3.6 (meets the bar) | 27 |
 
 ## Spanish (Fernandez Huerta score, higher is easier)
 
 | Text | Strings scored | All text together | Strings over the bar |
 |---|---|---|---|
-| Backend | 165 | 81.3 (meets the bar) | 16 |
-| Frontend | 227 | 79.4 (MISSES the bar) | 16 |
-| Both | 355 | 80.0 (meets the bar) | 32 |
+| Backend | 166 | 82.6 (meets the bar) | 6 |
+| Frontend | 254 | 82.5 (meets the bar) | 1 |
+| Both | 382 | 82.4 (meets the bar) | 7 |
 
 ## en: strings over the single-string bar, hardest first
 
 | Score | Where | Text |
 |---|---|---|
 | 17.0 | backend: drafts | {county} County Assistance Office, Pennsylvania Department of Human Services |
-| 12.3 | backend: drafts | I allow my clinician to share the information on this page with my County Assistance Office so it can consider my exemption. |
-| 12.0 | frontend/lib/i18n.ts | About 3 in 4 likely-eligible Pennsylvania college students live in a household that does not get SNAP. |
 | 11.1 | frontend/lib/intake.ts | QR code that opens CoverageKeeper at this location |
 | 10.7 | backend: interview | Do you look after a family member who has a disability or a serious illness? |
-| 10.7 | frontend/lib/i18n.ts | CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. Check your letters and talk to your caseworker. |
-| 10.7 | frontend/lib/i18n.ts | Share of likely-eligible students in households not getting SNAP, by region |
 | 10.5 | backend: rules | This exemption is only for veterans with a 100% (total) VA disability rating, so it does not fit. |
-| 10.5 | frontend/lib/i18n.ts | About {n} PA college students (±{moe}) look SNAP-eligible under student rules but live in households not getting SNAP. |
 | 10.2 | backend: script | I am a veteran with a total (100%) disability rating. |
 | 10.2 | backend: script | Esto se aplica a mí: "Getting (or applied for) Unemployment Compensation". |
 | 10.2 | backend: script | Doctor's statement that you can't work, or a disability award letter |
 | 10.2 | backend: script | This applies to me: "American Indian, Urban Indian or California Indian". |
-| 10.2 | backend: packet | Answer the missing questions in CoverageKeeper, then make a new packet. |
-| 10.2 | frontend/lib/i18n.ts | Fictional people, so you can see a result without uploading anything. |
 | 10.0 | frontend/lib/i18n.ts | U.S. Census American Community Survey 2023 public microdata (PUMS) for Pennsylvania. Every number is survey-weighted. The ± margins are 90% margins from the Census replicate weights. |
-| 9.9 | backend: interview | Do you take care of someone who has a disability or a serious illness, like a parent, partner or child? |
-| 9.9 | frontend/lib/legal.ts | CoverageKeeper gives general information. It is not legal advice and it does not create a lawyer and client relationship. |
 | 9.8 | backend: rules | You did not tell us about a serious health problem or disability, so this exemption does not fit. |
 | 9.8 | backend: rules | You have a health problem or disability that makes it hard to work. People who are medically frail do not have to meet the work rule. This includes disability, blindness, substance use disorder, serious mental illness, and serious or complex medical conditions. |
 | 9.7 | frontend/lib/i18n.ts | An explainable logistic regression looks at which likely-eligible students live in households without SNAP. On held-out data it scores an AUC of {auc}, compared with {base} for guessing. |
-| 9.7 | frontend/lib/legal.ts | It covers Medicaid and SNAP in Pennsylvania only. |
 | 9.3 | backend: script | This applies to me: "Student exemption: physically or mentally unfit". |
-| 9.3 | frontend/lib/intake.ts | Optional. Letters, numbers and basic punctuation only. Up to {max} characters. |
 | 9.1 | backend: rules | You are between 19 and 64, so the Medicaid work rule can apply to you unless another exemption fits. |
 | 9.1 | backend: rules | You did not have a recent hospital or care facility stay, so this hardship exception does not fit. |
 | 9.1 | backend: rules | You are a veteran with a total disability rating from the VA, so you do not have to meet the work rule. |
 | 9.1 | backend: script | Esto se aplica a mí: "Physically or mentally unable to work". |
-| 9.1 | frontend/lib/legal.ts | It does not file appeals, renew benefits or contact your caseworker. |
 | 8.9 | backend: rules | You are not in a DHS-approved employability program. |
-| 8.9 | backend: packet | Answer these in CoverageKeeper, then make a new packet: |
 | 8.8 | backend: script | Doctor's statement that the person has a disability and needs your care |
 | 8.8 | backend: rules | You are not getting unemployment benefits, so this exemption does not fit. |
 | 8.8 | backend: script | This applies to me: "Getting (or applied for) Unemployment Compensation". |
-| 8.8 | backend: explain | Medicaid: not decided yet, the engine still needs has disability. |
-| 8.8 | backend: packet | CoverageKeeper is a student prototype, not legal advice and not a decision by the Pennsylvania Department of Human Services. Rules can change. This packet is what the rules check found. Only your County Assistance Office can decide if you meet the work requirements or qualify for an exemption. If you get a notice that your coverage will end, call the PHLP Helpline (1-800-274-3258) or your local legal aid office right away. |
 | 8.8 | backend: interview | Are you a veteran with a total (100%) disability rating from the VA? |
 | 8.8 | backend: interview | Has a doctor or an agency ever said you have a disability? |
-| 8.6 | backend: explain | Medicaid: the work rule does not apply, because of Veteran with a total (100%) disability rating. |
 | 8.5 | backend: interview | Has a doctor or agency ever told you that you have a disability? |
 | 8.4 | backend: script | I give regular care to a person with a disability. |
 | 8.4 | backend: script | Doctor's statement about your condition and how it limits work |
-| 8.4 | backend: explain | Medicaid: not decided yet, the engine still needs caregiver of disabled person. |
-| 8.4 | backend: interview | Does a health problem make everyday things hard, like working, dressing or getting around? |
-| 8.4 | frontend/lib/i18n.ts | Regions with fewer students surveyed have wider margins of error. |
-| 8.4 | frontend/lib/legal.ts | Questions about the rules, the sources and the public statistics send nothing about you. |
-| 8.2 | backend: rules | This is information, not a legal decision; confirm with your County Assistance Office (1-877-395-8930, or 215-560-7226 in Philadelphia). Pennsylvania starts ending Medicaid for not meeting the work rule on July 1, 2027. Until then, you still must answer notices and renew on time. |
-| 8.2 | backend: explain | Medicaid: the work rule does not apply, because of Caregiver of a person with a disability. |
-| 8.2 | backend: explain | Medicaid: the work rule does not apply, because of American Indian or Alaska Native. |
 | 8.2 | backend: script | Note from your doctor or clinic confirming pregnancy |
-| 8.2 | backend: explain | SNAP: the work rule does not apply, because of American Indian, Urban Indian or California Indian. |
-| 8.1 | backend: drafts | Dear clinician: I am asking you for a short signed statement about my health. I will give it to my County Assistance Office so it can consider whether I qualify for an exemption from the Medicaid or SNAP work requirement because of my health. Please describe my condition and how it limits my ability to work or do daily activities, in your own words and as you judge appropriate. I am not asking you for any particular finding. Please write only what is true to your professional knowledge. |
 
 ## es: strings over the single-string bar, hardest first
 
@@ -89,32 +64,7 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 | 17.1 | backend: packet | CoverageKeeper (prototipo de estudiantes). No es asesoría legal. Página {p} |
 | 31.0 | backend: script | Tengo una condición médica frágil o necesidades médicas especiales. |
 | 41.2 | backend: script | Soy veterano con una calificación de discapacidad total (100%). |
-| 41.2 | backend: interview | ¿Está estudiando en una escuela o universidad ahora? |
 | 44.6 | backend: drafts | Oficina de Asistencia del Condado de {county}, Departamento de Servicios Humanos de Pennsylvania |
-| 46.4 | frontend/lib/legal.ts | Términos en lenguaje sencillo para usar CoverageKeeper. Los escribieron estudiantes y no los ha revisado un abogado. |
-| 50.4 | frontend/lib/intake.ts | Opcional. Solo letras, números y puntuación básica. Hasta {max} caracteres. |
-| 50.5 | backend: script | Soy estudiante universitario con una beca aprobada de Work-Study federal o estatal. |
-| 50.8 | frontend/lib/i18n.ts | Unos {n} estudiantes universitarios de PA (±{moe}) parecen calificar para SNAP según las reglas para estudiantes, pero viven en hogares que no reciben SNAP. |
-| 51.0 | backend: packet | Conteste esto en CoverageKeeper y cree un nuevo paquete: |
-| 51.7 | backend: drafts | Autorizo a mi profesional de salud a compartir la información de esta página con mi Oficina de Asistencia del Condado para que considere mi exención. |
-| 52.4 | frontend/lib/legal.ts | CoverageKeeper da información general. No es asesoría legal y no crea una relación con un abogado. |
-| 53.6 | frontend/lib/legal.ts | El nivel gratuito de Gemini de Google puede usar lo que recibe para mejorar productos de Google, y personas revisoras pueden leerlo. Nuestra opción gratuita es solo para documentos de demostración inventados. |
-| 53.8 | backend: script | Trabajo, hago voluntariado o capacitación laboral al menos 80 horas al mes. |
-| 54.9 | frontend/lib/i18n.ts | Nuevas reglas federales piden a muchos adultos con Medicaid y SNAP trabajar, estudiar, capacitarse o hacer voluntariado unas 80 horas al mes. Algunas personas están exentas. |
-| 55.1 | backend: script | Soy estudiante universitario y tengo trabajo pagado al menos 20 horas a la semana. |
 | 55.1 | backend: interview | ¿Estudia en un colegio universitario o una universidad por lo menos medio tiempo? |
 | 55.6 | backend: drafts | Necesito un intérprete u otra ayuda de idioma. Idioma: {b} |
-| 55.7 | frontend/lib/i18n.ts | Díganos si esto coincide con su situación. Nos ayuda a mejorar CoverageKeeper. |
-| 55.7 | frontend/lib/ring1-copy.ts | Archivo de calendario descargado. Ábralo para agregar las fechas a su calendario. |
-| 56.2 | frontend/lib/i18n.ts | Detectado y quitado, no coincidía con sus documentos: {list} |
 | 56.2 | frontend/lib/intake.ts | Código QR que abre CoverageKeeper en este lugar |
-| 57.6 | frontend/lib/legal.ts | El servidor registra mensajes técnicos cortos, por ejemplo que falló una llamada al modelo. Cuando nuestra revisión de números bloquea una respuesta, el registro anota los números que bloqueó. |
-| 57.7 | backend: interview | ¿Hace trabajo voluntario o servicio comunitario? ¿Cuántas horas al mes? |
-| 57.7 | backend: interview | ¿Estudia en una escuela o universidad en este momento? |
-| 58.5 | frontend/lib/i18n.ts | Cerca de 3 de cada 4 universitarios de Pensilvania que probablemente califican viven en un hogar que no recibe SNAP. |
-| 58.6 | frontend/lib/i18n.ts | Descarga un archivo de calendario con un recordatorio 7 días antes. |
-| 58.7 | frontend/lib/i18n.ts | CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. Revise sus cartas y hable con su trabajador social. |
-| 59.6 | backend: packet | Conteste las preguntas que faltan en CoverageKeeper y cree un nuevo paquete. |
-| 59.7 | frontend/lib/i18n.ts | Porcentaje de estudiantes que probablemente califican y viven en hogares sin SNAP, por región |
-| 59.7 | frontend/lib/legal.ts | No presenta apelaciones, no renueva beneficios y no contacta a su trabajador de caso. |
-| 59.9 | backend: packet | Por teléfono: Centro Estatal de Servicio al Cliente {phone} (Filadelfia: {philly}), para reportar cambios o preguntar cómo enviar documentos. |

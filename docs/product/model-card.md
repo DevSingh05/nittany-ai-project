@@ -158,7 +158,7 @@ As of Dec 11 2026.
 - **Live-model reliability:** how often a call fails, is refused, falls back to another model, or times out.
 - **Actual token use and cost per session** (§8 is an estimate).
 - **Time to packet** for a real person.
-- **Reading level** of the UI and packet text. Scored by formula on Dec 12, 2026: English body text is about grade 4.0 (Flesch-Kincaid); Spanish scores 79.9 on Fernandez Huerta, just under our bar of 80 (about 6th grade); 84 single strings are over their bar. See [eval-results.md](../evaluation/eval-results.md). No reader has been tested.
+- **Reading level** of the UI and packet text. Scored by formula on Dec 12, 2026: English body text is about grade 3.6 (Flesch-Kincaid); Spanish scores 82.4 on Fernandez Huerta, over our bar of 80 (about 6th grade); 34 single strings are over their bar (down from 84 before the copy rewrite in issue #86). See [eval-results.md](../evaluation/eval-results.md). No reader has been tested.
 - **Spanish quality** (not reviewed by a native speaker).
 - **Accessibility:** no screen-reader test or WCAG audit yet.
 - **Whether anyone kept coverage because of it.** Needs a partner, consent and follow-up after July 1 2027.

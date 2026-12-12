@@ -150,10 +150,10 @@ T: dict[str, dict[Lang, str]] = {
         Lang.es: "Fecha de nacimiento (la llena el profesional)",
     },
     "cl_consent": {
-        Lang.en: "I allow my clinician to share the information on this page with my County "
-        "Assistance Office so it can consider my exemption.",
-        Lang.es: "Autorizo a mi profesional de salud a compartir la información de esta página "
-        "con mi Oficina de Asistencia del Condado para que considere mi exención.",
+        Lang.en: "I allow my clinician to share what is on this page with my County Assistance "
+        "Office. The office can use it to look at my exemption.",
+        Lang.es: "Autorizo a mi profesional de salud a compartir lo que dice esta página con mi "
+        "Oficina de Asistencia del Condado. La oficina puede usarlo para revisar mi exención.",
     },
     "cl_patient_sign": {Lang.en: "Patient signature", Lang.es: "Firma del paciente"},
     "cl_block_h": {Lang.en: "Clinician", Lang.es: "Profesional de salud"},
@@ -289,11 +289,11 @@ T: dict[str, dict[Lang, str]] = {
     "cl_from": {Lang.en: "Patient name: {b}", Lang.es: "Nombre del paciente: {b}"},
     "cl_body": {
         Lang.en: "Dear clinician: I am asking you for a short signed statement about my health. "
-        "I will give it to my County Assistance Office so it can consider whether I qualify for "
-        "an exemption from the Medicaid or SNAP work requirement because of my health. Please "
-        "describe my condition and how it limits my ability to work or do daily activities, in "
-        "your own words and as you judge appropriate. I am not asking you for any particular "
-        "finding. Please write only what is true to your professional knowledge.",
+        "I will give it to my County Assistance Office. The office will use it to decide if my "
+        "health exempts me from the Medicaid or SNAP work requirement. Please describe my "
+        "condition and how it limits my work or daily activities. Use your own words, as you "
+        "judge appropriate. I am not asking you for any particular finding. Please write only "
+        "what is true to your professional knowledge.",
         Lang.es: "Estimado profesional de salud: Le pido una declaración corta y firmada sobre mi "
         "salud. La entregaré a mi Oficina de Asistencia del Condado para que considere si "
         "califico para una exención del requisito de trabajo de Medicaid o SNAP por mi salud. "

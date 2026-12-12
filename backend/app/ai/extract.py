@@ -328,7 +328,7 @@ def parse_model_output(raw: Any, filename: str | None) -> ExtractedDocument:
             field_quotes=field_quotes,
         )
     except (ValidationError, ValueError, TypeError, AttributeError) as e:
-        log.warning("extract: bad model output: %s", e)
+        log.warning("extract: bad model output: %s", llm.safe_error(e))
         return fallback(filename, "model output did not validate")
 
 

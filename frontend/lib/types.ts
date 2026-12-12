@@ -126,8 +126,8 @@ export interface EvaluateResponse {
   results: ProgramResult[];
   rules_version: string;
   disclaimer: string;
-  decided_by?: string; // always "rules-engine"
-  decision_note?: string; // "Decision made by CoverageKeeper rules engine vX (...), not by AI."
+  decided_by?: string; // always "rules-engine": what produced the result. DHS decides the case.
+  decision_note?: string; // "Checked by the CoverageKeeper rules engine vX (...), not by AI. DHS makes the decision."
   unverified_fields?: string[]; // policy-pack fields not verified yet; the verdict is held at needs_info
 }
 
@@ -190,6 +190,19 @@ export interface PacketRequest {
   // null or omitted = include only when relevant, true = always, false = never
   include_appeal?: boolean | null;
   include_clinician?: boolean | null;
+}
+
+// ---------- Server setup (GET /health, backend/app/main.py) ----------
+
+export interface ServerInfo {
+  status: string;
+  /** The AI company the server is configured for: "anthropic" or "gemini". */
+  provider: string;
+  key_set: boolean;
+  /** True when the server calls no model: documents and chat are not sent to any AI company. */
+  demo_mode: boolean;
+  rules_version: string;
+  rate_limit?: boolean;
 }
 
 // ---------- Demo personas ----------

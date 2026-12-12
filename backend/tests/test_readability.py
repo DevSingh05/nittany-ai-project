@@ -121,16 +121,21 @@ def test_a_hard_string_misses_the_bar_and_a_plain_one_meets_it():
     assert not r.score(hard_es).ok and r.score(plain_es).ok
 
 
-def test_all_text_together_meets_the_english_bar_and_spanish_does_not_get_worse(items):
+def test_all_text_together_meets_the_bar_in_both_languages(items):
+    """Spanish missed its bar (79.9 against 80) until the copy rewrite in issue #86."""
     en, es = r.corpus(items, Lang.en), r.corpus(items, Lang.es)
     assert en is not None and en <= r.EN_MAX_GRADE_CORPUS
-    # Spanish is a known miss (see ES_KNOWN_CORPUS). It must not slip further.
-    assert es is not None and es >= min(r.ES_MIN_SCORE_CORPUS, r.ES_KNOWN_CORPUS)
-    assert r.ES_KNOWN_CORPUS < r.ES_MIN_SCORE_CORPUS, "Spanish meets the bar now: drop the floor"
+    assert es is not None and es >= r.ES_MIN_SCORE_CORPUS
+
+
+def test_backend_and_frontend_text_each_meet_the_bar_in_both_languages():
+    for group in (r.backend_items(), r.frontend_items()):
+        for lang in Lang:
+            assert r.corpus_ok(r.corpus(group, lang), lang), (group[0].source, lang)
 
 
 def test_no_new_string_misses_the_single_string_bar(items):
-    """Known misses are listed in evals/readability_baseline.json (copy is owned by issue #86).
+    """Known misses are listed in evals/readability_baseline.json.
     A string that is new or was edited and misses the bar fails here. Fix the wording, or if it
     really cannot be simpler, run `uv run python -m evals.run_readability --update-baseline`."""
     known = r.load_baseline()

@@ -7,18 +7,6 @@
   },
   {
     "lang": "en",
-    "score": 12.3,
-    "source": "backend: drafts",
-    "text": "I allow my clinician to share the information on this page with my County Assistance Office so it can consider my exemption."
-  },
-  {
-    "lang": "en",
-    "score": 12.0,
-    "source": "frontend/lib/i18n.ts",
-    "text": "About 3 in 4 likely-eligible Pennsylvania college students live in a household that does not get SNAP."
-  },
-  {
-    "lang": "en",
     "score": 11.1,
     "source": "frontend/lib/intake.ts",
     "text": "QR code that opens CoverageKeeper at this location"
@@ -31,27 +19,9 @@
   },
   {
     "lang": "en",
-    "score": 10.7,
-    "source": "frontend/lib/i18n.ts",
-    "text": "CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. Check your letters and talk to your caseworker."
-  },
-  {
-    "lang": "en",
-    "score": 10.7,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Share of likely-eligible students in households not getting SNAP, by region"
-  },
-  {
-    "lang": "en",
     "score": 10.5,
     "source": "backend: rules",
     "text": "This exemption is only for veterans with a 100% (total) VA disability rating, so it does not fit."
-  },
-  {
-    "lang": "en",
-    "score": 10.5,
-    "source": "frontend/lib/i18n.ts",
-    "text": "About {n} PA college students (±{moe}) look SNAP-eligible under student rules but live in households not getting SNAP."
   },
   {
     "lang": "en",
@@ -79,33 +49,9 @@
   },
   {
     "lang": "en",
-    "score": 10.2,
-    "source": "backend: packet",
-    "text": "Answer the missing questions in CoverageKeeper, then make a new packet."
-  },
-  {
-    "lang": "en",
-    "score": 10.2,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Fictional people, so you can see a result without uploading anything."
-  },
-  {
-    "lang": "en",
     "score": 10.0,
     "source": "frontend/lib/i18n.ts",
     "text": "U.S. Census American Community Survey 2023 public microdata (PUMS) for Pennsylvania. Every number is survey-weighted. The ± margins are 90% margins from the Census replicate weights."
-  },
-  {
-    "lang": "en",
-    "score": 9.9,
-    "source": "backend: interview",
-    "text": "Do you take care of someone who has a disability or a serious illness, like a parent, partner or child?"
-  },
-  {
-    "lang": "en",
-    "score": 9.9,
-    "source": "frontend/lib/legal.ts",
-    "text": "CoverageKeeper gives general information. It is not legal advice and it does not create a lawyer and client relationship."
   },
   {
     "lang": "en",
@@ -127,21 +73,9 @@
   },
   {
     "lang": "en",
-    "score": 9.7,
-    "source": "frontend/lib/legal.ts",
-    "text": "It covers Medicaid and SNAP in Pennsylvania only."
-  },
-  {
-    "lang": "en",
     "score": 9.3,
     "source": "backend: script",
     "text": "This applies to me: \"Student exemption: physically or mentally unfit\"."
-  },
-  {
-    "lang": "en",
-    "score": 9.3,
-    "source": "frontend/lib/intake.ts",
-    "text": "Optional. Letters, numbers and basic punctuation only. Up to {max} characters."
   },
   {
     "lang": "en",
@@ -169,21 +103,9 @@
   },
   {
     "lang": "en",
-    "score": 9.1,
-    "source": "frontend/lib/legal.ts",
-    "text": "It does not file appeals, renew benefits or contact your caseworker."
-  },
-  {
-    "lang": "en",
     "score": 8.9,
     "source": "backend: rules",
     "text": "You are not in a DHS-approved employability program."
-  },
-  {
-    "lang": "en",
-    "score": 8.9,
-    "source": "backend: packet",
-    "text": "Answer these in CoverageKeeper, then make a new packet:"
   },
   {
     "lang": "en",
@@ -206,18 +128,6 @@
   {
     "lang": "en",
     "score": 8.8,
-    "source": "backend: explain",
-    "text": "Medicaid: not decided yet, the engine still needs has disability."
-  },
-  {
-    "lang": "en",
-    "score": 8.8,
-    "source": "backend: packet",
-    "text": "CoverageKeeper is a student prototype, not legal advice and not a decision by the Pennsylvania Department of Human Services. Rules can change. This packet is what the rules check found. Only your County Assistance Office can decide if you meet the work requirements or qualify for an exemption. If you get a notice that your coverage will end, call the PHLP Helpline (1-800-274-3258) or your local legal aid office right away."
-  },
-  {
-    "lang": "en",
-    "score": 8.8,
     "source": "backend: interview",
     "text": "Are you a veteran with a total (100%) disability rating from the VA?"
   },
@@ -226,12 +136,6 @@
     "score": 8.8,
     "source": "backend: interview",
     "text": "Has a doctor or an agency ever said you have a disability?"
-  },
-  {
-    "lang": "en",
-    "score": 8.6,
-    "source": "backend: explain",
-    "text": "Medicaid: the work rule does not apply, because of Veteran with a total (100%) disability rating."
   },
   {
     "lang": "en",
@@ -253,63 +157,9 @@
   },
   {
     "lang": "en",
-    "score": 8.4,
-    "source": "backend: explain",
-    "text": "Medicaid: not decided yet, the engine still needs caregiver of disabled person."
-  },
-  {
-    "lang": "en",
-    "score": 8.4,
-    "source": "backend: interview",
-    "text": "Does a health problem make everyday things hard, like working, dressing or getting around?"
-  },
-  {
-    "lang": "en",
-    "score": 8.4,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Regions with fewer students surveyed have wider margins of error."
-  },
-  {
-    "lang": "en",
-    "score": 8.4,
-    "source": "frontend/lib/legal.ts",
-    "text": "Questions about the rules, the sources and the public statistics send nothing about you."
-  },
-  {
-    "lang": "en",
-    "score": 8.2,
-    "source": "backend: rules",
-    "text": "This is information, not a legal decision; confirm with your County Assistance Office (1-877-395-8930, or 215-560-7226 in Philadelphia). Pennsylvania starts ending Medicaid for not meeting the work rule on July 1, 2027. Until then, you still must answer notices and renew on time."
-  },
-  {
-    "lang": "en",
-    "score": 8.2,
-    "source": "backend: explain",
-    "text": "Medicaid: the work rule does not apply, because of Caregiver of a person with a disability."
-  },
-  {
-    "lang": "en",
-    "score": 8.2,
-    "source": "backend: explain",
-    "text": "Medicaid: the work rule does not apply, because of American Indian or Alaska Native."
-  },
-  {
-    "lang": "en",
     "score": 8.2,
     "source": "backend: script",
     "text": "Note from your doctor or clinic confirming pregnancy"
-  },
-  {
-    "lang": "en",
-    "score": 8.2,
-    "source": "backend: explain",
-    "text": "SNAP: the work rule does not apply, because of American Indian, Urban Indian or California Indian."
-  },
-  {
-    "lang": "en",
-    "score": 8.1,
-    "source": "backend: drafts",
-    "text": "Dear clinician: I am asking you for a short signed statement about my health. I will give it to my County Assistance Office so it can consider whether I qualify for an exemption from the Medicaid or SNAP work requirement because of my health. Please describe my condition and how it limits my ability to work or do daily activities, in your own words and as you judge appropriate. I am not asking you for any particular finding. Please write only what is true to your professional knowledge."
   },
   {
     "lang": "es",
@@ -331,81 +181,9 @@
   },
   {
     "lang": "es",
-    "score": 41.2,
-    "source": "backend: interview",
-    "text": "¿Está estudiando en una escuela o universidad ahora?"
-  },
-  {
-    "lang": "es",
     "score": 44.6,
     "source": "backend: drafts",
     "text": "Oficina de Asistencia del Condado de {county}, Departamento de Servicios Humanos de Pennsylvania"
-  },
-  {
-    "lang": "es",
-    "score": 46.4,
-    "source": "frontend/lib/legal.ts",
-    "text": "Términos en lenguaje sencillo para usar CoverageKeeper. Los escribieron estudiantes y no los ha revisado un abogado."
-  },
-  {
-    "lang": "es",
-    "score": 50.4,
-    "source": "frontend/lib/intake.ts",
-    "text": "Opcional. Solo letras, números y puntuación básica. Hasta {max} caracteres."
-  },
-  {
-    "lang": "es",
-    "score": 50.5,
-    "source": "backend: script",
-    "text": "Soy estudiante universitario con una beca aprobada de Work-Study federal o estatal."
-  },
-  {
-    "lang": "es",
-    "score": 50.8,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Unos {n} estudiantes universitarios de PA (±{moe}) parecen calificar para SNAP según las reglas para estudiantes, pero viven en hogares que no reciben SNAP."
-  },
-  {
-    "lang": "es",
-    "score": 51.0,
-    "source": "backend: packet",
-    "text": "Conteste esto en CoverageKeeper y cree un nuevo paquete:"
-  },
-  {
-    "lang": "es",
-    "score": 51.7,
-    "source": "backend: drafts",
-    "text": "Autorizo a mi profesional de salud a compartir la información de esta página con mi Oficina de Asistencia del Condado para que considere mi exención."
-  },
-  {
-    "lang": "es",
-    "score": 52.4,
-    "source": "frontend/lib/legal.ts",
-    "text": "CoverageKeeper da información general. No es asesoría legal y no crea una relación con un abogado."
-  },
-  {
-    "lang": "es",
-    "score": 53.6,
-    "source": "frontend/lib/legal.ts",
-    "text": "El nivel gratuito de Gemini de Google puede usar lo que recibe para mejorar productos de Google, y personas revisoras pueden leerlo. Nuestra opción gratuita es solo para documentos de demostración inventados."
-  },
-  {
-    "lang": "es",
-    "score": 53.8,
-    "source": "backend: script",
-    "text": "Trabajo, hago voluntariado o capacitación laboral al menos 80 horas al mes."
-  },
-  {
-    "lang": "es",
-    "score": 54.9,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Nuevas reglas federales piden a muchos adultos con Medicaid y SNAP trabajar, estudiar, capacitarse o hacer voluntariado unas 80 horas al mes. Algunas personas están exentas."
-  },
-  {
-    "lang": "es",
-    "score": 55.1,
-    "source": "backend: script",
-    "text": "Soy estudiante universitario y tengo trabajo pagado al menos 20 horas a la semana."
   },
   {
     "lang": "es",
@@ -421,86 +199,8 @@
   },
   {
     "lang": "es",
-    "score": 55.7,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Díganos si esto coincide con su situación. Nos ayuda a mejorar CoverageKeeper."
-  },
-  {
-    "lang": "es",
-    "score": 55.7,
-    "source": "frontend/lib/ring1-copy.ts",
-    "text": "Archivo de calendario descargado. Ábralo para agregar las fechas a su calendario."
-  },
-  {
-    "lang": "es",
-    "score": 56.2,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Detectado y quitado, no coincidía con sus documentos: {list}"
-  },
-  {
-    "lang": "es",
     "score": 56.2,
     "source": "frontend/lib/intake.ts",
     "text": "Código QR que abre CoverageKeeper en este lugar"
-  },
-  {
-    "lang": "es",
-    "score": 57.6,
-    "source": "frontend/lib/legal.ts",
-    "text": "El servidor registra mensajes técnicos cortos, por ejemplo que falló una llamada al modelo. Cuando nuestra revisión de números bloquea una respuesta, el registro anota los números que bloqueó."
-  },
-  {
-    "lang": "es",
-    "score": 57.7,
-    "source": "backend: interview",
-    "text": "¿Hace trabajo voluntario o servicio comunitario? ¿Cuántas horas al mes?"
-  },
-  {
-    "lang": "es",
-    "score": 57.7,
-    "source": "backend: interview",
-    "text": "¿Estudia en una escuela o universidad en este momento?"
-  },
-  {
-    "lang": "es",
-    "score": 58.5,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Cerca de 3 de cada 4 universitarios de Pensilvania que probablemente califican viven en un hogar que no recibe SNAP."
-  },
-  {
-    "lang": "es",
-    "score": 58.6,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Descarga un archivo de calendario con un recordatorio 7 días antes."
-  },
-  {
-    "lang": "es",
-    "score": 58.7,
-    "source": "frontend/lib/i18n.ts",
-    "text": "CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. Revise sus cartas y hable con su trabajador social."
-  },
-  {
-    "lang": "es",
-    "score": 59.6,
-    "source": "backend: packet",
-    "text": "Conteste las preguntas que faltan en CoverageKeeper y cree un nuevo paquete."
-  },
-  {
-    "lang": "es",
-    "score": 59.7,
-    "source": "frontend/lib/i18n.ts",
-    "text": "Porcentaje de estudiantes que probablemente califican y viven en hogares sin SNAP, por región"
-  },
-  {
-    "lang": "es",
-    "score": 59.7,
-    "source": "frontend/lib/legal.ts",
-    "text": "No presenta apelaciones, no renueva beneficios y no contacta a su trabajador de caso."
-  },
-  {
-    "lang": "es",
-    "score": 59.9,
-    "source": "backend: packet",
-    "text": "Por teléfono: Centro Estatal de Servicio al Cliente {phone} (Filadelfia: {philly}), para reportar cambios o preguntar cómo enviar documentos."
   }
 ]

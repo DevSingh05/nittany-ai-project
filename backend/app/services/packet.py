@@ -81,6 +81,12 @@ S: dict[str, dict[Lang, str]] = {
         Lang.es: "Todavía no hay resultados. Haga la revisión y vuelva a crear el paquete.",
     },
     "reasons": {Lang.en: "Why this result", Lang.es: "Por qué este resultado"},
+    "reasons_note": {
+        Lang.en: "Each line is a rule as we read it, checked against what you told us. DHS makes "
+        "the decision.",
+        Lang.es: "Cada línea es una regla como la leemos, comparada con lo que usted nos dijo. El "
+        "DHS toma la decisión.",
+    },
     "reasons_note_es": {
         Lang.en: "",
         Lang.es: "Las explicaciones de cada regla vienen del motor de reglas y pueden estar en "
@@ -134,18 +140,18 @@ S: dict[str, dict[Lang, str]] = {
         Lang.es: "Qué hacer: volver a solicitar o pedir una audiencia imparcial",
     },
     "appeal_why_denied": {
-        Lang.en: "Your SNAP notice says your SNAP was denied. The rules check found that you "
-        "meet a college student exemption ({rules}). If you were denied for being a student, "
-        "the denial may be wrong.",
-        Lang.es: "Su aviso de SNAP dice que le negaron SNAP. La revisión de reglas encontró que "
-        "usted cumple una exención para estudiantes universitarios ({rules}). Si le negaron "
-        "SNAP por ser estudiante, la decisión puede estar equivocada.",
+        Lang.en: "Your SNAP notice says your SNAP was denied. Based on what you told us, a "
+        "college student exemption appears to apply ({rules}). If you were denied for being a "
+        "student, the denial may be wrong.",
+        Lang.es: "Su aviso de SNAP dice que le negaron SNAP. Según lo que nos dijo, parece que "
+        "se aplica una exención para estudiantes universitarios ({rules}). Si le negaron SNAP "
+        "por ser estudiante, la decisión puede estar equivocada.",
     },
     "appeal_why_risk": {
-        Lang.en: "The rules check found that you meet a college student exemption ({rules}). "
-        "If DHS denies or stops your SNAP because you are a student, you can ask again or "
-        "appeal.",
-        Lang.es: "La revisión de reglas encontró que usted cumple una exención para estudiantes "
+        Lang.en: "Based on what you told us, a college student exemption appears to apply "
+        "({rules}). If DHS denies or stops your SNAP because you are a student, you can ask "
+        "again or appeal.",
+        Lang.es: "Según lo que nos dijo, parece que se aplica una exención para estudiantes "
         "universitarios ({rules}). Si el DHS le niega o le quita SNAP por ser estudiante, puede "
         "volver a solicitar o apelar.",
     },
@@ -199,7 +205,7 @@ S: dict[str, dict[Lang, str]] = {
         Lang.en: "By phone: Statewide Customer Service Center {phone} (Philadelphia: {philly}), "
         "to report changes or ask how to send documents.",
         Lang.es: "Por teléfono: Centro Estatal de Servicio al Cliente {phone} (Filadelfia: "
-        "{philly}), para reportar cambios o preguntar cómo enviar documentos.",
+        "{philly}). Llame para avisar de cambios o preguntar cómo enviar documentos.",
     },
     "next_helpline": {
         Lang.en: "Questions about your benefits: DHS HelpLine {phone} (TDD {tdd}).",
@@ -234,18 +240,19 @@ S: dict[str, dict[Lang, str]] = {
     },
     "disclaimer_h": {Lang.en: "Important", Lang.es: "Importante"},
     "disclaimer": {
-        Lang.en: "CoverageKeeper is a student prototype, not legal advice and not a decision by "
-        "the Pennsylvania Department of Human Services. Rules can change. This packet is what "
-        "the rules check found. Only your County "
-        "Assistance Office can decide if you meet the work requirements or qualify for an "
-        "exemption. If you get a notice that your coverage will end, call the PHLP Helpline "
+        Lang.en: "CoverageKeeper is a student prototype. It is not legal advice. It is not a "
+        "decision by the Pennsylvania Department of Human Services (DHS). Rules can change. This "
+        "packet shows what the rules check found from what you told us. Only your County "
+        "Assistance Office can decide if you meet the work rule or have an exemption. If you "
+        "get a notice that your coverage will end, call the PHLP Helpline "
         f"({PHLP_HELPLINE}) or your local legal aid office right away.",
-        Lang.es: "CoverageKeeper es un prototipo de estudiantes. No es asesoría legal ni una "
-        "decisión del Departamento de Servicios Humanos de Pennsylvania. Las reglas pueden "
-        "cambiar. Solo su Oficina de Asistencia del Condado puede decidir si usted cumple los "
-        "requisitos de trabajo o si tiene una exención. Si recibe un aviso de que su cobertura "
-        f"terminará, llame enseguida a la línea de ayuda de PHLP ({PHLP_HELPLINE}) o a su "
-        "oficina local de ayuda legal.",
+        Lang.es: "CoverageKeeper es un prototipo de estudiantes. No es asesoría legal. No es una "
+        "decisión del Departamento de Servicios Humanos de Pennsylvania (DHS). Las reglas "
+        "pueden cambiar. Este paquete muestra lo que encontró la revisión de reglas con lo que "
+        "usted nos dijo. Solo su Oficina de Asistencia del Condado puede decidir si usted "
+        "cumple la regla de trabajo o si tiene una exención. Si recibe un aviso de que su "
+        f"cobertura terminará, llame enseguida a la línea de ayuda de PHLP ({PHLP_HELPLINE}) o "
+        "a su oficina local de ayuda legal.",
     },
     "footer": {
         Lang.en: "CoverageKeeper (student prototype). Not legal advice. Page {p}",
@@ -294,20 +301,22 @@ PROGRAM_NAME = {
     Program.snap: {Lang.en: "SNAP (food assistance)", Lang.es: "SNAP (ayuda para comida)"},
 }
 
+# One short line per status. It says what the check found, not what DHS will decide. The
+# sentence under it (STATUS_ADVICE) ties it to what the person told us and says who decides.
 STATUS_LABEL = {
     Status.exempt: {
-        Lang.en: "Exempt from the work requirement",
-        Lang.es: "Exento del requisito de trabajo",
+        Lang.en: "Looks exempt from the work rule",
+        Lang.es: "Parece que hay una exención",
     },
     Status.compliant: {
-        Lang.en: "Meets the work requirement",
-        Lang.es: "Cumple el requisito de trabajo",
+        Lang.en: "Looks like you meet the work rule",
+        Lang.es: "Parece que cumple la regla de trabajo",
     },
     Status.at_risk: {
         Lang.en: "At risk of losing benefits",
         Lang.es: "En riesgo de perder beneficios",
     },
-    Status.needs_info: {Lang.en: "Need more information", Lang.es: "Falta información"},
+    Status.needs_info: {Lang.en: "We need more information", Lang.es: "Falta información"},
 }
 
 STATUS_COLOR = {
@@ -319,20 +328,30 @@ STATUS_COLOR = {
 
 STATUS_ADVICE = {
     Status.exempt: {
-        Lang.en: "You still need to send proof of the exemption. See the checklist.",
-        Lang.es: "Todavía tiene que enviar pruebas de la exención. Vea la lista.",
+        Lang.en: "Based on what you told us, an exemption appears to apply. DHS makes the "
+        "decision. You still need to send proof of the exemption. See the checklist.",
+        Lang.es: "Según lo que nos dijo, parece que una exención se aplica. El DHS toma la "
+        "decisión. Todavía tiene que enviar pruebas de la exención. Vea la lista.",
     },
     Status.compliant: {
-        Lang.en: "Send proof of your hours, pay or school. See the checklist.",
-        Lang.es: "Envíe pruebas de sus horas, pago o estudios. Vea la lista.",
+        Lang.en: "Based on what you told us, you appear to meet the work rule. DHS makes the "
+        "decision. Send proof of your hours, pay or school. See the checklist.",
+        Lang.es: "Según lo que nos dijo, parece que cumple la regla de trabajo. El DHS toma la "
+        "decisión. Envíe pruebas de sus horas, pago o estudios. Vea la lista.",
     },
     Status.at_risk: {
-        Lang.en: "Act now: look at the rules below, and call for help if anything is wrong.",
-        Lang.es: "Actúe ahora: revise las reglas abajo y llame para pedir ayuda si algo está mal.",
+        Lang.en: "Based on what you told us, we did not find an exemption or a way you meet the "
+        "work rule. DHS makes the decision. Act now: look at the rules below, and call for help "
+        "if anything is wrong.",
+        Lang.es: "Según lo que nos dijo, no vimos una exención ni una forma en que cumpla la "
+        "regla de trabajo. El DHS toma la decisión. Actúe ahora: revise las reglas abajo y "
+        "llame para pedir ayuda si algo está mal.",
     },
     Status.needs_info: {
-        Lang.en: "Answer the missing questions in CoverageKeeper, then make a new packet.",
-        Lang.es: "Conteste las preguntas que faltan en CoverageKeeper y cree un nuevo paquete.",
+        Lang.en: "We can't tell yet. Answer the open questions in CoverageKeeper. Then make a "
+        "new packet.",
+        Lang.es: "Todavía no podemos saberlo. Conteste las preguntas que faltan en la "
+        "aplicación. Luego haga un paquete nuevo.",
     },
 }
 
@@ -727,8 +746,8 @@ S.update(
         "say_h": {Lang.en: "What to say to DHS", Lang.es: "Qué decirle al DHS"},
         "still_need": {Lang.en: "We still need", Lang.es: "Todavía necesitamos"},
         "still_need_intro": {
-            Lang.en: "Answer these in CoverageKeeper, then make a new packet:",
-            Lang.es: "Conteste esto en CoverageKeeper y cree un nuevo paquete:",
+            Lang.en: "Answer these in CoverageKeeper. Then make a new packet:",
+            Lang.es: "Conteste esto en la aplicación. Luego haga un paquete nuevo:",
         },
         "say_unknown": {
             Lang.en: "We could not confirm a rule yet, so there is nothing to tell DHS for now. "
@@ -964,6 +983,7 @@ def draw_main(pdf: ps.StyledPDF, req: PacketRequest, today: date, name: str) -> 
         else 24
     )
     pdf.h2(S["reasons"][lang], follow=why_need)
+    pdf.para(S["reasons_note"][lang], size=ps.SIZE_SMALL, style="I", color="muted")
     if S["reasons_note_es"][lang]:
         pdf.para(S["reasons_note_es"][lang], size=ps.SIZE_SMALL, style="I", color="muted")
     skipped = 0

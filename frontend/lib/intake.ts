@@ -99,7 +99,7 @@ const en = {
   posterSetup: "Make a poster",
   posterSetupIntro: "Fill in the details, then print this page. The code is made in your browser. Nothing is sent or saved.",
   fieldSite: "Site name",
-  fieldSiteHelp: "Optional. Letters, numbers and basic punctuation only. Up to {max} characters.",
+  fieldSiteHelp: "You can skip this. Use only letters, numbers and simple marks like commas. Up to {max} characters.",
   fieldLang: "Language people see first",
   fieldTrack: "Who is it for",
   trackGeneral: "General",
@@ -149,7 +149,7 @@ const es: Record<IntakeKey, string> = {
   posterSetupIntro:
     "Llene los datos y luego imprima esta página. El código se crea en su navegador. No se envía ni se guarda nada.",
   fieldSite: "Nombre del lugar",
-  fieldSiteHelp: "Opcional. Solo letras, números y puntuación básica. Hasta {max} caracteres.",
+  fieldSiteHelp: "Puede saltar esto. Use solo letras, números y signos simples como comas. Hasta {max} letras o signos.",
   fieldLang: "Idioma que se ve primero",
   fieldTrack: "Para quién es",
   trackGeneral: "General",

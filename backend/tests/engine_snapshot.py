@@ -3,6 +3,10 @@
 The golden file tests/golden/engine_before_policy_pack.json was generated from the engine
 as it was before its constants moved into the state policy pack. test_policy_pack.py
 compares the engine against it, so moving constants cannot change an answer.
+
+The hashes were re-taken for issue #86, which reworded `disclaimer` and `decision_note` (the
+note now says "Checked by", and that DHS decides). No rule result changed: with the two old
+texts put back, the engine reproduced all 29 old hashes.
 """
 
 import hashlib

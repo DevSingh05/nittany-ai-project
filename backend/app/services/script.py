@@ -100,7 +100,7 @@ SAY: dict[str, dict[Lang, str]] = {
     },
     "MA-CE-HOURS": {
         Lang.en: "I work, volunteer or do job training at least 80 hours a month.",
-        Lang.es: "Trabajo, hago voluntariado o capacitación laboral al menos 80 horas al mes.",
+        Lang.es: "Trabajo, soy voluntario o tomo cursos de trabajo al menos 80 horas al mes.",
     },
     "MA-CE-INCOME": {
         Lang.en: f"I earn at least {_INCOME} a month from work.",
@@ -126,13 +126,12 @@ SAY: dict[str, dict[Lang, str]] = {
     },
     "SNAP-STU-WORKSTUDY": {
         Lang.en: "I am a college student with an approved Federal or State Work-Study award.",
-        Lang.es: "Soy estudiante universitario con una beca aprobada de Work-Study federal o "
-        "estatal.",
+        Lang.es: "Voy a la universidad y tengo una beca aprobada de Work-Study, federal o del "
+        "estado.",
     },
     "SNAP-STU-WORK20": {
         Lang.en: "I am a college student and I do paid work at least 20 hours a week.",
-        Lang.es: "Soy estudiante universitario y tengo trabajo pagado al menos 20 horas a la "
-        "semana.",
+        Lang.es: "Voy a la universidad y tengo trabajo pagado al menos 20 horas a la semana.",
     },
     "SNAP-STUDENT-MEALPLAN": {
         Lang.en: "I have no college meal plan, or my plan covers 10 or fewer meals a week.",
