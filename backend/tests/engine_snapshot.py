@@ -12,7 +12,11 @@ History: first taken before the policy pack existed. Regenerated Dec 12 2026 for
 2026-12-12 (issue #84: SNAP Handbook exemptions, household income, SNAP link, TANF, medically
 frail). No demo persona's status changed. Two probes moved from Medicaid `exempt` to
 `compliant` (80 and 128 hours with both programs selected): choosing to check SNAP no longer
-counts as getting SNAP.
+counts as getting SNAP. Regenerated again for issue #86, which changed wording only:
+`disclaimer`, `decision_note` (it now says "Checked by", and that DHS decides) and shorter
+sentences in some rule explanations. No rule result changed: with the old `disclaimer` and
+`decision_note` put back the engine reproduced all 29 old hashes, and after the explanation
+edits only the `sha256` lines of the golden file moved.
 """
 
 import hashlib

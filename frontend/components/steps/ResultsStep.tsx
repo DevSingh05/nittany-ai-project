@@ -282,20 +282,23 @@ function VerdictDoodle({ status }: { status: Status }) {
   return <StampDoodle className={cls} />;
 }
 
-/** Program name, one plain-word verdict and one short reason. */
+/**
+ * Program name, a short label for what the check found, and one sentence under it.
+ * The sentence ties the result to what the person told us and says that DHS decides (issue #86).
+ */
 function Verdict({ result, lang }: { result: ProgramResult; lang: Lang }) {
   const style = STATUS_STYLE[result.status] ?? STATUS_STYLE.needs_info;
   const label = statusLabels[lang][result.status] ?? statusLabels[lang].needs_info;
   const Icon = style.icon;
   const unsettled = result.status === "at_risk" || result.status === "needs_info";
-  const decisive = result.hits.find((h) => h.met === true);
+  // The rule to name: an exemption (or the age scope rule) for "exempt", a way of meeting the rule for "compliant".
+  const kind = result.status === "exempt" ? /-(EX|SCOPE)-/ : /-CE-/;
+  const decisive = unsettled ? undefined : result.hits.find((h) => h.met === true && kind.test(h.rule_id));
   const blocking = unsettled ? result.hits.find((h) => h.met !== true && h.rule_id.includes("-CE-")) : undefined;
-  const reason = unsettled
-    ? blocking
-      ? t(lang, "verdictHolding", { reason: blocking.title })
-      : label.help
+  const reason = blocking
+    ? t(lang, result.status === "at_risk" ? "verdictAtRisk" : "verdictNeeds", { reason: blocking.title })
     : decisive
-      ? t(lang, "verdictReason", { reason: decisive.title })
+      ? t(lang, result.status === "exempt" ? "verdictExempt" : "verdictCompliant", { reason: decisive.title })
       : label.help;
   return (
     <div className="flex flex-col gap-2">
@@ -361,6 +364,7 @@ function WhyList({
 }) {
   return (
     <div className="flex flex-col gap-6">
+      <p className="text-sm text-muted">{t(lang, "whyListNote")}</p>
       {results.map((r) => {
         const unsettled = r.status === "at_risk" || r.status === "needs_info";
         const blocking = (h: RuleHit) => unsettled && h.met !== true && h.rule_id.includes("-CE-");

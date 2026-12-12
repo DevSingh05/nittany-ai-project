@@ -125,7 +125,8 @@ class ExplainResponse(BaseModel):
     rules_version: str
     decided_by: str = "rules-engine"
     note: str = (
-        "The rules engine decided this. The AI model only reads documents and asks questions."
+        "The rules engine checked this, not AI. The AI model only reads documents and asks "
+        "questions. DHS makes the decision."
     )
 
 
@@ -218,17 +219,25 @@ def _summary(programs: list[TraceProgram], by_id: dict[str, TraceRule]) -> str:
         name = _NAMES[p.program]
         titles = [by_id[i].title for i in p.deciding_rule_ids[:2]]
         if p.status == Status.exempt:
-            parts.append(f"{name}: the work rule does not apply, because of {titles[0]}.")
+            parts.append(
+                f"{name}: based on what you told us, this exemption appears to apply: "
+                f"{titles[0]}."
+            )
         elif p.status == Status.compliant:
-            parts.append(f"{name}: the work rule is met through {titles[0]}.")
+            parts.append(
+                f"{name}: based on what you told us, you appear to meet the work rule this "
+                f"way: {titles[0]}."
+            )
         elif p.status == Status.needs_info:
             need = ", ".join(f.replace("_", " ") for f in p.missing_facts[:3]) or "a few more facts"
-            parts.append(f"{name}: not decided yet, the engine still needs {need}.")
+            parts.append(f"{name}: we can't tell yet. We still need to know this: {need}.")
         else:
             parts.append(
-                f"{name}: with the facts we have, no exemption or way of meeting the work rule "
-                "applies yet."
+                f"{name}: based on what you told us, we did not find an exemption or a way "
+                "you meet the work rule yet."
             )
+    if parts:
+        parts.append("DHS makes the decision.")
     return " ".join(parts)
 
 

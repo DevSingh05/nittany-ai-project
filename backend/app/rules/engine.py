@@ -19,10 +19,10 @@ from app.schemas import EvaluateResponse, Facts, Lang, Program, ProgramResult, R
 RULES_VERSION = "2026-12-12"
 
 DISCLAIMER = (
-    "This is information, not a legal decision; confirm with your County Assistance Office "
-    "(1-877-395-8930, or 215-560-7226 in Philadelphia). Pennsylvania starts ending Medicaid "
-    "for not meeting the work rule on July 1, 2027. Until then, you still must answer "
-    "notices and renew on time."
+    "This is information, not a legal decision. DHS makes the decision. Check with your County "
+    "Assistance Office (1-877-395-8930, or 215-560-7226 in Philadelphia). Pennsylvania starts "
+    "ending Medicaid for not meeting the work rule on July 1, 2027. Until then, you still must "
+    "answer notices and renew on time."
 )
 
 RULES: dict[Program, list[Rule]] = {
@@ -121,16 +121,20 @@ def evaluate_program(facts: Facts, program: Program, ctx: Context) -> ProgramRes
 
 
 def decision_note(results: list[ProgramResult], lang: Lang = Lang.en) -> str:
-    """Say plainly that the rules engine decided, and which rules it relied on."""
+    """Say plainly that the rules engine checked this (not AI), which rules it relied on, and
+    that DHS decides."""
     cited = [h.rule_id for r in results for h in r.hits if h.met is True]
     if lang == Lang.es:
         rules = ", ".join(cited) if cited else "ninguna regla cumplida todavía"
         return (
-            f"Decisión tomada por el motor de reglas de CoverageKeeper v{RULES_VERSION} "
-            f"({rules}), no por IA."
+            f"Revisado por el motor de reglas de CoverageKeeper v{RULES_VERSION} ({rules}), "
+            "no por IA. El DHS toma la decisión."
         )
     rules = ", ".join(cited) if cited else "no rule met yet"
-    return f"Decision made by CoverageKeeper rules engine v{RULES_VERSION} ({rules}), not by AI."
+    return (
+        f"Checked by the CoverageKeeper rules engine v{RULES_VERSION} ({rules}), not by AI. "
+        "DHS makes the decision."
+    )
 
 
 def evaluate(facts: Facts) -> EvaluateResponse:

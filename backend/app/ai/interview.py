@@ -94,8 +94,8 @@ LIKELY_EXEMPTIONS = (
 
 QUESTIONS: dict[str, dict[Lang, str]] = {
     "caregiver_of_disabled_person": {
-        Lang.en: "Do you take care of someone who has a disability or a serious illness, like a "
-        "parent, partner or child?",
+        Lang.en: "Think of a parent, partner or child. Do you take care of someone who is very "
+        "sick or has a disability?",
         Lang.es: "¿Usted cuida a alguien que tiene una discapacidad o una enfermedad grave, como "
         "un padre, su pareja o un hijo?",
     },
@@ -162,11 +162,11 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
         "que responder.",
     },
     "receives_disability_benefits": {
-        Lang.en: "Do you get a disability benefit? That includes Social Security Disability, "
-        "SSI, a VA disability rating of 10% or more, or a disability pension from a job.",
-        Lang.es: "¿Recibe un beneficio por discapacidad? Eso incluye el Seguro Social por "
-        "Discapacidad, SSI, una calificación de discapacidad del VA de 10% o más, o una "
-        "pensión por discapacidad de un trabajo.",
+        Lang.en: "Do you get a disability benefit? These count: Social Security Disability. "
+        "SSI. A VA disability rating of 10% or more. A disability pension from a job.",
+        Lang.es: "¿Recibe un beneficio por discapacidad? Cuentan estos: Seguro Social por "
+        "Discapacidad. SSI. Una calificación del VA de 10% o más. Una pensión por "
+        "discapacidad de un trabajo.",
     },
     "expects_return_to_work_60_days": {
         Lang.en: "Did you work in the last six months, and do you expect to be back at work "
@@ -175,8 +175,8 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
         "semana o más dentro de 60 días?",
     },
     "meeting_tanf_work_rules": {
-        Lang.en: "Are you meeting the work requirements of TANF, the ones in your plan with "
-        "the County Assistance Office?",
+        Lang.en: "Think of your TANF plan with the County Assistance Office. Are you meeting "
+        "its work requirements?",
         Lang.es: "¿Está cumpliendo los requisitos de trabajo de TANF, los de su plan con la "
         "Oficina de Asistencia del Condado?",
     },
@@ -197,16 +197,16 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
         "Cuente su pago y el de las personas con quienes declara impuestos.",
     },
     "adl_limiting_disability": {
-        Lang.en: "Does your disability make a daily activity hard, like dressing, bathing, "
-        "eating or getting around?",
-        Lang.es: "¿Su discapacidad le hace difícil una actividad diaria, como vestirse, "
-        "bañarse, comer o moverse?",
+        Lang.en: "Think about getting dressed, bathing, eating or getting around. Does your "
+        "disability make a daily task like these hard?",
+        Lang.es: "¿Su discapacidad le hace difícil una tarea diaria? Por ejemplo vestirse, "
+        "bañarse, comer o moverse.",
     },
     "blind_or_ssa_disabled": {
-        Lang.en: "Are you blind, or has Social Security found you disabled (for example, you "
-        "get SSI or Social Security Disability)?",
-        Lang.es: "¿Es usted ciego/a, o el Seguro Social determinó que tiene una discapacidad "
-        "(por ejemplo, recibe SSI o Seguro Social por Discapacidad)?",
+        Lang.en: "Some people get SSI or Social Security Disability. That counts here. Are "
+        "you blind, or has Social Security found you disabled?",
+        Lang.es: "¿Es usted ciego o ciega, o el Seguro Social decidió que tiene una "
+        "discapacidad? Recibir SSI o Seguro Social por Discapacidad cuenta aquí.",
     },
     "disabling_mental_disorder": {
         Lang.en: "Do you have a mental health condition that is disabling for you?",
@@ -252,7 +252,7 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
     },
     "enrolled_in_school": {
         Lang.en: "Are you going to school or college right now?",
-        Lang.es: "¿Está estudiando en una escuela o universidad ahora?",
+        Lang.es: "¿Va a la escuela o a la universidad ahora?",
     },
     "school_enrollment_level": {
         Lang.en: "Are you in school full-time, half-time, or less than half-time?",
@@ -311,8 +311,8 @@ VARIANTS: dict[str, dict[Lang, list[str]]] = {
     "medically_frail": {
         Lang.en: [
             (
-                "Does a health problem make everyday things hard, like working, dressing or "
-                "getting around?"
+                "Think about work, getting dressed or getting around. Does a health problem "
+                "make daily things hard?"
             )
         ],
         Lang.es: [
@@ -332,7 +332,7 @@ VARIANTS: dict[str, dict[Lang, list[str]]] = {
     },
     "enrolled_in_school": {
         Lang.en: ["Are you studying at a school or college at the moment?"],
-        Lang.es: ["¿Estudia en una escuela o universidad en este momento?"],
+        Lang.es: ["¿Va a la escuela o a la universidad en este momento?"],
     },
     "school_enrollment_level": {
         Lang.en: ["Is that full-time, half-time, or less than half-time?"],
@@ -1093,7 +1093,7 @@ def _draft(
     except llm.RECOVERABLE_ERRORS as e:  # network / auth / refusal: keep the conversation going
         log.warning("interview: model call failed, using script: %s", e)
     except (ValidationError, ValueError, TypeError, AttributeError, KeyError) as e:
-        log.warning("interview: bad model output, using script: %s", e)
+        log.warning("interview: bad model output, using script: %s", llm.safe_error(e))
     return scripted_turn(req), grounding.Grounded()
 
 

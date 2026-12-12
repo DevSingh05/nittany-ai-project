@@ -117,7 +117,7 @@ const es: Record<keyof typeof en, string> = {
   remDates: "Fechas en el archivo",
   remNone: "Todavía no tenemos una fecha de renovación o de aviso. Agregue una desde una carta o en sus respuestas y vuelva.",
   remPrivacy: "No se guarda nada. El archivo se hace en su dispositivo y solo usted lo conserva.",
-  remDone: "Archivo de calendario descargado. Ábralo para agregar las fechas a su calendario.",
+  remDone: "Ya se bajó el archivo. Ábralo para poner las fechas en su calendario.",
   remError: "No pudimos hacer el archivo de calendario. Inténtelo de nuevo.",
   remRenewal: "Renovación vence ({programs})",
   remNotice: "Último día para responder a su aviso de {program}",

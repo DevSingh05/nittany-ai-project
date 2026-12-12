@@ -17,10 +17,13 @@ import {
   Upload,
 } from "lucide-react";
 import Image from "next/image";
-import { useId, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { USE_MOCKS, getServerInfo } from "@/lib/api";
 import { fieldsToConfirm } from "@/lib/facts";
 import { docTypeLabels, enrollmentLabels, formatDate, humanizeKey, t } from "@/lib/i18n";
-import type { ExtractedDocument, FieldValue, Lang } from "@/lib/types";
+import { withLang } from "@/lib/lang";
+import type { ExtractedDocument, FieldValue, Lang, ServerInfo } from "@/lib/types";
+import { uploadNotice } from "@/lib/upload-notice";
 import { Button, PageHeader, Spinner, Tag } from "@/components/shared/ui";
 
 export interface DocItem {
@@ -75,6 +78,18 @@ export function UploadStep({
   const pending = items.reduce((n, i) => n + pendingFields(i).length, 0);
   const anyToReview = items.some((i) => i.doc && fieldsToConfirm(i.doc).length > 0);
   const compact = items.length > 0;
+  // How the server is set up, so the notice can say where a document goes. Null until it answers or if it fails.
+  const [serverInfo, setServerInfo] = useState<ServerInfo | null>(null);
+  useEffect(() => {
+    let live = true;
+    getServerInfo()
+      .then((info) => live && setServerInfo(info))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const notice = uploadNotice(lang, serverInfo, USE_MOCKS);
 
   function take(list: FileList | null) {
     // Every file goes on: one we can't use shows up in the list with the reason (lib/upload-prep.ts).
@@ -92,7 +107,7 @@ export function UploadStep({
     <div className="flex flex-col gap-6">
       <PageHeader title={t(lang, "uploadTitle")} intro={t(lang, "uploadIntro")} />
 
-      {/* Consent: what goes to the model, and that nothing is stored. */}
+      {/* Consent: where a document goes and who keeps it, for the way this server is set up. */}
       <aside
         aria-labelledby="consent-heading"
         className="flex gap-3 rounded-2xl border border-brand/20 bg-brand-tint p-4 sm:p-5"
@@ -102,9 +117,25 @@ export function UploadStep({
           <h2 id="consent-heading" className="font-semibold">
             {t(lang, "consentTitle")}
           </h2>
-          <p>{t(lang, "consentBody")}</p>
+          <div aria-live="polite" className="flex flex-col gap-1.5" data-notice={notice.kind}>
+            {notice.paragraphs.map((para) => (
+              <p key={para}>{para}</p>
+            ))}
+          </div>
+          {notice.terms && (
+            <a
+              href={notice.terms.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 self-start font-semibold text-brand underline underline-offset-2"
+            >
+              {notice.terms.label}
+              <ExternalLink aria-hidden className="size-3.5" />
+              <span className="sr-only">{t(lang, "opensNewTab")}</span>
+            </a>
+          )}
           <a
-            href="/privacy"
+            href={withLang("/privacy", lang)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 self-start font-semibold text-brand underline underline-offset-2"

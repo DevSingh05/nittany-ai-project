@@ -16,6 +16,7 @@ import type {
   PacketRequest,
   Persona,
   ScriptResponse,
+  ServerInfo,
 } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -105,6 +106,29 @@ export const postJson = (body: unknown): RequestInit => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
+
+/**
+ * How the server is set up: which AI company it is configured for and whether it is in demo mode.
+ * The upload notice uses it (lib/upload-notice.ts). There is no mock: an offline demo build resolves to null
+ * and never touches the network. Fetched once per page load. A failed load is not kept.
+ */
+let serverInfoPromise: Promise<ServerInfo | null> | null = null;
+export function getServerInfo(): Promise<ServerInfo | null> {
+  if (!serverInfoPromise) {
+    const attempt = request<ServerInfo | null>("/health", { method: "GET" }, readJson, () => null).then((r) => {
+      const d = r.data;
+      if (d !== null && (typeof d.provider !== "string" || typeof d.demo_mode !== "boolean")) {
+        throw new ApiError("bad_response");
+      }
+      return d;
+    });
+    serverInfoPromise = attempt;
+    attempt.catch(() => {
+      if (serverInfoPromise === attempt) serverInfoPromise = null;
+    });
+  }
+  return serverInfoPromise;
+}
 
 export function getPersonas() {
   return request<Persona[]>("/api/personas", { method: "GET" }, readJson, (m) => m.mockPersonas());

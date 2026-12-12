@@ -838,10 +838,11 @@ export async function mockEvaluate(req: EvaluateRequest): Promise<EvaluateRespon
   return {
     results,
     decided_by: "rules-engine",
-    decision_note: "Decision made by CoverageKeeper rules engine vdemo-2026.12, not by AI.",
+    decision_note:
+      "Checked by the CoverageKeeper demo rules vdemo-2026.12, not by AI. These are sample results. DHS makes the decision.",
     rules_version: "demo-2026.12",
     disclaimer:
-      "CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. These are sample results.",
+      "This site gives information. It is not legal advice. Only Pennsylvania DHS can decide your benefits. These are sample results.",
   };
 }
 
@@ -995,8 +996,8 @@ const PACKET_COPY = {
     date: "Date",
     summary: "Summary",
     status: {
-      exempt: "Exempt from the work requirement",
-      compliant: "Meets the work requirement",
+      exempt: "Looks exempt from the work rule",
+      compliant: "Looks like you meet the work rule",
       at_risk: "At risk of losing benefits",
       needs_info: "We need more information",
     },
@@ -1023,7 +1024,7 @@ const PACKET_COPY = {
     clinTitle: "Attachment: Letter for your clinician to sign",
     met: { true: "Met", false: "Not met", null: "Need info" },
     disclaimer:
-      "CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. CoverageKeeper is not a government website.",
+      "This packet gives information. It is not legal advice. It shows what the sample rules found from what you told us. Only Pennsylvania DHS can decide your benefits. CoverageKeeper is not a government website.",
   },
   es: {
     title: "Paquete de pruebas",
@@ -1038,8 +1039,8 @@ const PACKET_COPY = {
     date: "Fecha",
     summary: "Resumen",
     status: {
-      exempt: "Exento del requisito de trabajo",
-      compliant: "Cumple el requisito de trabajo",
+      exempt: "Parece que hay una exención",
+      compliant: "Parece que cumple la regla de trabajo",
       at_risk: "En riesgo de perder beneficios",
       needs_info: "Necesitamos más información",
     },
@@ -1067,7 +1068,7 @@ const PACKET_COPY = {
     clinTitle: "Anexo: Carta para que la firme su médico",
     met: { true: "Cumple", false: "No cumple", null: "Falta información" },
     disclaimer:
-      "CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. CoverageKeeper no es un sitio del gobierno.",
+      "Este paquete da información. No es asesoría legal. Muestra lo que encontraron las reglas de muestra con lo que usted nos dijo. Solo el DHS de Pensilvania puede decidir sus beneficios. CoverageKeeper no es un sitio del gobierno.",
   },
 };
 

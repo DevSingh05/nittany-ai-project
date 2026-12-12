@@ -382,25 +382,27 @@ Run on Dec 11 2026 with `claude-sonnet-5-5` through the same `extract_bytes` cod
 | ✅ | jordan-snap-denial.png | `snap_denied` | True | True |
 | ✅ | jordan-snap-denial.png | `snap_denial_date` | 2026-12-01 | 2026-12-01 |
 
-## Reading level: English grade 4.0, Spanish 79.9 (just under the bar of 80)
+## Reading level: English grade 3.7, Spanish 82.3 (both meet the bar)
 
-Measured Dec 12 2026 by `uv run python -m evals.run_readability`. The full report, with every string over the bar, is [readability.md](readability.md).
+Measured Dec 12 2026 by `uv run python -m evals.run_readability`, after the copy rewrite in issue #86. The full report, with every string over the bar, is [readability.md](readability.md).
 
 **What changed.** The earlier check (`frontend/scripts/readability.mjs`, now removed) reported grade 1.1. It scored 41 hand-picked strings from one file, most of them button labels and headings such as "Show more", and counted each label as a sentence. One- and two-word "sentences" pull a grade-level formula toward zero, so the number said nothing about the text people read. It also did not look at the backend rule text or at any Spanish.
 
-**What is scored now.** Body text only: every string of 8 or more words. That is rule explanations, the decision trace, the "what to tell DHS" script, packet and draft text, interview questions, long UI strings and the terms and privacy pages. Backend text is collected by running the engine, the trace and the script over the 68 scenarios and 8 demo people in both languages. Frontend text is every long string in six copy files under `frontend/lib/`. A string both sides carry is counted once.
+**What is scored now.** Body text only: every string of 8 or more words. That is rule explanations, the decision trace, the "what to tell DHS" script, packet and draft text, interview questions, long UI strings and the terms and privacy pages. Backend text is collected by running the engine, the trace and the script over the 108 scenarios and 8 demo people in both languages. Frontend text is every long string in six copy files under `frontend/lib/`. A string both sides carry is counted once.
 
 **Measures and bars.** English: Flesch-Kincaid grade. Spanish: Fernandez Huerta (1959), where higher is easier and 80 to 90 is about 6th grade. All text together must be grade 6.0 or lower in English and 80 or higher in Spanish, which is the project's 6th-grade goal. Any one string must be grade 8.0 or lower in English and 60 or higher in Spanish (about 8th to 9th grade); the single-string bar is looser because one long word moves a single sentence a lot.
 
 | Language | Text | Strings scored | All text together | Meets the bar | Strings over the single-string bar |
 |---|---|---|---|---|---|
-| English | Backend | 332 | grade 4.0 | yes | 38 |
-| English | Frontend | 208 | grade 3.9 | yes | 14 |
-| English | Both | 503 | grade 4.0 | yes | 52 |
-| Spanish | Backend | 165 | 81.3 | yes | 16 |
-| Spanish | Frontend | 226 | 79.4 | **no** | 16 |
-| Spanish | Both | 354 | 79.9 | **no** | 32 |
+| English | Backend | 394 | grade 3.7 | yes | 20 |
+| English | Frontend | 252 | grade 3.6 | yes | 3 |
+| English | Both | 595 | grade 3.7 | yes | 23 |
+| Spanish | Backend | 181 | 82.3 | yes | 8 |
+| Spanish | Frontend | 270 | 82.4 | yes | 1 |
+| Spanish | Both | 401 | 82.3 | yes | 9 |
 
-**Result.** English body text meets the 6th-grade bar with room to spare. Spanish misses it narrowly: 79.9 against 80, pulled down by the frontend copy at 79.4. 84 single strings are over their bar (52 English, 32 Spanish). The highest English score, 17.0, is an address line ("{county} County Assistance Office, Pennsylvania Department of Human Services"), which is a list of names, not a sentence. The hardest real sentence is grade 12.3: "I allow my clinician to share the information on this page with my County Assistance Office so it can consider my exemption." None of this copy was rewritten here: wording is owned by issue #86, and the 84 strings are listed in `backend/evals/readability_baseline.json`. A test fails if a new or edited string goes over the single-string bar, or if the Spanish total drops below 79.9.
+**Before and after issue #86.** Before the rewrite, with the rules from issue #84 in place, English was grade 4.3 and Spanish was 79.8, which missed the Spanish bar of 80. 103 single strings were over their bar (67 English, 36 Spanish). The rewrite for issue #86 (conditional result wording, the privacy and terms pages, and shorter sentences in rule explanations and interview questions) brought that to grade 3.7 and 82.3, with 32 strings over (23 English, 9 Spanish).
+
+**Result.** Both languages now meet the 6th-grade bar for all text together, in the backend text and the frontend text alike. No rule explanation is over the single-string bar any more. 32 single strings still are. The highest English score, 17.0, is an address line ("{county} County Assistance Office, Pennsylvania Department of Human Services"), which is a list of names, not a sentence. The hardest real sentence is grade 10.7: "Do you look after a family member who has a disability or a serious illness?" Most of what is left is a proof name or a short line built around one long word that the rules need ("disability", "unemployment"), or a program name. The 32 strings are listed in `backend/evals/readability_baseline.json`. A test fails if a new or edited string goes over the single-string bar, or if either language misses the bar for all text together.
 
 **Limits.** Both formulas measure sentence length and word length only. They do not know whether a word is familiar ("exemption" and "tomorrow" count the same), and they cannot judge whether the Spanish is correct. Syllables are counted by rule, not from a dictionary, so a score can be off by a few tenths. Rule explanations exist in English only, so the Spanish numbers do not include them. Some proof names inside the Spanish script are still English; those strings are scored as English. Text typed directly into page components (not in the six copy files) is not scored. No person has tested whether readers understand the text.

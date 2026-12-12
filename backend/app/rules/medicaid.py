@@ -272,8 +272,8 @@ RULES: list[Rule] = [
             f"The Medicaid work rule is only for adults 19 to 64. You are {f.age}, "
             "so it does not apply to you."
         ),
-        no="You are between 19 and 64, so the Medicaid work rule can apply to you unless "
-        "another exemption fits.",
+        no="You are between 19 and 64. So the Medicaid work rule can apply to you, unless "
+        "an exemption fits.",
         unknown="We need your age. The work rule only covers adults 19 to 64.",
         evidence_needed=("ID or birth certificate showing your age",),
     ),
@@ -340,22 +340,23 @@ RULES: list[Rule] = [
         facts=("medically_frail", "has_disability", *FRAIL_CATEGORIES),
         predicate=_frail,
         missing_fn=_frail_missing,
-        yes="You told us about a condition in one of the medically frail groups: blind or "
-        "disabled under Social Security rules, a substance use disorder, a disabling mental "
-        "disorder, a disability that makes a daily activity hard, or a serious or complex "
-        "medical condition. People in these groups do not have to meet the work rule. A "
-        "federal court ruled on October 29, 2026 that you do not also have to show the "
-        "condition stops you from working. That ruling can be appealed, and Pennsylvania "
-        "has not published its list of conditions yet, so keep proof of your condition.",
-        no="You did not tell us about a condition in one of the medically frail groups, so "
+        yes="You told us about a condition in one of the medically frail groups. The groups "
+        "are: blind or disabled under Social Security rules. A substance use disorder. A "
+        "disabling mental disorder. A disability that makes a daily activity hard. A serious "
+        "or complex medical condition. People in these groups do not have to meet the work "
+        "rule. A federal court ruled on October 29, 2026 that you do not also have to show "
+        "the condition stops you from working. That ruling can be appealed. Pennsylvania "
+        "has not published its list of conditions yet. So keep proof of your condition.",
+        no="You did not tell us about a condition in one of the medically frail groups. So "
         "this exemption does not fit.",
         unknown="A disability or health problem counts here only if it is in one of five "
-        "groups: blind or disabled under Social Security rules (for example you get SSI), a "
-        "substance use disorder, a disabling mental disorder, a physical, intellectual or "
-        "developmental disability that makes a daily activity like dressing, bathing or "
-        "getting around hard, or a serious or complex medical condition. Does one fit you?",
+        "groups. One: blind or disabled under Social Security rules (for example, you get "
+        "SSI). Two: a substance use disorder. Three: a disabling mental disorder. Four: a "
+        "physical, intellectual or developmental disability that makes a daily activity "
+        "hard, like dressing, bathing or getting around. Five: a serious or complex medical "
+        "condition. Does one fit you?",
         evidence_needed=(
-            "Doctor's statement naming your condition and how it limits daily activities",
+            "Doctor's note that names your condition and how it limits daily tasks",
             "SSI or SSDI award letter, if you have one",
         ),
     ),
@@ -383,10 +384,10 @@ RULES: list[Rule] = [
         # Also reads veteran and has_disability as fallbacks; only the rating is asked about.
         facts=("va_total_disability",),
         predicate=_veteran,
-        yes="You are a veteran with a total disability rating from the VA, so you do not "
+        yes="You are a veteran. The VA gave you a total disability rating. So you do not "
         "have to meet the work rule.",
-        no="This exemption is only for veterans with a 100% (total) VA disability rating, "
-        "so it does not fit.",
+        no="This exemption is only for veterans with a total VA disability rating. That "
+        "means 100%. So it does not fit.",
         unknown="Are you a veteran with a 100% (total) disability rating from the VA? If "
         "yes, you do not have to meet the work rule.",
         evidence_needed=("VA letter showing a total (100%) disability rating",),
@@ -444,8 +445,8 @@ RULES: list[Rule] = [
         predicate=_flag("recent_hospital_or_inpatient"),
         yes="You stayed in a hospital, nursing home or other care facility recently. PA "
         "can excuse the work rule for those months. You have to ask for this.",
-        no="You did not have a recent hospital or care facility stay, so this hardship "
-        "exception does not fit.",
+        no="You did not have a recent stay in a hospital or care facility. So this "
+        "hardship exception does not fit.",
         unknown="Did you stay in a hospital, nursing home or treatment facility recently? "
         "If yes, PA can excuse those months.",
         evidence_needed=("Hospital or facility discharge papers with dates",),
