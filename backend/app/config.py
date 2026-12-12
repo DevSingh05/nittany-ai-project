@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     claude_model: str = "claude-sonnet-5-5"
     claude_model_heavy: str = "claude-opus-5-5"
     cors_origins: list[str] = ["http://localhost:3000"]
-    # When true, /api/analyze returns canned output so the demo works without a key.
+    # When true, extraction and the interview return canned output, so the demo works without a key.
     demo_mode: bool = False
     # Demo only: corrupt one number in every interview draft so the provenance guard catches it.
     guard_tamper: bool = False

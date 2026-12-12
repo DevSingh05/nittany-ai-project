@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.ai import llm
-from app.api import core, coverage, policy, ring2
+from app.api import coverage, policy, ring2
 from app.config import get_settings
 from app.services import insights, reminders, rollup
 
@@ -15,7 +15,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(core.router)
 app.include_router(coverage.router)
 app.include_router(ring2.router)
 app.include_router(policy.router)
