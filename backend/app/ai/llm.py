@@ -49,19 +49,6 @@ def key_set() -> bool:
     return bool(s.anthropic_api_key if provider() == "anthropic" else s.gemini_api_key)
 
 
-def complete(prompt: str, *, system: str = "", heavy: bool = False, max_tokens: int = 2048) -> str:
-    if provider() == "gemini":
-        return _gemini_generate([{"role": "user", "content": prompt}], system, max_tokens)
-    settings = get_settings()
-    msg = get_client().messages.create(
-        model=settings.claude_model_heavy if heavy else settings.claude_model,
-        max_tokens=max_tokens,
-        system=system,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    return "".join(block.text for block in msg.content if block.type == "text")
-
-
 # ---------- content blocks ----------
 
 
