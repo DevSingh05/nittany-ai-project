@@ -236,15 +236,6 @@ export function useToday(): string | null {
   );
 }
 
-/** True when the page URL has ?tamper=1 (demo switch for the number guard). Browser only. */
-export function useTamper(): boolean {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => new URLSearchParams(window.location.search).get("tamper") === "1",
-    () => false,
-  );
-}
-
 export function daysBetween(fromIso: string, toIso: string): number {
   const [a, b] = [fromIso, toIso].map((s) => {
     const [y, m, d] = s.split("-").map(Number);

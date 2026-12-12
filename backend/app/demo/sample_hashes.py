@@ -5,13 +5,13 @@ commit both. In DEMO_MODE an upload gets a canned result only if its bytes hash 
 these. tests/test_uploads.py checks the table against the files."""
 
 SAMPLE_SHA256: dict[str, str] = {
-    "james-dhs-notice.png": "631e85d20f49504b30795a04b79b479b6831e6f86238fd0fdc33acb84a537e24",
-    "james-doctor-note.png": "2ce5863709e6a1494adeed2685b2e5dd777f5ee7f44e178413a03df40528448c",
+    "james-dhs-notice.png": "770cd717b8a63a05b0a27f415ee2e0242e54dee15e44d10fa3744169945c50e7",
+    "james-doctor-note.png": "cbd25f23b2e5433443774aba30d7f91138a85c8ef1b1b2fbfa8483531895476b",
     "jordan-aid-offer.png": "8c0ad53b38746a50415ddcb67b0215876e7ed496cba069770ca83dbfe1604c10",
     "jordan-snap-denial.png": "2e3c234c3e470a2f115e19f70c8180c3825e3782c68e6f930b464b3bd532a0db",
-    "maria-paystub-1.png": "cde5ebccfec5e30aa4ada30bab262ce9b8860bd9fc1e873b037c9d7bb75fc867",
-    "maria-paystub-2.png": "a40961f921d157daaf8c04311c84af9e92161c40fe3cc1d942c097a8b8ea28a2",
-    "priya-dhs-notice.png": "9b1a222ea9748da71c4d6aefbb7f901f4efc6899a14734bd77f188280664cc19",
-    "priya-enrollment-letter.png": "387643b0a6ee1b400c2050ad2b6951e189afa2daa1f89212fe9b56eb802fd4cd",
-    "priya-paystub.png": "fbea99d16aa4c839e31caf3e438345edc3a01eaae17bc68ce5340452ba5cbae3",
+    "maria-paystub-1.png": "ba1091e20f044e72e863350b447fddf17ad5855ede084831141f6cfc4635f7e6",
+    "maria-paystub-2.png": "92c47e77811c9d7c1975333552f20efc3cebdd01121f037ca9412c1293f49f17",
+    "priya-dhs-notice.png": "06820dcf2f8e623fdaff693e61be9916fae7fddcb3f8540937146169a6465dae",
+    "priya-enrollment-letter.png": "dea81f1e98f300262cead7432c61217d36609978f78563b427c5c49ec0ec7af9",
+    "priya-paystub.png": "f3c27c7af38d5b545c3807b78f0d87e4161cbc77c32ac3b1bacc51b365bed4b5",
 }

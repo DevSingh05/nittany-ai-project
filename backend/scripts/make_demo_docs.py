@@ -520,7 +520,7 @@ def main() -> None:
             ("Delivery jobs (per-trip pay)", 8.5, "varies", 188.00),
         ],
         ytd=528.00,
-        pay_date="2027-01-02",
+        pay_date="2026-11-21",
     ).finish(OUT / "maria-paystub-1.png")
     paystub(
         MARIA_STUB_2,
@@ -530,7 +530,7 @@ def main() -> None:
             ("Delivery jobs (per-trip pay)", 8.5, "varies", 189.25),
         ],
         ytd=1061.50,
-        pay_date="2027-01-16",
+        pay_date="2026-12-05",
     ).finish(OUT / "maria-paystub-2.png")
 
     dhs_notice(
@@ -551,7 +551,7 @@ def main() -> None:
         "230 Madeup Street, Unit 4B, Altoona, PA 00000",
         [("Student worker - dining hall", 4.6, "$12.00", 55.20)],
         ytd=55.20,
-        pay_date="2027-01-15",
+        pay_date="2026-12-04",
         student_fica_exempt=True,
     ).finish(OUT / "priya-paystub.png")
 

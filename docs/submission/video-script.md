@@ -65,7 +65,7 @@ Source line at the bottom of the frame: *State estimate for H.R. 1's Medicaid ch
 
 ### 6. The guard (2:02 – 2:22)
 
-**(c) Use this if issue #26's guard and tamper flag are merged by recording time.** Turn on the tamper flag (a developer setting that corrupts one number in the model's reply, e.g. $580 becomes $850). Ask the interviewer something that makes it mention the threshold. On screen, show the guard flagging the number that doesn't match the facts or the rules, and the reply that replaces it. Caption: *Demo setting: we corrupted this number on purpose.*
+**(c) Use this if issue #26's guard and tamper flag are merged by recording time.** Turn on the tamper switch: start the API with `GUARD_TAMPER=true` (a server-side setting that corrupts one number in the model's reply, e.g. $580 becomes $850). It is an environment variable on the server only. There is no `?tamper=1` URL switch and no request field, so nobody using the site can turn it on. Never set it on the public deployment. Ask the interviewer something that makes it mention the threshold. On screen, show the guard flagging the number that doesn't match the facts or the rules, and the reply that replaces it. Caption: *Demo setting: we corrupted this number on purpose.*
 
 > "What if the AI gets a number wrong? Here we've corrupted one on purpose. Every number the AI writes has to match the documents, Maria's answers or the rules engine. This one doesn't, so it's caught and replaced before Maria sees it."
 

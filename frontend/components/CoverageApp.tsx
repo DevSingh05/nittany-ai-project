@@ -20,7 +20,7 @@ import type {
 import { prepareUpload, type PrepError } from "@/lib/upload-prep";
 import { formatFact } from "@/components/shared/FactsPanel";
 import { OfflineDemoBanner } from "@/components/shared/OfflineDemoBanner";
-import { Button, useTamper } from "@/components/shared/ui";
+import { Button } from "@/components/shared/ui";
 import { InterviewStep } from "@/components/steps/InterviewStep";
 import { Landing } from "@/components/landing/Landing";
 import { ResultsStep } from "@/components/steps/ResultsStep";
@@ -75,7 +75,6 @@ export function CoverageApp({
   // Facts the live interviewer proposed but could not trace to the person. Not used until they say yes.
   const [pendingFacts, setPendingFacts] = useState<PendingFact[]>([]);
   const declinedFacts = useRef(new Set<string>());
-  const tamper = useTamper();
   const [chatPending, setChatPending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [chatDone, setChatDone] = useState(false);
@@ -278,7 +277,6 @@ export function CoverageApp({
         missing_facts: missingFacts,
         // The guard accepts numbers that trace back to these documents.
         documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
-        ...(tamper ? { tamper: true } : {}),
       });
       if (s !== session.current) return;
       if (res.demo) setDemoSeen(true);

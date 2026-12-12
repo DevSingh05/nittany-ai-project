@@ -447,7 +447,7 @@ const SHORT_PERSONAS: Persona[] = [
     id: "keisha",
     name: "Keisha Brooks",
     tagline: "27, Erie. New parent of a 4-month-old. Not working right now. Fictional.",
-    facts: { age: 27, county: "Erie", programs: ["medicaid"], notice_date: "2027-01-12", renewal_date: "2027-03-31" },
+    facts: { age: 27, county: "Erie", programs: ["medicaid"], notice_date: "2026-12-01", renewal_date: "2027-03-31" },
     documents: [],
     sample_files: [],
   },
@@ -455,7 +455,7 @@ const SHORT_PERSONAS: Persona[] = [
     id: "marcus",
     name: "Marcus Hale",
     tagline: "41, Williamsport. In an outpatient treatment program for alcohol use. Fictional.",
-    facts: { age: 41, county: "Lycoming", programs: ["medicaid"], notice_date: "2027-01-20", renewal_date: "2027-05-31" },
+    facts: { age: 41, county: "Lycoming", programs: ["medicaid"], notice_date: "2026-12-09", renewal_date: "2027-05-31" },
     documents: [],
     sample_files: [],
   },
@@ -463,7 +463,7 @@ const SHORT_PERSONAS: Persona[] = [
     id: "luis",
     name: "Luis Ortega",
     tagline: "38, Adams County. Seasonal orchard worker. Hours change a lot from month to month. Fictional.",
-    facts: { age: 38, county: "Adams", programs: ["medicaid"], notice_date: "2027-01-15", renewal_date: "2027-04-15" },
+    facts: { age: 38, county: "Adams", programs: ["medicaid"], notice_date: "2026-12-04", renewal_date: "2027-04-15" },
     documents: [],
     sample_files: [],
   },
@@ -471,7 +471,7 @@ const SHORT_PERSONAS: Persona[] = [
     id: "sam",
     name: "Sam Rivera",
     tagline: "36, Pittsburgh. Part-time warehouse hours. Unsure about a back injury. Fictional.",
-    facts: { age: 36, county: "Allegheny", programs: ["medicaid"], notice_date: "2027-01-18", renewal_date: "2027-06-15" },
+    facts: { age: 36, county: "Allegheny", programs: ["medicaid"], notice_date: "2026-12-07", renewal_date: "2027-06-15" },
     documents: [],
     sample_files: [],
   },
@@ -555,25 +555,17 @@ export async function mockExtract(file: File): Promise<ExtractedDocument> {
 export async function mockInterview(req: InterviewRequest): Promise<InterviewResponse> {
   await wait(500);
   const res = scriptedTurn(req);
-  // Mirror the backend's number guard (#26): count numbers in the reply; with ?tamper=1 pretend one was wrong.
+  // Mirror the shape of the backend's number guard (#26): count the numbers in the reply.
+  // The tamper demo is a server setting (GUARD_TAMPER), so the offline mock never reports it.
   const numbers = res.reply.match(/\d[\d,.]*/g) ?? [];
-  const guard = req.tamper
-    ? {
-        checked: numbers.length + 1,
-        verified: numbers.length,
-        rejected: ["$2,400"],
-        repaired: false,
-        fallback_used: true,
-        tampered: true,
-      }
-    : {
-        checked: numbers.length,
-        verified: numbers.length,
-        rejected: [],
-        repaired: false,
-        fallback_used: false,
-        tampered: false,
-      };
+  const guard = {
+    checked: numbers.length,
+    verified: numbers.length,
+    rejected: [],
+    repaired: false,
+    fallback_used: false,
+    tampered: false,
+  };
   return { ...res, guard };
 }
 
