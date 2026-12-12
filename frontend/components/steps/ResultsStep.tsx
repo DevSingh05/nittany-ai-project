@@ -19,8 +19,19 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { useId, useState } from "react";
-import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
-import type { EvaluateResponse, ExtractedDocument, Facts, Lang, ProgramResult, RuleHit, Status } from "@/lib/types";
+import { formatDate, formatMonth, programLabels, statusLabels, t, type MessageKey } from "@/lib/i18n";
+import type {
+  Cite,
+  DateKind,
+  EvaluateResponse,
+  ExtractedDocument,
+  Facts,
+  Lang,
+  ProgramResult,
+  RuleHit,
+  Status,
+  Timeline,
+} from "@/lib/types";
 import { CalendarLink, ListenMore, ScriptCard, useScript } from "@/components/results/ActOnIt";
 import { OverTime } from "@/components/results/OverTime";
 import { InsightsCard } from "@/components/landing/InsightsPanel";
@@ -137,6 +148,10 @@ function ResultBody({
   const soonest = result.results
     .filter((r): r is ProgramResult & { deadline: string } => Boolean(r.deadline))
     .sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
+  // The time model says what the date is: a letter to answer, a renewal, a hearing request.
+  const soonestKind = soonest?.timeline?.next_date?.date === soonest?.deadline ? soonest?.timeline?.next_date : null;
+  const medicaid = result.results.find((r) => r.program === "medicaid" && r.timeline);
+  const snap = result.results.find((r) => r.program === "snap" && r.timeline);
   const [calendarDone, setCalendarDone] = useState(false);
   const studentPath = facts.higher_education_student === true && (facts.programs ?? []).includes("snap");
   const showScript = Boolean(script.data && script.data.scripts.length > 0);
@@ -153,7 +168,23 @@ function ResultBody({
               </li>
             ))}
           </ul>
-          {soonest && <DateLine iso={soonest.deadline} program={programLabels[lang][soonest.program]} lang={lang} />}
+          {soonest && (
+            <DateLine
+              iso={soonest.deadline}
+              program={programLabels[lang][soonest.program]}
+              lang={lang}
+              label={soonestKind ? DATE_LABEL[soonestKind.kind] : undefined}
+            />
+          )}
+          {medicaid?.timeline && <MedicaidDates result={medicaid} timeline={medicaid.timeline} lang={lang} />}
+          {snap?.timeline?.snap_period && snap.status !== "exempt" && (
+            <p className="text-ink">
+              {t(lang, "tlSnapPeriod", {
+                end: formatDate(snap.timeline.snap_period.end, lang),
+                next: formatDate(snap.timeline.snap_period.next_start, lang),
+              })}
+            </p>
+          )}
           <div className="flex flex-col gap-2">
             <Button
               onClick={packet.onDownload}
@@ -314,7 +345,76 @@ function Verdict({ result, lang }: { result: ProgramResult; lang: Lang }) {
   );
 }
 
-function DateLine({ iso, program, lang }: { iso: string; program: string; lang: Lang }) {
+const DATE_LABEL: Partial<Record<DateKind, MessageKey>> = {
+  answer_letter_by: "dateAnswerLetterBy",
+  renewal_due: "dateRenewalDue",
+  fair_hearing_by: "dateFairHearingBy",
+};
+
+/** The Medicaid dates in plain words. Every sentence comes from a date rule the server sends with its source. */
+function MedicaidDates({ result, timeline: tl, lang }: { result: ProgramResult; timeline: Timeline; lang: Lang }) {
+  const firstLoss = tl.dates.find((d) => d.kind === "first_loss_possible");
+  const renewal = tl.dates.find((d) => d.kind === "renewal_due");
+  const stage = tl.hold_harmless?.stage;
+  const lines: string[] = [];
+  if (renewal?.month_only)
+    lines.push(`${t(lang, "dateRenewalDueMonth")} ${formatMonth(renewal.date.slice(0, 7), lang)}.`);
+  else if (renewal) lines.push(`${t(lang, "dateRenewalDue")} ${formatDate(renewal.date, lang)}.`);
+  const win = tl.window;
+  if (win && win.months.length > 0 && result.status !== "exempt") {
+    const a = formatMonth(win.months[0], lang);
+    const b = formatMonth(win.months[win.months.length - 1], lang);
+    lines.push(t(lang, win.kind === "renewal" ? "tlWindow" : "tlWindowApply", { a, b }));
+  }
+  if (tl.best_month?.qualifies && tl.best_month.in_window)
+    lines.push(t(lang, "tlBestMonth", { month: formatMonth(tl.best_month.month, lang) }));
+  if (firstLoss) {
+    const tail = stage === "hold_harmless" ? "tlProtected" : stage === "enforced" ? "tlEnforced" : null;
+    lines.push(
+      [t(lang, "tlFirstLoss", { date: formatDate(firstLoss.date, lang) }), tail ? t(lang, tail) : ""].filter(Boolean).join(" "),
+    );
+  }
+  const wr = tl.work_rule_renewal;
+  if (wr && !wr.is_next_renewal) lines.push(t(lang, "tlWorkRule", { month: formatMonth(wr.month, lang) }));
+  lines.push(t(lang, "tlStillAnswer"));
+  const cites = [firstLoss?.source, tl.hold_harmless?.source, wr?.source, win?.source, win?.lookback_source].filter(
+    (c): c is Cite => Boolean(c),
+  );
+  const unique = [...new Map(cites.map((c) => [c.rule, c])).values()];
+  return (
+    <section aria-labelledby="tl-heading" className="flex flex-col gap-2 border-t border-line pt-4 text-ink">
+      <h3 id="tl-heading" className="font-semibold">
+        {t(lang, "tlTitle")}
+      </h3>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      {unique.length > 0 && (
+        <details className="text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand">{t(lang, "tlSources")}</summary>
+          <ul className="flex flex-col gap-2">
+            {unique.map((c) => (
+              <li key={c.rule}>
+                <span lang="en">&ldquo;{c.quote}&rdquo;</span>{" "}
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-brand underline-offset-4 hover:underline"
+                >
+                  {c.citation}
+                </a>
+                . {t(lang, "tlChecked", { date: formatDate(c.checked_on, lang) })}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function DateLine({ iso, program, lang, label }: { iso: string; program: string; lang: Lang; label?: MessageKey }) {
   const today = useToday();
   const days = today ? daysBetween(today, iso) : null;
   let countdown = "";
@@ -327,7 +427,7 @@ function DateLine({ iso, program, lang }: { iso: string; program: string; lang: 
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-4 text-lg text-ink">
       <CalendarClock aria-hidden className="size-5 shrink-0 text-ink" strokeWidth={1.5} />
-      <span className="font-semibold">{t(lang, "deadline")}:</span>
+      <span className="font-semibold">{t(lang, label ?? "deadline")}:</span>
       <span>
         {formatDate(iso, lang)} ({program})
       </span>

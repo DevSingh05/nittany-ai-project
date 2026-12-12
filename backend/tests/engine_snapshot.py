@@ -17,6 +17,8 @@ counts as getting SNAP. Regenerated again for issue #86, which changed wording o
 sentences in some rule explanations. No rule result changed: with the old `disclaimer` and
 `decision_note` put back the engine reproduced all 29 old hashes, and after the explanation
 edits only the `sha256` lines of the golden file moved.
+Issue #85 (time model) did not regenerate it: the new `timeline` field is left out of the hash,
+and every status, deadline, missing fact, rule result and hash matched unchanged.
 """
 
 import hashlib

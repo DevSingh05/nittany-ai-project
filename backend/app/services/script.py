@@ -440,6 +440,13 @@ def _medicaid_dates(res: ProgramResult, lang: Lang) -> str:
         parts.append(T["ma_renewal_month"][lang].format(m=fmt_month(month, lang)))
     elif renewal is not None:
         parts.append(T["ma_renewal_due"][lang].format(d=_fmt_date(renewal.date, lang)))
+    exempt = res.status == Status.exempt
+    if tl.window is not None and tl.window.months and not exempt:
+        first, last = tl.window.months[0], tl.window.months[-1]
+        key = "ma_window" if tl.window.kind == "renewal" else "ma_window_apply"
+        parts.append(T[key][lang].format(a=fmt_month(first, lang), b=fmt_month(last, lang)))
+    if tl.best_month is not None and tl.best_month.qualifies and tl.best_month.in_window:
+        parts.append(T["ma_best_month"][lang].format(m=fmt_month(tl.best_month.month, lang)))
     stage = tl.hold_harmless.stage if tl.hold_harmless else None
     if stage == "enforced":
         parts.append(T["ma_enforced"][lang])
@@ -450,13 +457,6 @@ def _medicaid_dates(res: ProgramResult, lang: Lang) -> str:
     wr = tl.work_rule_renewal
     if wr is not None and not wr.is_next_renewal:
         parts.append(T["ma_work_rule_renewal"][lang].format(m=fmt_month(wr.month, lang)))
-    exempt = res.status == Status.exempt
-    if tl.window is not None and tl.window.months and not exempt:
-        first, last = tl.window.months[0], tl.window.months[-1]
-        key = "ma_window" if tl.window.kind == "renewal" else "ma_window_apply"
-        parts.append(T[key][lang].format(a=fmt_month(first, lang), b=fmt_month(last, lang)))
-    if tl.best_month is not None and tl.best_month.qualifies and tl.best_month.in_window:
-        parts.append(T["ma_best_month"][lang].format(m=fmt_month(tl.best_month.month, lang)))
     return " ".join(parts)
 
 

@@ -227,7 +227,11 @@ function ProgramScriptBlock({
   const items = (s.attach_now.length > 0 ? s.attach_now : s.keep_for_later).slice(0, MAX_ITEMS);
   const bring = items.length > 0 ? t(lang, "scriptBring", { items: items.join(", ") }) : "";
   const date = result?.deadline ?? s.deadline;
-  const dateLine = date ? t(lang, "scriptAnswerBy", { date: formatDate(date, lang) }) : "";
+  // The time model says what the date is. Without it the old wording stands.
+  const next = result?.timeline?.next_date;
+  const kind = next && next.date === date ? next.kind : s.next_date === date ? s.next_date_kind : "";
+  const dateKey = kind === "renewal_due" ? "scriptRenewBy" : kind === "fair_hearing_by" ? "scriptHearingBy" : "scriptAnswerBy";
+  const dateLine = date ? t(lang, dateKey, { date: formatDate(date, lang) }) : "";
   // Proof names come from the rules engine, which writes them in English.
   const proofLang = lang === "en" ? undefined : "en";
 

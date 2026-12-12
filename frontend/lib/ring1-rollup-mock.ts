@@ -2,8 +2,10 @@
 // Loaded only through lib/offline-demo.ts when NEXT_PUBLIC_USE_MOCKS=true.
 //
 // Offline twin of POST /api/rollup (backend/app/services/rollup.py). Same monthly sums and the same rule:
-// a month meets the Medicaid work rule when hours reach 80 OR earnings reach $580 (MA-CE-HOURS and
-// MA-CE-INCOME). It only counts what the person typed. It never says coverage will be kept or lost.
+// a month meets the Medicaid work rule when hours reach 80 OR household income reaches $580 (MA-CE-HOURS and
+// MA-CE-INCOME). It also copies the time model's window (backend/app/rules/time_model.py): the five full months
+// before the renewal month, one qualifying month needed. It carries no source quotes: those come from the server.
+// It only counts what the person typed. It never says coverage will be kept or lost.
 
 import {
   CFR_552,
@@ -21,10 +23,48 @@ import {
   type RollupHit,
   type RollupRequest,
   type RollupResponse,
+  type RollupSummary,
 } from "./ring1-rollup";
+import type { BestMonth, HoldHarmless, TimeWindow, WorkRuleRenewal } from "./types";
 
 const NOTE =
-  "This adds up what you entered. It does not decide your coverage. Either the hours or the income is enough for a month, you do not need both.";
+  "This adds up what you entered. It does not decide your coverage. DHS makes the decision. Either the hours or the income is enough for a month. You do not need both.";
+
+// ---------- the time model, copied from backend/app/rules/time_model.py (dates from the PA policy pack) ----------
+const NEW_RULES_RENEWALS_FROM = "2027-02"; // renewals due before this month use the old rules
+const REQUIREMENT_STARTS = "2027-01";
+const HOLD_HARMLESS_ENDS = "2027-06-30";
+const ENFORCEMENT_STARTS = "2027-07-01";
+const LOOKBACK_MONTHS = 6;
+
+function shift(month: string, n: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const i = y * 12 + (m - 1) + n;
+  return `${String(Math.floor(i / 12)).padStart(4, "0")}-${String((i % 12) + 1).padStart(2, "0")}`;
+}
+const monthEnd = (month: string) => `${month}-${String(lastDay(month)).padStart(2, "0")}`;
+type Stage = "old_rules" | "hold_harmless" | "enforced";
+const stageOf = (month: string, firstNew: string): Stage =>
+  month < firstNew ? "old_rules" : month <= HOLD_HARMLESS_ENDS.slice(0, 7) ? "hold_harmless" : "enforced";
+
+function renewalWindow(due: string, last: string | null | undefined): TimeWindow | null {
+  if (due < NEW_RULES_RENEWALS_FROM) return null;
+  const oldest = shift(due, -LOOKBACK_MONTHS);
+  let months = span(shift(oldest, 1), shift(due, -1));
+  let edges = [oldest, due];
+  if (last && last < due && last >= oldest) {
+    months = months.filter((m) => m > last);
+    edges = [last, due];
+  }
+  return {
+    kind: "renewal",
+    months,
+    edge_months: edges,
+    start: months.length ? `${months[0]}-01` : null,
+    end: months.length ? monthEnd(months[months.length - 1]) : null,
+    months_needed: 1,
+  };
+}
 
 const r2 = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100;
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -103,7 +143,13 @@ function citations(): { hours: RollupHit; income: RollupHit } {
 
 const money = (x: number) => `$${x.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
-function buildRow(month: string, a: Acc | null, asOf: string | null | undefined): MonthRow {
+function buildRow(
+  month: string,
+  a: Acc | null,
+  asOf: string | null | undefined,
+  other: number | null | undefined,
+  win: TimeWindow | null,
+): MonthRow {
   const noEntries = a === null;
   const acc: Acc = a ?? { work: 0, school: 0, vol: 0, train: 0, income: 0, hoursComplete: false, incomeComplete: false };
   // Round each part first, as the backend does before the rules see the numbers.
@@ -111,7 +157,15 @@ function buildRow(month: string, a: Acc | null, asOf: string | null | undefined)
 
   // Same three-valued logic as the rules: true, false, or null when we cannot tell.
   let metHours: boolean | null = noEntries ? null : totalKnown >= WORK_HOURS_PER_MONTH;
-  let metIncome: boolean | null = noEntries ? null : r2(acc.income) >= INCOME_THRESHOLD;
+  // Household income: own pay plus the rest of the household. Unknown rest: own pay can say yes, never no.
+  const household = noEntries || other == null ? null : r2(acc.income + other);
+  let metIncome: boolean | null = noEntries
+    ? null
+    : household != null
+      ? household >= INCOME_THRESHOLD
+      : r2(acc.income) >= INCOME_THRESHOLD
+        ? true
+        : null;
   if (!acc.hoursComplete && metHours === false) metHours = null;
   if (!acc.incomeComplete && metIncome === false) metIncome = null;
 
@@ -122,10 +176,9 @@ function buildRow(month: string, a: Acc | null, asOf: string | null | undefined)
 
   let status: MonthStatus;
   if (complies) status = "met";
-  else if (!unclear) status = partial ? "in_progress" : "short";
+  else if (!unclear) status = partial ? "in_progress" : "below";
   else status = partial && !noEntries ? "in_progress" : "unknown";
 
-  const short = !complies && !unclear;
   const total = r2(totalKnown);
   const cites = citations();
   const hours = {
@@ -150,29 +203,88 @@ function buildRow(month: string, a: Acc | null, asOf: string | null | undefined)
     training_hours: r2(acc.train),
     total_hours: total,
     income: r2(acc.income),
+    household_income: household,
+    in_window: !!win && win.months.includes(month),
+    edge: !!win && win.edge_months.includes(month),
     hours_complete: acc.hoursComplete,
     income_complete: acc.incomeComplete,
     no_entries: noEntries,
     partial,
     status,
     counts_via: [...(metHours === true ? (["hours"] as const) : []), ...(metIncome === true ? (["income"] as const) : [])],
-    shortfall_hours: short ? r2(Math.max(0, WORK_HOURS_PER_MONTH - total)) : null,
-    shortfall_income: short ? r2(Math.max(0, INCOME_THRESHOLD - acc.income)) : null,
+    shortfall_hours: !complies && metHours === false ? r2(Math.max(0, WORK_HOURS_PER_MONTH - total)) : null,
+    shortfall_income: !complies && metIncome === false ? r2(Math.max(0, INCOME_THRESHOLD - (household ?? 0))) : null,
     hits: [hours, income],
   };
 }
 
 export const ROLLUP_RULES_VERSION = "offline";
 
+function best(rows: MonthRow[], asOf: string, edge: boolean): BestMonth | null {
+  const pool = rows.filter((r) => !r.no_entries && r.month <= asOf.slice(0, 7));
+  if (!pool.length) return null;
+  const key = (r: MonthRow): [number, number, string] => [r.status === "met" ? 1 : 0, r.total_hours, r.month];
+  const row = pool.reduce((a, b) => {
+    const [ka, kb] = [key(a), key(b)];
+    return kb[0] > ka[0] || (kb[0] === ka[0] && (kb[1] > ka[1] || (kb[1] === ka[1] && kb[2] > ka[2]))) ? b : a;
+  });
+  return {
+    month: row.month,
+    total_hours: row.total_hours,
+    household_income: row.household_income,
+    qualifies: row.status === "met",
+    in_window: !edge,
+    via: row.counts_via.map((v) => (v === "hours" ? "MA-CE-HOURS" : "MA-CE-INCOME")),
+  };
+}
+
 export function rollupLocal(req: RollupRequest): RollupResponse {
+  const asOf = req.as_of ?? new Date().toISOString().slice(0, 10);
+  let win: TimeWindow | null = null;
+  let stage: Stage | null = null;
+  let hold: HoldHarmless | null = null;
+  let workRule: WorkRuleRenewal | null = null;
+  const due = req.renewal_month;
+  const applying = due ? null : req.applying_month;
+  if (due) {
+    stage = stageOf(due, NEW_RULES_RENEWALS_FROM);
+    win = renewalWindow(due, req.last_renewal_month);
+    if (stage === "enforced") workRule = { month: due, date: null, is_next_renewal: true };
+    else if (stage === "hold_harmless") workRule = { month: shift(due, 6), date: null, is_next_renewal: false };
+    else if (due >= "2026-09") workRule = { month: shift(due, 12), date: null, is_next_renewal: false };
+  } else if (applying) {
+    stage = stageOf(applying, REQUIREMENT_STARTS);
+    if (stage !== "old_rules") {
+      const m = shift(applying, -1);
+      win = { kind: "application", months: [m], edge_months: [], start: `${m}-01`, end: monthEnd(m), months_needed: 1 };
+    }
+  }
+  if (stage) {
+    hold = {
+      protected: stage === "old_rules" ? null : stage === "hold_harmless",
+      stage,
+      basis: due ? "renewal" : "application",
+      until: HOLD_HARMLESS_ENDS,
+      enforcement_starts: ENFORCEMENT_STARTS,
+      over: asOf > HOLD_HARMLESS_ENDS,
+    };
+  }
   const empty: RollupResponse = {
     months: [],
     hours_threshold: WORK_HOURS_PER_MONTH,
     income_threshold: INCOME_THRESHOLD,
     months_met: [],
-    months_short: [],
+    months_below: [],
     months_unknown: [],
     months_in_progress: [],
+    summary: "empty",
+    window: win,
+    best_month: null,
+    best_month_proof: null,
+    open_months: win ? win.months.filter((m) => monthEnd(m) >= asOf) : [],
+    hold_harmless: hold,
+    work_rule_renewal: workRule,
+    as_of: asOf,
     note: NOTE,
     rules_version: ROLLUP_RULES_VERSION,
     decided_by: "rules-engine",
@@ -213,13 +325,34 @@ export function rollupLocal(req: RollupRequest): RollupResponse {
   const last = spans.map((s) => s[s.length - 1]).sort().at(-1)!;
   const all = span(first, last);
   if (all.length > MAX_MONTHS) throw new Error(`entries cover more than ${MAX_MONTHS} months`);
-  const months = all.map((m) => buildRow(m, acc.get(m) ?? null, req.as_of));
+  const months = all.map((m) => buildRow(m, acc.get(m) ?? null, asOf, req.other_household_income, win));
   const pick = (s: MonthStatus) => months.filter((m) => m.status === s).map((m) => m.month);
+  let top: BestMonth | null = null;
+  let summary: RollupSummary;
+  if (stage === "old_rules") summary = due ? "old_rules" : "before_start";
+  else if (!win) {
+    summary = "no_window";
+    top = best(months, asOf, false);
+  } else {
+    top = best(months.filter((m) => m.in_window), asOf, false);
+    if (top?.qualifies) summary = "met";
+    else {
+      const onEdge = best(months.filter((m) => m.edge), asOf, true);
+      if (onEdge?.qualifies) {
+        top = onEdge;
+        summary = "edge_only";
+      } else summary = "not_yet";
+    }
+  }
+  const topRow = top ? months.find((m) => m.month === top.month) : undefined;
   return {
     ...empty,
     months,
+    summary,
+    best_month: top,
+    best_month_proof: topRow ? (topRow.work_hours > 0 || topRow.income > 0 ? "paystub" : "letter") : null,
     months_met: pick("met"),
-    months_short: pick("short"),
+    months_below: pick("below"),
     months_unknown: pick("unknown"),
     months_in_progress: pick("in_progress"),
   };

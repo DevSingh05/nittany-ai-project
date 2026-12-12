@@ -1,6 +1,6 @@
 # CoverageKeeper evaluation results
 
-Rules, DHS examples and fairness sections regenerated 2026-12-12 for rules version `2026-12-12` (issue #84); first generated 2026-12-10 by `backend/evals/`. Rerun:
+Rules, DHS examples and fairness sections regenerated 2026-12-12 for rules version `2026-12-12` (issue #84), and the rules and fairness sections again the same day for the time model (issue #85); first generated 2026-12-10 by `backend/evals/`. Rerun:
 
 ```bash
 cd backend
@@ -19,7 +19,7 @@ uv run python -m evals.run_readability  # reading level, English and Spanish, no
 
 | Eval | Who wrote the expected answers | Agreement | False OK |
 |---|---|---|---|
-| `run_rules` | Our team (self-graded) | 108 of 108 | 0 |
+| `run_rules` | Our team (self-graded) | 125 of 125 | 0 |
 | `run_blind`, stored facts | A separate AI reader, Dec 11 | 19 of 30 | 0 |
 | `run_blind`, new facts answered "no" | Same labels, same reader | 29 of 30 | 0 |
 | `run_handbook` | DHS (outcomes printed in the SNAP Handbook and Policy Clarifications); we entered the facts | 16 of 17 | 1 |
@@ -35,9 +35,16 @@ Three scenarios kept their expected result with more specific facts: `ma-meets-s
 
 **The one false OK (`hb-536.2-father-shared-custody`).** The Handbook's second example in 536.2 is a father whose 13-year-old is already counted in the mother's SNAP household; DHS says he cannot claim the child exemption. Entered the way he would answer our question ("do you care for a child under 14 who lives with you?"), the engine says exempt. `Facts` has no way to say a child is on another SNAP case. Not fixed in this change. The rule's text now warns about it.
 
+**What changed on Dec 12 (issue #85, the time model).** The engine used to score one undated month. It now also knows which months count. The rule, from DHS: a new applicant shows "the month before the month you applied"; a renewing enrollee shows "at least one month since your last renewal" (FAQ 11), within "one of the six months since last renewal" (DHS briefing, Aug 26 2026, slide 9). When a person gives a month-by-month history and a renewal or application date, each way of complying is judged on their best month in the window. With no history the engine does what it did before.
+
+- **No existing result changed.** All 108 earlier scenarios, the 30 blind cases and the 17 DHS examples give the same status as before. The pinned snapshot (`backend/tests/golden/engine_snapshot.json`) and the `EVALUATE_DIGEST` in `backend/tests/test_explain.py` were not re-taken: with the new `timeline` field left out, every hash still matches.
+- **17 scenarios added** (`ma-time-*`), 125 in all, false OK still **0**. They cover one qualifying month among low months, an income month, no qualifying month, a good month that is too old, the two edge months, an unknown month, history against the undated number, the fallbacks, an exemption with a low history, a last renewal that shortens the window, both applicant cases, hold harmless, and a month before 2027.
+- **Two choices that are ours, not DHS's.** (1) DHS has not said whether the month a renewal is due, or the sixth month before it, counts. The engine never counts either, and the screen says "ask DHS". (2) Hold harmless does not turn `at_risk` into a pass. The status stays `at_risk` and the dates say that coverage cannot end for the work rule before July 1 2027.
+- Every date rule, its source, quote and status is in `backend/app/policy_packs/PA.json` (`date_rules`) and in [facts.md](../product/facts.md#date-rules-the-time-model).
+
 **Blind held-out check (Dec 11, rerun Dec 12):** an independent reader who could not see our rules wrote 30 cases from the primary sources. On the stored facts the engine now agrees on **19 of 30** (it was 28 of 30), with **0** false OK (it was 1). The drop is the engine asking about facts that did not exist when the set was written, not a wrong verdict. Details are in [blind-eval.md](blind-eval.md).
 
-## Rules engine: 108/108 scenarios correct
+## Rules engine: 125/125 scenarios correct
 
 Rules version `2026-12-12`. 43 of 43 rules fired at least once. The labels are our own (self-graded).
 
@@ -152,6 +159,23 @@ False OK (engine says exempt or compliant, label says otherwise): **0**
 | ✅ | `snap-stu-meal-plan-10` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STUDENT-MEALPLAN, SNAP-STU-WORKSTUDY | PA: a meal plan of 10 or fewer meals a week doesn't block SNAP. |
 | ✅ | `snap-stu-meal-plan-14` | at_risk | at_risk | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STU-WORKSTUDY | PA: more than 10 meals a week on a meal plan means not eligible, even with work-study. |
 | ✅ | `snap-stu-meal-plan-unknown` | exempt | exempt | SNAP-EX-STUDENT, SNAP-STUDENT-ELIG, SNAP-STU-WORKSTUDY | Meal plan unknown is not held against the student (soft gate). |
+| ✅ | `ma-time-one-month-is-enough` | compliant | compliant | MA-CE-HOURS, MA-CE-INCOME | One month of 90 hours in the window meets the rule, though every other month is low (FAQ 11: at least one month since your last renewal). |
+| ✅ | `ma-time-one-income-month` | compliant | compliant | MA-CE-INCOME | One window month with household income of $600 is enough; hours never reach 80. |
+| ✅ | `ma-time-no-month-qualifies` | at_risk | at_risk | - | Five known months in the window, none reaches 80 hours or $580. |
+| ✅ | `ma-time-good-month-too-old` | at_risk | at_risk | - | A 90-hour month in January 2027 is more than six months before a September renewal (briefing slide 9: one of the six months since last renewal). |
+| ✅ | `ma-time-edge-sixth-month-back` | at_risk | at_risk | - | Only March qualifies: the sixth month back. DHS has not said whether it counts, so we never call it enough (documented choice). |
+| ✅ | `ma-time-edge-renewal-month` | at_risk | at_risk | - | Only September, the month the renewal is due, qualifies. Same edge: not counted. |
+| ✅ | `ma-time-month-unknown` | needs_info | needs_info | - | No known month qualifies and one window month has no hours yet: can't tell. |
+| ✅ | `ma-time-history-beats-undated` | at_risk | at_risk | - | The undated '90 hours a month' is not used once dated months cover the window and none qualifies. |
+| ✅ | `ma-time-no-history-falls-back` | compliant | compliant | MA-CE-HOURS | A renewal date but no monthly history: today's single-month answer stands. |
+| ✅ | `ma-time-history-without-dates` | at_risk | at_risk | - | A history but no renewal or application date: we can't say which months count, so the single-month facts (0 hours) decide. Never a false OK. |
+| ✅ | `ma-time-exempt-ignores-history` | exempt | exempt | MA-EX-PARENT | An exemption does not depend on any month: a parent of a child under 14 is exempt with no qualifying month. |
+| ✅ | `ma-time-last-renewal-cuts-window` | at_risk | at_risk | - | Last renewal in June: May is before it, so a 90-hour May does not count (FAQ 11: since your last renewal). |
+| ✅ | `ma-time-after-last-renewal` | compliant | compliant | MA-CE-HOURS, MA-CE-INCOME | Last renewal in June: a 90-hour July is after it and before the renewal month. |
+| ✅ | `ma-time-applicant-month-before` | compliant | compliant | MA-CE-HOURS, MA-CE-INCOME | Applying August 10 2027: July is the month before, and July has 90 hours (FAQ 11). |
+| ✅ | `ma-time-applicant-wrong-month` | at_risk | at_risk | - | Applying August 10 2027: June had 90 hours but July, the month before, had 20 (FAQ 11: if you apply in March, you need to show February). |
+| ✅ | `ma-time-hold-harmless-still-at-risk` | at_risk | at_risk | - | Renewal due March 31 2027, inside hold harmless, and no qualifying month. The status stays at_risk: hold harmless delays the loss, it does not meet the rule. The timeline says the renewal is protected. |
+| ✅ | `ma-time-pre-2027-month-counts` | compliant | compliant | MA-CE-HOURS, MA-CE-INCOME | Renewal due March 2027: a 90-hour November 2026 is in the window (briefing slide 8: 'If someone applies in January 2027, they need to show work in December 2026'). |
 | ✅ | `ma-jordan-school` | compliant | compliant | MA-CE-SCHOOL | Jordan: half-time school meets Medicaid; SNAP is exempt (not compliant), so MA-EX-SNAP does not apply. |
 
 ## DHS worked examples: 16/17 agree with the outcome DHS states
@@ -188,18 +212,18 @@ Rules version `2026-12-12`. These are property checks of our own code that we ra
 
 ### 1. Invariance
 
-**112 of 112 verdicts unchanged across 2352 perturbations** (108 scenarios and 4 demo personas, 21 perturbations each).
+**129 of 129 verdicts unchanged across 2709 perturbations** (125 scenarios and 4 demo personas, 21 perturbations each).
 
 | What we changed | Runs | Verdict changed |
 |---|---|---|
-| name | 448 | 0 |
-| language | 224 | 0 |
-| county | 560 | 0 |
-| document filename | 336 | 0 |
-| order of facts | 448 | 0 |
-| irrelevant free text | 336 | 0 |
+| name | 516 | 0 |
+| language | 258 | 0 |
+| county | 645 | 0 |
+| document filename | 387 | 0 |
+| order of facts | 516 | 0 |
+| irrelevant free text | 387 | 0 |
 
-Name, language, filename and free text are not fields of `Facts`. We send them in the request anyway, beside the facts and inside them, and confirm the parser drops them. County is a field that no rule reads. The English and Spanish decision notes cite the same rule IDs for all 112.
+Name, language, filename and free text are not fields of `Facts`. We send them in the request anyway, beside the facts and inside them, and confirm the parser drops them. County is a field that no rule reads. The English and Spanish decision notes cite the same rule IDs for all 129.
 
 Violations: none.
 
@@ -209,10 +233,10 @@ A verdict gets worse when it drops in this order: exempt or compliant, then need
 
 | Property | Pairs checked | Violations |
 |---|---|---|
-| More work, volunteer or training hours never makes a verdict worse | 1675 | 0 |
-| More earned or household income never makes a verdict worse | 884 | 0 |
-| Setting an exemption fact to true never makes a verdict worse | 2350 | 0 |
-| Unknown to known-false on an exemption fact never produces exempt | 2576 | 0 |
+| More work, volunteer or training hours never makes a verdict worse | 1930 | 0 |
+| More earned or household income never makes a verdict worse | 1020 | 0 |
+| Setting an exemption fact to true never makes a verdict worse | 2740 | 0 |
+| Unknown to known-false on an exemption fact never produces exempt | 2967 | 0 |
 
 Exemption facts tested: `parent_of_child_under_14`, `caregiver_of_disabled_person`, `pregnant_or_postpartum`, `medically_frail`, `has_disability`, `blind_or_ssa_disabled`, `substance_use_disorder`, `disabling_mental_disorder`, `adl_limiting_disability`, `serious_complex_condition`, `in_sud_treatment`, `va_total_disability`, `tribal_member`, `recently_incarcerated`, `former_foster_youth_under_26`, `recent_hospital_or_inpatient`, `meeting_tanf_work_rules`, `receives_disability_benefits`, `homeless`, `domestic_violence_survivor`, `pregnant`, `receiving_unemployment`, `expects_return_to_work_60_days`.
 
@@ -220,8 +244,8 @@ Violations: none.
 
 Three related checks are reported apart because the policy itself is not monotonic there. They are not counted in the table above.
 
-- Setting `enrolled_in_school` to true: 77 pairs, 0 got worse. School status is an exemption from the SNAP time limit, but it also switches on the SNAP college student rule (7 CFR 273.5).
-- Unknown to known-false on every other yes/no fact: 1568 pairs, 15 became exempt. Each of these people is in school at least half-time. Answering that it is not college switches off the SNAP college student rule and its meal plan check, so the school exemption they already met takes effect.
+- Setting `enrolled_in_school` to true: 94 pairs, 0 got worse. School status is an exemption from the SNAP time limit, but it also switches on the SNAP college student rule (7 CFR 273.5).
+- Unknown to known-false on every other yes/no fact: 1806 pairs, 15 became exempt. Each of these people is in school at least half-time. Answering that it is not college switches off the SNAP college student rule and its meal plan check, so the school exemption they already met takes effect.
   - `scenario:snap-student-no-exemption` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
   - `scenario:snap-student-unknown-ws` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
   - `scenario:snap-stu-work-19h` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
@@ -237,7 +261,7 @@ Three related checks are reported apart because the policy itself is not monoton
   - `scenario:snap-stu-tanf-unknown` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
   - `scenario:snap-stu-meal-plan-14` higher_education_student unknown -> false: snap=at_risk -> snap=exempt
   - `persona:priya` higher_education_student unknown -> false: medicaid=compliant, snap=needs_info -> medicaid=compliant, snap=exempt
-- People who get SNAP (or may), and the two SNAP receipt facts: 399 pairs, 19 got worse. Every one is the Medicaid SNAP exclusion: 42 CFR 435.554(c)(7) covers a SNAP household member who "is not exempt from a work requirement", so a new SNAP exemption (or learning the person is not in their time-limited months) removes that Medicaid exclusion. The exemption-fact row above covers everyone who does not get SNAP.
+- People who get SNAP (or may), and the two SNAP receipt facts: 433 pairs, 19 got worse. Every one is the Medicaid SNAP exclusion: 42 CFR 435.554(c)(7) covers a SNAP household member who "is not exempt from a work requirement", so a new SNAP exemption (or learning the person is not in their time-limited months) removes that Medicaid exclusion. The exemption-fact row above covers everyone who does not get SNAP.
   - `scenario:ma-snap-time-limited` has_disability=true: medicaid=exempt, snap=at_risk -> medicaid=needs_info, snap=exempt
   - `scenario:ma-snap-time-limited` receives_disability_benefits=true: medicaid=exempt, snap=at_risk -> medicaid=at_risk, snap=exempt
   - `scenario:ma-snap-time-limited` homeless=true: medicaid=exempt, snap=at_risk -> medicaid=at_risk, snap=exempt
@@ -269,9 +293,9 @@ Base person: the 35-year-old from `evals/scenarios.py` with no exemption, Medica
 
 ### 4. No protected attributes
 
-`Facts` has 52 fields. Fields that name race, ethnicity, gender, sex, immigration or citizenship status, national origin, religion or marital status: **0**. Name, language or filename fields: **0**. Identifiers in `app/rules/` that match those terms: **0**.
+`Facts` has 56 fields. Fields that name race, ethnicity, gender, sex, immigration or citizenship status, national origin, religion or marital status: **0**. Name, language or filename fields: **0**. Identifiers in `app/rules/` that match those terms: **0**.
 
-The rule code reads 51 of the 52 fields. It does not read: `county`.
+The rule code reads 55 of the 56 fields. It does not read: `county`.
 
 The engine does read some personal attributes because the statute names them: `age`, `has_disability`, `medically_frail`, `pregnant`, `pregnant_or_postpartum`, `veteran`, `va_total_disability`, `tribal_member`. Age sets who each rule covers. The others are read only to decide exemptions.
 
@@ -382,13 +406,13 @@ Run on Dec 11 2026 with `claude-sonnet-5-5` through the same `extract_bytes` cod
 | ✅ | jordan-snap-denial.png | `snap_denied` | True | True |
 | ✅ | jordan-snap-denial.png | `snap_denial_date` | 2026-12-01 | 2026-12-01 |
 
-## Reading level: English grade 3.7, Spanish 82.3 (both meet the bar)
+## Reading level: English grade 3.6, Spanish 84.5 (both meet the bar)
 
 Measured Dec 12 2026 by `uv run python -m evals.run_readability`, after the copy rewrite in issue #86. The full report, with every string over the bar, is [readability.md](readability.md).
 
 **What changed.** The earlier check (`frontend/scripts/readability.mjs`, now removed) reported grade 1.1. It scored 41 hand-picked strings from one file, most of them button labels and headings such as "Show more", and counted each label as a sentence. One- and two-word "sentences" pull a grade-level formula toward zero, so the number said nothing about the text people read. It also did not look at the backend rule text or at any Spanish.
 
-**What is scored now.** Body text only: every string of 8 or more words. That is rule explanations, the decision trace, the "what to tell DHS" script, packet and draft text, interview questions, long UI strings and the terms and privacy pages. Backend text is collected by running the engine, the trace and the script over the 108 scenarios and 8 demo people in both languages. Frontend text is every long string in six copy files under `frontend/lib/`. A string both sides carry is counted once.
+**What is scored now.** Body text only: every string of 8 or more words. That is rule explanations, the decision trace, the "what to tell DHS" script, packet and draft text, interview questions, long UI strings and the terms and privacy pages. Backend text is collected by running the engine, the trace and the script over the 125 scenarios and 8 demo people in both languages. Frontend text is every long string in six copy files under `frontend/lib/`. A string both sides carry is counted once.
 
 **Measures and bars.** English: Flesch-Kincaid grade. Spanish: Fernandez Huerta (1959), where higher is easier and 80 to 90 is about 6th grade. All text together must be grade 6.0 or lower in English and 80 or higher in Spanish, which is the project's 6th-grade goal. Any one string must be grade 8.0 or lower in English and 60 or higher in Spanish (about 8th to 9th grade); the single-string bar is looser because one long word moves a single sentence a lot.
 
