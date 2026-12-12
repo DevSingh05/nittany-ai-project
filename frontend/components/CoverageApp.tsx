@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowLeft, Check, FlaskConical, RotateCcw } from "lucide-react";
+import { ArrowLeft, Check, FlaskConical, RotateCcw, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
 import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
 import { humanizeKey, t, type MessageKey } from "@/lib/i18n";
 import { useLang } from "@/lib/lang";
 import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
-import { useTamper } from "@/components/shared/ui";
+import { prepareUpload, type PrepError } from "@/lib/upload-prep";
+import { Button, useTamper } from "@/components/shared/ui";
 import { InterviewStep } from "@/components/steps/InterviewStep";
 import { Landing } from "@/components/landing/Landing";
 import { ResultsStep } from "@/components/steps/ResultsStep";
@@ -22,6 +23,13 @@ const FLOW: { step: Exclude<Step, "landing">; label: MessageKey }[] = [
 ];
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const PREP_ERRORS: Record<PrepError, MessageKey> = {
+  unsupported: "fileUnsupported",
+  pdfTooLarge: "filePdfTooLarge",
+  heic: "fileHeic",
+  unreadable: "fileUnreadable",
+  tooLarge: "fileTooLarge",
+};
 let idCounter = 0;
 const newId = () => `doc-${++idCounter}`;
 
@@ -75,6 +83,10 @@ export function CoverageApp({
   const [loadingPersona, setLoadingPersona] = useState<string | null>(null);
   const [personaError, setPersonaError] = useState<string | null>(null);
 
+  // "Use my own documents" path, and whether the server answered it in demo mode (no model).
+  const [ownPath, setOwnPath] = useState(false);
+  const [demoSeen, setDemoSeen] = useState(false);
+
   const session = useRef(0); // bumps on "start over" so late responses are ignored
 
   const facts = useMemo(() => {
@@ -122,6 +134,7 @@ export function CoverageApp({
     try {
       const doc = track(await api.extractDocument(file));
       if (s !== session.current) return;
+      if (doc.demo) setDemoSeen(true);
       setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "done", doc, error: undefined } : d)));
       setAnnounce(t(lang, "readingDone", { file: file.name }));
     } catch (e) {
@@ -132,25 +145,35 @@ export function CoverageApp({
   }
 
   function addFiles(files: File[]) {
-    const items: DocItem[] = files.map((file) => ({
-      id: newId(),
-      name: file.name,
-      status: "loading",
-      file,
-      previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
-    }));
+    const s = session.current;
+    const items: DocItem[] = files.map((file) => ({ id: newId(), name: file.name, status: "loading", stage: "preparing" }));
     setDocs((list) => [...list, ...items]);
-    setAnnounce(t(lang, "reading", { file: files.map((f) => f.name).join(", ") }));
+    setAnnounce(t(lang, "preparing", { file: files.map((f) => f.name).join(", ") }));
     // One at a time keeps the API (and the rate limit) calm.
     (async () => {
-      for (const item of items) await extractInto(item.id, item.file!);
+      for (let i = 0; i < items.length; i++) {
+        const id = items[i].id;
+        // Photos are shrunk and re-encoded here, on the device, before anything is sent.
+        const prep = await prepareUpload(files[i]);
+        if (s !== session.current) return;
+        if (!prep.ok) {
+          const error = t(lang, PREP_ERRORS[prep.error]);
+          setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "error", stage: undefined, error } : d)));
+          setAnnounce(error);
+          continue;
+        }
+        const previewUrl = prep.file.type.startsWith("image/") ? URL.createObjectURL(prep.file) : undefined;
+        setDocs((list) => list.map((d) => (d.id === id ? { ...d, stage: "reading", file: prep.file, previewUrl } : d)));
+        setAnnounce(t(lang, "reading", { file: files[i].name }));
+        await extractInto(id, prep.file);
+      }
     })();
   }
 
   function retryDoc(id: string) {
     const item = docs.find((d) => d.id === id);
     if (!item?.file) return;
-    setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "loading", error: undefined } : d)));
+    setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "loading", stage: "reading", error: undefined } : d)));
     void extractInto(id, item.file);
   }
 
@@ -253,6 +276,7 @@ export function CoverageApp({
         }),
       );
       if (s !== session.current) return;
+      if (res.demo) setDemoSeen(true);
       setMessages([...history, { role: "assistant", content: res.reply }]);
       const guard = res.guard;
       if (guard) setGuards((g) => ({ ...g, [history.length]: guard }));
@@ -373,6 +397,8 @@ export function CoverageApp({
     setEvalError(null);
     setPacketName("");
     setPacketState("idle");
+    setOwnPath(false);
+    setDemoSeen(false);
   }
 
   function startOver() {
@@ -382,6 +408,7 @@ export function CoverageApp({
 
   function startOwn() {
     resetSession();
+    setOwnPath(true);
     setStep("upload");
   }
 
@@ -392,6 +419,9 @@ export function CoverageApp({
   }
 
   const stepIndex = FLOW.findIndex((f) => f.step === step);
+  // A file this person added that the server did not read. Sample-person documents have no `file`.
+  const fileNotRead = docs.some((d) => d.file && d.doc?.demo);
+  const showDemoBanner = step !== "landing" && (fileNotRead || (ownPath && demoSeen));
 
   return (
     <>
@@ -517,6 +547,30 @@ export function CoverageApp({
               })}
             </ol>
           </nav>
+        )}
+
+        {showDemoBanner && (
+          <section
+            role="alert"
+            aria-labelledby="demo-mode-heading"
+            className="mb-6 flex gap-3 rounded-2xl border-2 border-warn bg-warn-soft p-4 sm:p-5"
+          >
+            <TriangleAlert aria-hidden className="mt-0.5 size-6 shrink-0 text-warn" />
+            <div className="flex flex-col gap-2 text-ink">
+              <h2 id="demo-mode-heading" className="text-lg font-semibold">
+                {t(lang, "demoModeTitle")}
+              </h2>
+              <p className="leading-relaxed">
+                {fileNotRead && <strong>{t(lang, "demoModeFile")} </strong>}
+                {t(lang, "demoModeBody")}
+              </p>
+              <div>
+                <Button variant="secondary" size="sm" onClick={startOver}>
+                  {t(lang, "demoModeCta")}
+                </Button>
+              </div>
+            </div>
+          </section>
         )}
 
         {step === "landing" && (

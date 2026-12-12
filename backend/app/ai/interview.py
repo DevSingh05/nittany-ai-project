@@ -907,4 +907,5 @@ def run_interview(req: InterviewRequest) -> InterviewResponse:
         report.verified = guard.check(resp.reply, allowed).checked
 
     resp.guard = report
+    resp.demo = get_settings().demo_mode
     return resp

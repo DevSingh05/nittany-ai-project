@@ -15,14 +15,21 @@ from pydantic import ValidationError
 
 from app.ai import llm
 from app.config import get_settings
-from app.demo.personas import canned_extract
+from app.demo.personas import DEMO_NOT_READ, canned_extract
 from app.rules.snap import SNAP_FAIR_HEARING_DAYS
 from app.schemas import DocType, ExtractedDocument, Facts
 
 log = logging.getLogger(__name__)
 
-MAX_BYTES = 20 * 1024 * 1024
-SUPPORTED = ("image/png", "image/jpeg", "image/webp", "application/pdf")
+# The web app shrinks photos to well under 4 MB before upload (frontend/lib/upload-prep.ts), and
+# the hosting platform cuts request bodies off at 4.5 MB. Anything bigger did not come from the
+# app, so refuse it here with a readable error instead of passing it to the model.
+MAX_BYTES = 4_500_000
+TOO_LARGE = "File is too large (max 4.5 MB). Take a screenshot of it, or send a smaller photo."
+UNSUPPORTED = (
+    "We can't read this kind of file. Upload a JPG, PNG or WEBP image, or a PDF. "
+    "For an iPhone HEIC photo, take a screenshot of it and upload that."
+)
 
 # Pay periods per year, used to turn one pay period into a monthly figure (x periods / 12).
 PERIODS_PER_YEAR = {"weekly": 52, "biweekly": 26, "semimonthly": 24, "monthly": 12}
@@ -183,8 +190,12 @@ def _date(v: Any) -> date | None:
         return None
 
 
-def monthly_from_paystub(p: dict[str, Any]) -> tuple[float, float, str] | None:
-    """Return (monthly_hours, monthly_income, how) from one pay period, or None if unknown."""
+def monthly_from_paystub(p: dict[str, Any]) -> tuple[float | None, float | None, str] | None:
+    """Return (monthly_hours, monthly_income, how) from one pay period, or None if unknown.
+
+    A value the pay stub does not show stays None. It must never become 0: "0 hours" is a fact
+    the rules engine acts on, while None makes the interview ask.
+    """
     hours, pay = _num(p.get("period_hours")), _num(p.get("period_gross_pay"))
     if hours is None and pay is None:
         return None
@@ -199,8 +210,8 @@ def monthly_from_paystub(p: dict[str, Any]) -> tuple[float, float, str] | None:
         days = (end - start).days + 1
         factor = 30.4375 / days  # average days per month
         how = f"Pay period is {days} days, so monthly = period amount x 30.4 / {days}"
-    m_hours = round((hours or 0.0) * factor, 2)
-    m_pay = round((pay or 0.0) * factor, 2)
+    m_hours = None if hours is None else round(hours * factor, 2)
+    m_pay = None if pay is None else round(pay * factor, 2)
     return m_hours, m_pay, how
 
 
@@ -224,14 +235,21 @@ def _add_fair_hearing_deadline(
         field_conf["fair_hearing_deadline_computed"] = field_conf["notice_date"]
 
 
-def fallback(filename: str | None, reason: str = "") -> ExtractedDocument:
+def fallback(filename: str | None, reason: str = "", *, demo: bool = False) -> ExtractedDocument:
+    summary = "We couldn't read this document. Try a clearer photo, or answer a few questions."
+    if demo:
+        summary = (
+            "We couldn't read this document: this site is running in demo mode, so files are "
+            "not read. Try a sample person, or answer a few questions."
+        )
     return ExtractedDocument(
         doc_type=DocType.other,
-        summary="We couldn't read this document. Try a clearer photo, or answer a few questions.",
+        summary=summary,
         fields={"error": reason} if reason else {},
         facts_update=Facts(),
         confidence=0.1,
         filename=filename,
+        demo=demo,
     )
 
 
@@ -270,22 +288,29 @@ def parse_model_output(raw: Any, filename: str | None) -> ExtractedDocument:
             for k, v in paystub.items():
                 if v is not None:
                     fields.setdefault(k, v)
+            # Monthly figures for a pay stub come only from the arithmetic below. Drop whatever
+            # the model put in facts_update, so a value the stub does not show stays unknown.
+            fu.pop("monthly_work_hours", None)
+            fu.pop("monthly_earned_income", None)
             monthly = monthly_from_paystub(paystub)
             if monthly:
                 m_hours, m_pay, how = monthly
-                fu["monthly_work_hours"] = m_hours
-                fu["monthly_earned_income"] = m_pay
-                fields["monthly_hours_estimate"] = m_hours
-                fields["monthly_income_estimate"] = m_pay
                 # A computed value is only as sure as the inputs it came from.
                 inputs = [field_conf[k] for k in PAYSTUB_INPUTS if k in field_conf]
-                if inputs:
-                    field_conf["monthly_hours_estimate"] = min(inputs)
-                    field_conf["monthly_income_estimate"] = min(inputs)
-                summary = (
-                    f"{summary.rstrip('.')}. About {m_hours:g} hours and ${m_pay:,.2f} a month "
-                    f"({how})."
-                )
+                parts = []
+                if m_hours is not None:
+                    fu["monthly_work_hours"] = m_hours
+                    fields["monthly_hours_estimate"] = m_hours
+                    parts.append(f"{m_hours:g} hours")
+                    if inputs:
+                        field_conf["monthly_hours_estimate"] = min(inputs)
+                if m_pay is not None:
+                    fu["monthly_earned_income"] = m_pay
+                    fields["monthly_income_estimate"] = m_pay
+                    parts.append(f"${m_pay:,.2f}")
+                    if inputs:
+                        field_conf["monthly_income_estimate"] = min(inputs)
+                summary = f"{summary.rstrip('.')}. About {' and '.join(parts)} a month ({how})."
 
         if doc_type == DocType.snap_notice:
             _add_fair_hearing_deadline(fields, fu, field_conf)
@@ -308,13 +333,16 @@ def parse_model_output(raw: Any, filename: str | None) -> ExtractedDocument:
 
 
 def extract_bytes(data: bytes, filename: str | None, content_type: str | None) -> ExtractedDocument:
-    if get_settings().demo_mode:
-        return canned_extract(filename)
+    # Size and type are checked the same way in demo and live mode.
     if len(data) > MAX_BYTES:
-        raise HTTPException(413, "File is too large (max 20 MB).")
+        raise HTTPException(413, TOO_LARGE)
     media_type = _sniff(data)
     if media_type is None:
-        raise HTTPException(415, "Upload a PNG, JPG, WEBP image or a PDF.")
+        raise HTTPException(415, UNSUPPORTED)
+    if get_settings().demo_mode:
+        # No model in demo mode. A bundled sample document (matched by its bytes, not its name)
+        # gets its canned result; every other file is reported as not read.
+        return canned_extract(data, filename) or fallback(filename, DEMO_NOT_READ, demo=True)
     try:
         raw = llm.structured(
             [
@@ -332,5 +360,7 @@ def extract_bytes(data: bytes, filename: str | None, content_type: str | None) -
 
 
 async def extract_document(file: UploadFile) -> ExtractedDocument:
+    if file.size is not None and file.size > MAX_BYTES:
+        raise HTTPException(413, TOO_LARGE)
     data = await file.read()
     return await run_in_threadpool(extract_bytes, data, file.filename, file.content_type)
