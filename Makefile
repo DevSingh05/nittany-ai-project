@@ -15,6 +15,7 @@ dev:              ## run API + web together
 
 test:
 	cd backend && uv run pytest -q
+	cd frontend && pnpm test
 
 lint:
 	cd backend && uv run ruff check .

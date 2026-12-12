@@ -92,6 +92,9 @@ export interface ExtractedDocument {
   field_confidence?: Record<string, number>; // per-field confidence, 0..1
   field_quotes?: Record<string, string>; // exact text on the document behind each field
   needs_confirmation?: string[]; // field names under 0.8 confidence: ask the person to confirm
+  // true when the server is in demo mode, so no model read the file: the result is a bundled
+  // sample document recognized by its bytes, or a "not read" fallback
+  demo?: boolean;
 }
 
 // ---------- Eligibility (deterministic rules engine; no LLM) ----------
@@ -162,6 +165,7 @@ export interface InterviewResponse {
   field?: string | null; // the Facts field this reply asks about
   choices?: string[]; // quick replies, in the reply's language
   progress?: { asked: number; total: number } | null; // question `asked` of about `total`
+  demo?: boolean; // true when the server is in demo mode: the reply came from the script, not a model
 }
 
 // ---------- Packet ----------
