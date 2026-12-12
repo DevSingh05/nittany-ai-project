@@ -299,7 +299,7 @@
      "MA-EX-INCARCERATION": false,
      "MA-EX-PARENT": false,
      "MA-EX-PREGNANT": false,
-     "MA-EX-SNAP": null,
+     "MA-EX-SNAP": false,
      "MA-EX-SUD-TREATMENT": false,
      "MA-EX-TANF": false,
      "MA-EX-TRIBAL": false,
@@ -345,7 +345,7 @@
     "status": "needs_info"
    }
   },
-  "sha256": "ceaf64e292cf675aa244fdd5c475a57bd1ca94b0b0db59346f28adfd2eee8923"
+  "sha256": "e3deb2d2f9263e677368ead8cd27c6ece6c5a10f43f1fbbd4e3d72aa3f64b69c"
  },
  "persona:priya:merged": {
   "programs": {
@@ -363,7 +363,7 @@
      "MA-EX-INCARCERATION": false,
      "MA-EX-PARENT": false,
      "MA-EX-PREGNANT": false,
-     "MA-EX-SNAP": null,
+     "MA-EX-SNAP": false,
      "MA-EX-SUD-TREATMENT": false,
      "MA-EX-TANF": false,
      "MA-EX-TRIBAL": false,
@@ -409,7 +409,7 @@
     "status": "needs_info"
    }
   },
-  "sha256": "eb86d2d641bb737168d327cdaa1af89415ec3b14c17e2a77e1a85e5756ea730e"
+  "sha256": "367e0f19be724dce58fbf00892ac2da44d92238a4c605c521cfe6f70c364ebd5"
  },
  "probe:age-17": {
   "programs": {

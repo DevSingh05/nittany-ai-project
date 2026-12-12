@@ -470,7 +470,7 @@ def _relevant(field: str, facts: Facts) -> bool:
     if field == "meeting_tanf_work_rules":
         return facts.receiving_tanf is True
     if field == "receives_snap":
-        return snap and Program.medicaid in facts.programs
+        return Program.medicaid in facts.programs
     if field == "snap_time_limited":
         return facts.receives_snap is True and Program.medicaid in facts.programs
     if field == "household_monthly_income":

@@ -80,10 +80,10 @@ We measured what we could and we publish the misses.
 | Check | Result | What it does and does not show |
 |---|---|---|
 | Document reading, live run | **23 of 24 fields, 9 of 9 document types** | Claude Sonnet 5.5 on our 9 sample documents. These are clean synthetic documents, the easy case. |
-| Our own rule tests | **106 of 106**, all 43 rules exercised, 0 false OK | Self-graded. We wrote the rules and the tests. |
+| Our own rule tests | **108 of 108**, all 43 rules exercised, 0 false OK | Self-graded. We wrote the rules and the tests. |
 | Blind check | **19 of 30**, 0 false OK (first run: 28 of 30, 1 false OK) | A separate reader wrote 30 cases from the official sources without seeing our rules. After we fixed the rules against DHS's own Handbook, the engine asks about facts the reader could not have filled in, so 10 cases now say "need more information" where the reader said at risk. With those answered "no" it is 29 of 30. The labels were never edited. |
 | DHS's own worked examples | **16 of 17**, 1 false OK | 17 examples printed in the PA SNAP Handbook and DHS policy clarifications, with the outcome DHS states. We entered the facts. The one miss is published: a parent whose child is already on another SNAP case. |
-| Fairness and stability | **110 of 110** verdicts unchanged across 2,310 variations | Name, language and county never change a result. More work hours never make a result worse. |
+| Fairness and stability | **112 of 112** verdicts unchanged across 2,352 variations | Name, language and county never change a result. More work hours never make a result worse. |
 | Guard | Every planted wrong number caught | Scripted runs. |
 
 Details and how to rerun each one: [evaluation results](docs/evaluation/eval-results.md) · [blind check](docs/evaluation/blind-eval.md) · [guard audit](docs/evaluation/guard-audit.md).
@@ -117,7 +117,7 @@ Other commands:
 ```bash
 make test                # backend tests
 make lint                # ruff and eslint
-cd backend && uv run python -m evals.run_rules      # 106 rule scenarios
+cd backend && uv run python -m evals.run_rules      # 108 rule scenarios
 cd backend && uv run python -m evals.run_blind      # blind held-out set
 cd backend && uv run python -m evals.run_handbook   # DHS's own worked examples
 cd backend && uv run python -m evals.run_fairness   # fairness and stability checks

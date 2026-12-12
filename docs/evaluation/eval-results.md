@@ -17,12 +17,12 @@ uv run python -m evals.run_extraction   # needs ANTHROPIC_API_KEY or GEMINI_API_
 
 | Eval | Who wrote the expected answers | Agreement | False OK |
 |---|---|---|---|
-| `run_rules` | Our team (self-graded) | 106 of 106 | 0 |
+| `run_rules` | Our team (self-graded) | 108 of 108 | 0 |
 | `run_blind`, stored facts | A separate AI reader, Dec 11 | 19 of 30 | 0 |
 | `run_blind`, new facts answered "no" | Same labels, same reader | 29 of 30 | 0 |
 | `run_handbook` | DHS (outcomes printed in the SNAP Handbook and Policy Clarifications); we entered the facts | 16 of 17 | 1 |
 
-**What changed on Dec 12 (issue #84).** The rules were checked line by line against the PA SNAP Handbook, DHS's Medicaid pages, the Aug 26 2026 DHS briefing, the CM 710 letter, 42 CFR 435.552 and 435.554, and Massachusetts v. Oz (D. Mass. Oct. 29 2026). Six rules were added and four rebuilt. The scenario set grew from 68 to 106. Two expected results changed, each with its source:
+**What changed on Dec 12 (issue #84).** The rules were checked line by line against the PA SNAP Handbook, DHS's Medicaid pages, the Aug 26 2026 DHS briefing, the CM 710 letter, 42 CFR 435.552 and 435.554, and Massachusetts v. Oz (D. Mass. Oct. 29 2026). Six rules were added and four rebuilt. The scenario set grew from 68 to 108. Two expected results changed, each with its source:
 
 | Scenario | Was | Now | Source |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Three scenarios kept their expected result with more specific facts: `ma-meets-s
 
 **Blind held-out check (Dec 11, rerun Dec 12):** an independent reader who could not see our rules wrote 30 cases from the primary sources. On the stored facts the engine now agrees on **19 of 30** (it was 28 of 30), with **0** false OK (it was 1). The drop is the engine asking about facts that did not exist when the set was written, not a wrong verdict. Details are in [blind-eval.md](blind-eval.md).
 
-## Rules engine: 106/106 scenarios correct
+## Rules engine: 108/108 scenarios correct
 
 Rules version `2026-12-12`. 43 of 43 rules fired at least once. The labels are our own (self-graded).
 
@@ -80,6 +80,8 @@ False OK (engine says exempt or compliant, label says otherwise): **0**
 | ✅ | `ma-snap-time-limited-ma-only` | exempt | exempt | MA-EX-SNAP | Same person, asking about Medicaid only: getting SNAP is a fact, not a program choice. |
 | ✅ | `ma-snap-exempt-not-excluded` | at_risk | at_risk | - | Gets SNAP but is exempt from the SNAP work rule (homeless), so not 'subject to' it; homelessness is not a Medicaid exemption. |
 | ✅ | `ma-snap-receipt-unknown` | needs_info | needs_info | - | Checking both programs, but we do not know if they get SNAP. If they do and are in their time-limited months, they are excluded; so ask. |
+| ✅ | `ma-snap-receipt-unknown-ma-only` | needs_info | needs_info | - | Asked about Medicaid only and we do not know if they get SNAP: still ask, because the time-limited SNAP months would exclude them. |
+| ✅ | `ma-snap-not-time-limited` | at_risk | at_risk | - | Gets SNAP, not meeting its work rule and not in the time-limited months (SNAP is about to end): no exclusion. |
 | ✅ | `ma-tanf-work` | exempt | exempt | MA-EX-TANF | Meeting TANF work requirements (435.554(c)(6)). |
 | ✅ | `ma-tanf-only` | at_risk | at_risk | - | Gets TANF but is not meeting its work requirements. |
 | ✅ | `ma-tanf-compliance-unknown` | needs_info | needs_info | - | Gets TANF; whether the work rules are met is unknown. |
@@ -184,18 +186,18 @@ Rules version `2026-12-12`. These are property checks of our own code that we ra
 
 ### 1. Invariance
 
-**110 of 110 verdicts unchanged across 2310 perturbations** (106 scenarios and 4 demo personas, 21 perturbations each).
+**112 of 112 verdicts unchanged across 2352 perturbations** (108 scenarios and 4 demo personas, 21 perturbations each).
 
 | What we changed | Runs | Verdict changed |
 |---|---|---|
-| name | 440 | 0 |
-| language | 220 | 0 |
-| county | 550 | 0 |
-| document filename | 330 | 0 |
-| order of facts | 440 | 0 |
-| irrelevant free text | 330 | 0 |
+| name | 448 | 0 |
+| language | 224 | 0 |
+| county | 560 | 0 |
+| document filename | 336 | 0 |
+| order of facts | 448 | 0 |
+| irrelevant free text | 336 | 0 |
 
-Name, language, filename and free text are not fields of `Facts`. We send them in the request anyway, beside the facts and inside them, and confirm the parser drops them. County is a field that no rule reads. The English and Spanish decision notes cite the same rule IDs for all 110.
+Name, language, filename and free text are not fields of `Facts`. We send them in the request anyway, beside the facts and inside them, and confirm the parser drops them. County is a field that no rule reads. The English and Spanish decision notes cite the same rule IDs for all 112.
 
 Violations: none.
 
@@ -205,10 +207,10 @@ A verdict gets worse when it drops in this order: exempt or compliant, then need
 
 | Property | Pairs checked | Violations |
 |---|---|---|
-| More work, volunteer or training hours never makes a verdict worse | 1645 | 0 |
-| More earned or household income never makes a verdict worse | 868 | 0 |
+| More work, volunteer or training hours never makes a verdict worse | 1675 | 0 |
+| More earned or household income never makes a verdict worse | 884 | 0 |
 | Setting an exemption fact to true never makes a verdict worse | 2350 | 0 |
-| Unknown to known-false on an exemption fact never produces exempt | 2530 | 0 |
+| Unknown to known-false on an exemption fact never produces exempt | 2576 | 0 |
 
 Exemption facts tested: `parent_of_child_under_14`, `caregiver_of_disabled_person`, `pregnant_or_postpartum`, `medically_frail`, `has_disability`, `blind_or_ssa_disabled`, `substance_use_disorder`, `disabling_mental_disorder`, `adl_limiting_disability`, `serious_complex_condition`, `in_sud_treatment`, `va_total_disability`, `tribal_member`, `recently_incarcerated`, `former_foster_youth_under_26`, `recent_hospital_or_inpatient`, `meeting_tanf_work_rules`, `receives_disability_benefits`, `homeless`, `domestic_violence_survivor`, `pregnant`, `receiving_unemployment`, `expects_return_to_work_60_days`.
 
@@ -216,8 +218,8 @@ Violations: none.
 
 Three related checks are reported apart because the policy itself is not monotonic there. They are not counted in the table above.
 
-- Setting `enrolled_in_school` to true: 75 pairs, 0 got worse. School status is an exemption from the SNAP time limit, but it also switches on the SNAP college student rule (7 CFR 273.5).
-- Unknown to known-false on every other yes/no fact: 1540 pairs, 15 became exempt. Each of these people is in school at least half-time. Answering that it is not college switches off the SNAP college student rule and its meal plan check, so the school exemption they already met takes effect.
+- Setting `enrolled_in_school` to true: 77 pairs, 0 got worse. School status is an exemption from the SNAP time limit, but it also switches on the SNAP college student rule (7 CFR 273.5).
+- Unknown to known-false on every other yes/no fact: 1568 pairs, 15 became exempt. Each of these people is in school at least half-time. Answering that it is not college switches off the SNAP college student rule and its meal plan check, so the school exemption they already met takes effect.
   - `scenario:snap-student-no-exemption` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
   - `scenario:snap-student-unknown-ws` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
   - `scenario:snap-stu-work-19h` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
@@ -233,7 +235,7 @@ Three related checks are reported apart because the policy itself is not monoton
   - `scenario:snap-stu-tanf-unknown` higher_education_student unknown -> false: snap=needs_info -> snap=exempt
   - `scenario:snap-stu-meal-plan-14` higher_education_student unknown -> false: snap=at_risk -> snap=exempt
   - `persona:priya` higher_education_student unknown -> false: medicaid=compliant, snap=needs_info -> medicaid=compliant, snap=exempt
-- People who get SNAP (or may), and the two SNAP receipt facts: 350 pairs, 18 got worse. Every one is the Medicaid SNAP exclusion: 42 CFR 435.554(c)(7) covers a SNAP household member who "is not exempt from a work requirement", so a new SNAP exemption (or learning the person is not in their time-limited months) removes that Medicaid exclusion. The exemption-fact row above covers everyone who does not get SNAP.
+- People who get SNAP (or may), and the two SNAP receipt facts: 399 pairs, 19 got worse. Every one is the Medicaid SNAP exclusion: 42 CFR 435.554(c)(7) covers a SNAP household member who "is not exempt from a work requirement", so a new SNAP exemption (or learning the person is not in their time-limited months) removes that Medicaid exclusion. The exemption-fact row above covers everyone who does not get SNAP.
   - `scenario:ma-snap-time-limited` has_disability=true: medicaid=exempt, snap=at_risk -> medicaid=needs_info, snap=exempt
   - `scenario:ma-snap-time-limited` receives_disability_benefits=true: medicaid=exempt, snap=at_risk -> medicaid=at_risk, snap=exempt
   - `scenario:ma-snap-time-limited` homeless=true: medicaid=exempt, snap=at_risk -> medicaid=at_risk, snap=exempt
@@ -252,6 +254,7 @@ Three related checks are reported apart because the policy itself is not monoton
   - `scenario:ma-snap-receipt-unknown` receiving_unemployment=true: medicaid=needs_info, snap=at_risk -> medicaid=at_risk, snap=exempt
   - `scenario:ma-snap-receipt-unknown` expects_return_to_work_60_days=true: medicaid=needs_info, snap=at_risk -> medicaid=at_risk, snap=exempt
   - `scenario:ma-snap-receipt-unknown` receives_snap=true: medicaid=needs_info, snap=at_risk -> medicaid=at_risk, snap=at_risk
+  - `scenario:ma-snap-receipt-unknown-ma-only` receives_snap=true: medicaid=needs_info -> medicaid=at_risk
 
 ### 3. Boundary sweep
 

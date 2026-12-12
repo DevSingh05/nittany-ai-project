@@ -17,7 +17,7 @@ BOTH = [Program.medicaid, Program.snap]
 # Digest of engine.evaluate output for the facts below. It pins that explain() and what_if()
 # never change what evaluate() returns. First taken before the explain module existed; taken
 # again on Dec 12 2026 for rules version 2026-12-12 (issue #84 changed rules and their text).
-EVALUATE_DIGEST = "551920f0e33994425f26fb93bd6b116877c700340845c708929a220a1113760b"
+EVALUATE_DIGEST = "384bc426dbcf26b047b54f2800d3eee32720d0d3a4389f95d7dd7c41f4e4478e"
 
 
 def _facts_set() -> list[Facts]:

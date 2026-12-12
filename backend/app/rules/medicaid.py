@@ -89,7 +89,8 @@ Uncertainties and choices (Medicaid):
   exempt from a work requirement". DHS FAQ 2 names two groups: people who "have already shown
   they are meeting the SNAP work requirement" and people "receiving their three months of
   time-limited SNAP benefits". So the rule needs receives_snap=True (asking us to check SNAP
-  is not the same as getting SNAP) and a SNAP result that is not exempt. Our SNAP result
+  is not the same as getting SNAP; unknown is asked, also for someone who only asked about
+  Medicaid) and a SNAP result that is not exempt. Our SNAP result
   `compliant` covers the first group; snap_time_limited=True covers the second. Someone who is
   exempt from the SNAP work rule does not get this exclusion. TODO(#85): which months are
   time-limited is the SNAP clock, owned by issue #85; here it is a yes/no fact.
@@ -120,19 +121,15 @@ def _ctx_snap(facts: Facts, ctx: Context) -> Tri:
     """42 CFR 435.554(c)(7) as DHS applies it (FAQ 2). See NOTES."""
     if facts.receives_snap is False:
         return False
-    if facts.receives_snap is None:
-        # Asking us to check SNAP is not the same as getting SNAP. If the SNAP result could
-        # matter, ask; otherwise this exclusion does not apply.
-        if Program.snap in facts.programs and ctx.snap_status != Status.exempt:
-            return None
-        return False
     if ctx.snap_status == Status.exempt:
         return False  # exempt from the SNAP work rule, so not "subject to" it
+    if facts.receives_snap is None:
+        return None  # asking us to check SNAP is not the same as getting SNAP
     if ctx.snap_status == Status.compliant or facts.snap_time_limited is True:
         return True
-    if facts.snap_time_limited is False and ctx.snap_status == Status.at_risk:
-        return False
-    return None
+    # Not in the time-limited months. Meeting the SNAP work rule is the same 80 hours as
+    # MA-CE-HOURS, so if that is still unknown, Medicaid's own hours rule is asking for it.
+    return False if facts.snap_time_limited is False else None
 
 
 def _snap_missing(facts: Facts) -> list[str]:

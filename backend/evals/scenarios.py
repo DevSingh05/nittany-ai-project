@@ -180,6 +180,14 @@ CASES: list[Case] = [
          "Checking both programs, but we do not know if they get SNAP. If they do and are in "
          "their time-limited months, they are excluded; so ask.",
          unset=("receives_snap",), programs=(SNAP, MA)),
+    Case("ma-snap-receipt-unknown-ma-only", MA, N,
+         "Asked about Medicaid only and we do not know if they get SNAP: still ask, because "
+         "the time-limited SNAP months would exclude them.",
+         unset=("receives_snap",)),
+    Case("ma-snap-not-time-limited", MA, R,
+         "Gets SNAP, not meeting its work rule and not in the time-limited months (SNAP is "
+         "about to end): no exclusion.",
+         {"receives_snap": True, "snap_time_limited": False}, programs=(SNAP, MA)),
     Case("ma-tanf-work", MA, E, "Meeting TANF work requirements (435.554(c)(6)).",
          {"receiving_tanf": True, "meeting_tanf_work_rules": True}),
     Case("ma-tanf-only", MA, R, "Gets TANF but is not meeting its work requirements.",

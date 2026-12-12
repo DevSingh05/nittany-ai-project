@@ -67,7 +67,7 @@ The rules engine treats the same facts the same way for everyone. The unfairness
 
 We would publish these numbers broken out by group, not just a single overall accuracy.
 
-**What we did check (rerun Dec 12 2026).** We ran metamorphic tests on the rules engine with `backend/evals/run_fairness.py`. 110 of 110 verdicts (106 scenarios and 4 demo personas) stayed the same across 2,310 changes to name, language, county, document filename, order of facts and free text. More hours, more income or an added exemption never made a verdict worse (0 violations in 4,863 pairs), with one exception that comes from the law and is reported apart: for someone who gets SNAP, a new SNAP exemption removes the Medicaid SNAP exclusion (42 CFR 435.554(c)(7)), which happened in 18 of 350 such pairs, and the Medicaid verdict flips exactly once at 80 hours and once at $580. `Facts` has no race, ethnicity, gender or immigration field. The engine does read age, disability, pregnancy, veteran rating and tribal membership because the statute names them. These are self-run property checks of our own code, not an external audit. They say nothing about extraction or the interview, which are the risks in the table above. Full output is in [eval-results.md](../evaluation/eval-results.md#fairness-and-stability-checks).
+**What we did check (rerun Dec 12 2026).** We ran metamorphic tests on the rules engine with `backend/evals/run_fairness.py`. 112 of 112 verdicts (108 scenarios and 4 demo personas) stayed the same across 2,352 changes to name, language, county, document filename, order of facts and free text. More hours, more income or an added exemption never made a verdict worse (0 violations in 4,909 pairs), with one exception that comes from the law and is reported apart: for someone who gets SNAP, a new SNAP exemption removes the Medicaid SNAP exclusion (42 CFR 435.554(c)(7)), which happened in 19 of 399 such pairs, and the Medicaid verdict flips exactly once at 80 hours and once at $580. `Facts` has no race, ethnicity, gender or immigration field. The engine does read age, disability, pregnancy, veteran rating and tribal membership because the statute names them. These are self-run property checks of our own code, not an external audit. They say nothing about extraction or the interview, which are the risks in the table above. Full output is in [eval-results.md](../evaluation/eval-results.md#fairness-and-stability-checks).
 
 ## 6. Out-of-scope uses
 
@@ -103,7 +103,7 @@ Assumed session: 3 document photos (about 3,500 input and 600 output tokens each
 | Gemini 3.8 Flash, paid tier, from Jan 1 2027 ($1.50 / $7.50) | **≈ $0.06** per packet | Google has announced this price change. |
 | Gemini free tier | $0 | **Demo with synthetic documents only.** Google may use inputs to improve its products and human reviewers may read them. |
 | Hosting | $0 to about $50 / month | Small web app and API; no document database to secure. Free tiers for the prototype. |
-| Rule maintenance | about 2–4 staff hours per DHS update, plus about 1 hour of legal aid review | Change one rule and its test, rerun the 106 scenarios and the DHS worked examples, bump the rules version. |
+| Rule maintenance | about 2–4 staff hours per DHS update, plus about 1 hour of legal aid review | Change one rule and its test, rerun the 108 scenarios and the DHS worked examples, bump the rules version. |
 
 At 10,000 packets the model cost is about $900 on Sonnet 5.5 or about $600 on paid Gemini (2027 prices). Staff time for rule updates costs more than the model calls.
 
@@ -131,7 +131,7 @@ As of Dec 11 2026.
 | Piece | Status | Detail |
 |---|---|---|
 | Rules engine, 43 rules with sources | **Real** | Runs on every request. Deterministic, unit-tested. Checked line by line on Dec 12 2026 against the PA SNAP Handbook (chapters 514, 535, 536), DHS's Medicaid pages, briefing and CM 710 letter, and 42 CFR 435.552 and 435.554; each source is in the policy pack with the date read, a quote and a status. Two rules rest on things that can change: medically frail (`MA-EX-FRAIL`, **contested**: Massachusetts v. Oz, D. Mass. Oct. 29 2026, can be appealed) and the SNAP exemptions Pennsylvania grants at its own discretion (short-term homelessness, back at work in 60 days; the state has a limited number). |
-| 106/106 policy scenarios | **Real, but self-graded** | Our team wrote both the rules and the expected answers from the same reading of the policy. It shows the code matches our reading, not that our reading is right. On Dec 11 this set passed 68 of 68 while the engine was wrong about homelessness, household income and medical frailty. |
+| 108/108 policy scenarios | **Real, but self-graded** | Our team wrote both the rules and the expected answers from the same reading of the policy. It shows the code matches our reading, not that our reading is right. On Dec 11 this set passed 68 of 68 while the engine was wrong about homelessness, household income and medical frailty. |
 | DHS worked examples, 16 of 17 | **Real, partly outside** | 17 examples DHS prints in its Handbook and policy clarifications, with DHS's outcome. We entered the facts. One false OK is open: a child already counted in another SNAP household. SNAP only. |
 | Blind set, 19 of 30 (first run 28 of 30) | **Real, aging** | Written by a separate AI reader before the engine knew the Handbook exemptions. 0 false OK now, 1 on the first run. See [blind-eval.md](../evaluation/blind-eval.md) for why the number went down. |
 | Proof packet PDF (English and Spanish) | **Real** | Generated from templates and rule output. Rule explanations inside the Spanish packet are still in English. |
@@ -151,7 +151,7 @@ As of Dec 11 2026.
 
 - **Extraction accuracy on real documents.** On our 9 clean synthetic documents Claude read 23 of 24 fields and 9 of 9 document types ([eval-results.md](../evaluation/eval-results.md)). On real letters and phone photos it is not measured, and cannot be until we have redacted real documents.
 - **Extraction accuracy by language, document type and photo quality** (§5).
-- **Whether our reading of the policy is right.** Checking against DHS's Handbook on Dec 12 found and fixed several wrong rules, which is evidence the earlier reading was not reliable. It still needs review of the 106 scenarios (or a new 50-case set) by a legal aid partner. There are no worked Medicaid examples from DHS to test against yet.
+- **Whether our reading of the policy is right.** Checking against DHS's Handbook on Dec 12 found and fixed several wrong rules, which is evidence the earlier reading was not reliable. It still needs review of the 108 scenarios (or a new 50-case set) by a legal aid partner. There are no worked Medicaid examples from DHS to test against yet.
 - **False OK on real cases.** We count it on three sets (0, 0 and 1). We have no real case outcomes.
 - **Interviewer quality:** whether it asks the right questions, whether it parses answers correctly, how often the eligibility-claim filter fires.
 - **Live-model reliability:** how often a call fails, is refused, falls back to another model, or times out.
