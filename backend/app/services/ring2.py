@@ -795,12 +795,14 @@ def build_bundle(req: BundleRequest, today: date | None = None) -> Draft:
                             pk.STATUS_LABEL[r.status][lang],
                             r.status.value,
                             dl,
-                            pk.STATUS_ADVICE[r.status][lang],
+                            " ".join([pk.status_text(r, lang), *pk.caveat_lines(r, lang)]),
                         ]
                     ),
                 )
             )
-        body.append(("small", decision_note(req.results, lang)))
+        if req.results:
+            body.append(("small", pk.S["standing"][lang]))
+        body.append(("small", decision_note(req.results, lang, final=False)))
 
     if "rules" in wanted:
         included.append(lang_label["rules"][lang])

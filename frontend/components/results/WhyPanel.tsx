@@ -6,6 +6,7 @@ import { explain, whatIf } from "@/lib/api";
 import type { ExplainResponse, TraceProgram, TraceResult, TraceRule, WhatIfResponse } from "@/lib/explain-types";
 import { factLabels, humanizeKey, programLabels, statusLabels, t } from "@/lib/i18n";
 import type { FactKey, Facts, Lang, Status } from "@/lib/types";
+import { caveatKey } from "@/lib/verdict";
 import { Button, ErrorNotice, Spinner, STATUS_STYLE, Tag } from "@/components/shared/ui";
 
 type Loaded = { key: string; data?: ExplainResponse; mocked?: boolean; failed?: boolean };
@@ -171,6 +172,7 @@ function factValue(lang: Lang, v: unknown): string {
 function RuleCard({ lang, rule }: { lang: Lang; rule: TraceRule }) {
   const ui = RESULT_UI[rule.result];
   const used = Object.entries(rule.facts_used);
+  const caveat = caveatKey(rule.source_status);
   return (
     <article className="flex flex-col gap-2 rounded-2xl border border-line bg-surface-2 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -185,6 +187,7 @@ function RuleCard({ lang, rule }: { lang: Lang; rule: TraceRule }) {
       <p lang="en" className="text-ink">
         {rule.reason}
       </p>
+      {rule.result !== "not_met" && caveat && <p className="text-sm font-medium text-ink">{t(lang, caveat)}</p>}
       <div className="text-sm text-ink">
         <p className="font-semibold">{t(lang, "factsUsed")}</p>
         {used.length === 0 ? (

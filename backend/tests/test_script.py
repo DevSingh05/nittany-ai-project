@@ -111,5 +111,5 @@ def test_endpoint_returns_script_and_disclaimer():
     assert res.status_code == 200
     data = res.json()
     assert data["generated_by"] == "templates"
-    assert data["disclaimer"] == "This is a guide, not legal advice. DHS makes the decision."
+    assert data["disclaimer"] == "This is a guide, not legal advice. DHS makes the final decision."
     assert {s["program"] for s in data["scripts"]} == {"medicaid", "snap"}

@@ -69,8 +69,9 @@ const termsEn: LegalDoc = {
       h: "Not legal advice",
       p: [
         "This site gives general information. It is not legal advice. Using it does not make anyone your lawyer.",
-        "Only Pennsylvania DHS decides who keeps Medicaid or SNAP. A result here is a check of what you told us against written rules. It is not a decision about you.",
-        "A result says what appears to apply, based on your answers. DHS may see it another way.",
+        "The site gives you a definite answer under the written rules. The answer is based on what you tell us. If one of your answers is wrong, the result can be wrong too.",
+        "Pennsylvania DHS makes the final decision on who keeps Medicaid or SNAP. Keep your proof.",
+        "If DHS does not agree with you, you can appeal. Legal aid can help you. For Medicaid, call the PHLP Helpline at 1-800-274-3258.",
       ],
     },
     {
@@ -142,8 +143,9 @@ const termsEs: LegalDoc = {
       h: "No es asesoría legal",
       p: [
         "Este sitio da información general. No es asesoría legal. Usarlo no hace que nadie sea su abogado.",
-        "Solo el DHS de Pensilvania decide quién mantiene Medicaid o SNAP. Un resultado aquí compara lo que usted nos dijo con reglas escritas. No es una decisión sobre usted.",
-        "Un resultado dice lo que parece aplicarse, según sus respuestas. El DHS puede verlo de otra forma.",
+        "El sitio le da una respuesta clara según las reglas escritas. La respuesta se basa en lo que usted nos dice. Si una de sus respuestas está mal, el resultado también puede estar mal.",
+        "El DHS de Pensilvania toma la decisión final sobre quién mantiene Medicaid o SNAP. Guarde sus pruebas.",
+        "Si el DHS no está de acuerdo con usted, puede apelar. La ayuda legal puede ayudarle. Para Medicaid, llame a la línea de ayuda de PHLP al 1-800-274-3258.",
       ],
     },
     {
