@@ -257,6 +257,12 @@ const en = {
   guardFallback: "We double-checked this answer",
   guardFallbackHelp:
     "A number in the first answer didn't match your documents, so we replaced it with an answer we could check.",
+  pendingTitle: "Did we get this right?",
+  pendingHelp: "We are not sure you said this, so we will not use it unless you say yes.",
+  pendingYes: "Yes, that's right",
+  pendingNo: "No, remove it",
+  pendingSaved: "Saved: {fact}.",
+  pendingRemoved: "Removed: {fact}.",
   chatStarting: "Starting the conversation…",
 
   // Results
@@ -659,6 +665,12 @@ const es: Record<MessageKey, string> = {
   guardFallback: "Revisamos esta respuesta dos veces",
   guardFallbackHelp:
     "Un número de la primera respuesta no coincidía con sus documentos, así que la cambiamos por una respuesta que pudimos revisar.",
+  pendingTitle: "¿Entendimos bien?",
+  pendingHelp: "No estamos seguros de que usted dijo esto. No lo usaremos si no dice que sí.",
+  pendingYes: "Sí, es correcto",
+  pendingNo: "No, quítelo",
+  pendingSaved: "Guardado: {fact}.",
+  pendingRemoved: "Quitado: {fact}.",
   chatStarting: "Empezando la conversación…",
 
   decidedBadge: "Lo decidieron las reglas, no la IA",

@@ -1,4 +1,4 @@
-import type { ExtractedDocument, Facts, FactKey, FieldValue, Program } from "./types";
+import type { ExtractedDocument, Facts, FactKey, FieldValue, PendingFact, Program } from "./types";
 
 export const DEFAULT_FACTS: Facts = { programs: ["medicaid"] };
 
@@ -21,6 +21,34 @@ export function mergeFacts(base: Facts, update: Facts | null | undefined, replac
     (out as Record<string, unknown>)[k] = v;
   }
   return out;
+}
+
+/** One held fact, as a key: the same field and value is never asked twice once the person says no. */
+export function pendingKey(p: PendingFact): string {
+  return `${p.field}=${String(p.value)}`;
+}
+
+/**
+ * The held facts to show after a reply. Ones still waiting are kept; a newer proposal for the same
+ * field replaces the older one. Dropped: anything the person already said no to, and anything the
+ * facts now hold (the person confirmed it, or it was grounded on a later turn).
+ */
+export function nextPending(
+  waiting: PendingFact[],
+  incoming: PendingFact[] | null | undefined,
+  facts: Facts,
+  declined: ReadonlySet<string>,
+): PendingFact[] {
+  const fresh = incoming ?? [];
+  const merged = [...waiting.filter((w) => !fresh.some((f) => f.field === w.field)), ...fresh];
+  return merged.filter(
+    (p) => !declined.has(pendingKey(p)) && (facts as Record<string, unknown>)[p.field] !== p.value,
+  );
+}
+
+/** The person said yes: the held value becomes a fact, through the same merge as every other fact. */
+export function confirmPending(facts: Facts | null, p: PendingFact): Facts {
+  return mergeFacts(facts ?? {}, { [p.field]: p.value } as Facts);
 }
 
 /** Facts in the order we show them in the "What we know so far" panel. */

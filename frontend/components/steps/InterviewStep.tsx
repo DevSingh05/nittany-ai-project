@@ -2,9 +2,9 @@
 
 import { ArrowRight, CircleCheck, RefreshCw, Send, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { t } from "@/lib/i18n";
-import type { ChatMessage, Facts, GuardReport, Lang } from "@/lib/types";
-import { FactsPanel } from "@/components/shared/FactsPanel";
+import { factLabels, t } from "@/lib/i18n";
+import type { ChatMessage, FactKey, Facts, GuardReport, Lang, PendingFact } from "@/lib/types";
+import { FactsPanel, formatFact } from "@/components/shared/FactsPanel";
 import { Button, PageHeader, Tag } from "@/components/shared/ui";
 
 export function InterviewStep({
@@ -12,6 +12,7 @@ export function InterviewStep({
   facts,
   messages,
   guards,
+  pendingFacts,
   pending,
   error,
   done,
@@ -19,12 +20,14 @@ export function InterviewStep({
   progress,
   onSend,
   onRetry,
+  onAnswerPending,
   onFinish,
 }: {
   lang: Lang;
   facts: Facts;
   messages: ChatMessage[];
   guards: Record<number, GuardReport>;
+  pendingFacts: PendingFact[];
   pending: boolean;
   error: string | null;
   done: boolean;
@@ -32,6 +35,7 @@ export function InterviewStep({
   progress: { asked: number; total: number } | null;
   onSend: (text: string) => void;
   onRetry: () => void;
+  onAnswerPending: (fact: PendingFact, yes: boolean) => void;
   onFinish: () => void;
 }) {
   const [draft, setDraft] = useState("");
@@ -104,6 +108,10 @@ export function InterviewStep({
               </div>
             )}
           </div>
+
+          {pendingFacts.length > 0 && (
+            <PendingFacts facts={pendingFacts} lang={lang} disabled={pending} onAnswer={onAnswerPending} />
+          )}
 
           {progress && !done && (
             <p className="border-t border-line bg-surface-2 px-4 pt-3 text-sm font-medium text-muted sm:px-5">
@@ -185,6 +193,54 @@ function Avatar({ className = "" }: { className?: string }) {
     >
       <Sparkles className="size-4" />
     </span>
+  );
+}
+
+/** Facts the live interviewer wrote down but could not trace to the person's words. One tap each: yes or no. */
+function PendingFacts({
+  facts,
+  lang,
+  disabled,
+  onAnswer,
+}: {
+  facts: PendingFact[];
+  lang: Lang;
+  disabled: boolean;
+  onAnswer: (fact: PendingFact, yes: boolean) => void;
+}) {
+  return (
+    <section
+      aria-labelledby="pending-heading"
+      className="flex flex-col gap-2 border-t border-line bg-warn-soft px-4 py-3 sm:px-5"
+    >
+      <h2 id="pending-heading" className="text-sm font-semibold text-ink">
+        {t(lang, "pendingTitle")}
+      </h2>
+      <p className="text-sm text-muted">{t(lang, "pendingHelp")}</p>
+      <ul className="flex flex-col gap-2">
+        {facts.map((p) => {
+          const key = p.field as FactKey;
+          const label = factLabels[lang][key] ?? p.field;
+          const value = formatFact(key, { [p.field]: p.value } as Facts, lang);
+          const id = `pending-${p.field}`;
+          return (
+            <li key={p.field} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p id={id} className="min-w-0 flex-1 basis-40 text-base text-ink">
+                {label}: <strong className="font-semibold">{value}</strong>
+              </p>
+              <div role="group" aria-labelledby={id} className="flex gap-2">
+                <Button size="sm" disabled={disabled} onClick={() => onAnswer(p, true)}>
+                  {t(lang, "pendingYes")}
+                </Button>
+                <Button variant="secondary" size="sm" disabled={disabled} onClick={() => onAnswer(p, false)}>
+                  {t(lang, "pendingNo")}
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

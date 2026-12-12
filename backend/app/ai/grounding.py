@@ -76,11 +76,13 @@ def _kind(name: str) -> str | None:
 
 def _coerce(name: str, value: Any) -> Any:
     """The value as Facts would store it, or None when it is not valid for this field."""
+    kind = _kind(name)
+    if kind == "number" and isinstance(value, bool):
+        return None  # pydantic would read True as 1.0
     try:
         out = getattr(Facts.model_validate({name: value}), name)
     except ValidationError:
         return None
-    kind = _kind(name)
     if kind == "number" and not (math.isfinite(out) and 0 <= out <= LIMITS.get(name, math.inf)):
         return None
     if kind == "choice" and out not in ("full_time", "half_time", "less_than_half_time"):
@@ -96,17 +98,19 @@ def _clause(text: str, span: tuple[int, int]) -> str:
     return text[start : end.start() if end else len(text)]
 
 
-def said_numbers(name: str, user_texts: list[str]) -> list[float]:
+def said_numbers(name: str, user_texts: list[str], asked: str | None = None) -> list[float]:
     """Values the person's own words support for a numeric fact, as we would store them.
 
     A number with a unit ("62 hours", "$900") counts from any of their messages, for a fact of
-    that unit. A bare number ("about 20") counts only from their latest message. A number in a
-    clause that says "a week" is turned into a monthly figure (x 4.33) for the monthly facts.
+    that unit. A bare number ("about 20") counts only from their latest message, and when that
+    message answers a scripted question (`asked`), only for the fact that question is about. A
+    number in a clause that says "a week" is turned into a monthly figure (x 4.33) for the
+    monthly facts.
     """
     wanted = "hours" if name in HOURS_FIELDS else "money" if name in MONEY_FIELDS else None
     out: list[float] = []
     for i, text in enumerate(user_texts):
-        latest = i == len(user_texts) - 1
+        latest = i == len(user_texts) - 1 and asked in (None, name)
         for q in guard.spoken_numbers(text):
             if q.kind != wanted and not (q.kind == "bare" and latest):
                 continue
@@ -152,11 +156,13 @@ def ground(
     messages: list[ChatMessage],
     documents: Iterable[ExtractedDocument] = (),
     answer: dict[str, Any] | None = None,
+    asked: str | None = None,
 ) -> Grounded:
     """Sort the model's proposed facts into accepted, held and rejected.
 
     `answer` is the deterministic reading of the person's latest answer to a scripted question
     (interview.read_answer): the only way a yes/no or a choice is accepted without a confirm tap.
+    `asked` is the fact that scripted question was about, if the last question was one of ours.
     """
     answer = answer or {}
     user_texts = [m.content for m in messages if m.role == "user"]
@@ -175,7 +181,7 @@ def ground(
         known = [getattr(facts, name), *(getattr(d.facts_update, name) for d in docs)]
         sources: list[Any] = [answer.get(name), *known]
         if kind == "number":
-            sources += said_numbers(name, user_texts)
+            sources += said_numbers(name, user_texts, asked)
         elif kind == "date":
             sources += [value] if value in _said_dates(user_texts) else []
         elif kind == "text":

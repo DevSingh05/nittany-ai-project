@@ -154,6 +154,17 @@ export interface GuardReport {
   repaired: boolean; // the model fixed it on the second try
   fallback_used: boolean; // both drafts failed, so a template question was sent
   tampered: boolean; // the demo tamper switch was on
+  // Facts the live model proposed this turn. Always 0 for the scripted interviewer.
+  facts_accepted?: number; // traced to the person's words or a confirmed value, so applied
+  facts_held?: number; // no trace: not applied, sent back in pending_facts to confirm
+  facts_rejected?: number; // not a usable value
+}
+
+/** A fact the model proposed that does not trace to the person. Not in `facts` until they confirm it. */
+export interface PendingFact {
+  field: string; // Facts field name
+  value: boolean | number | string; // dates as YYYY-MM-DD
+  reason: string; // "not_in_messages" | "answer_unclear" | "differs_from_answer"
 }
 
 export interface InterviewResponse {
@@ -166,6 +177,7 @@ export interface InterviewResponse {
   choices?: string[]; // quick replies, in the reply's language
   progress?: { asked: number; total: number } | null; // question `asked` of about `total`
   demo?: boolean; // true when the server is in demo mode: the reply came from the script, not a model
+  pending_facts?: PendingFact[]; // live interviewer only: proposed facts waiting for the person's yes or no
 }
 
 // ---------- Packet ----------

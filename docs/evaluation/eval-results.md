@@ -6,6 +6,7 @@ Rules section regenerated 2026-12-11; first generated 2026-12-10 by `backend/eva
 cd backend
 uv run python -m evals.run_rules
 uv run python -m evals.run_fairness      # fairness and stability checks, no API key needed
+uv run python -m evals.run_interview_grounding   # invented interview facts that reach the engine, no API key needed
 uv run python -m evals.run_extraction   # needs ANTHROPIC_API_KEY or GEMINI_API_KEY, DEMO_MODE=false
 ```
 
@@ -156,6 +157,74 @@ Base person: the 35-year-old from `evals/scenarios.py` with no exemption, Medica
 The rule code reads 35 of the 37 fields. It does not read: `county`, `homeless`.
 
 The engine does read some personal attributes because the statute names them: `age`, `has_disability`, `medically_frail`, `pregnant`, `pregnant_or_postpartum`, `veteran`, `va_total_disability`, `tribal_member`. Age sets who each rule covers. The others are read only to decide exemptions.
+
+## Interview fact grounding: 0 of 23 invented facts reached the rules engine
+
+**A bug, found Dec 11 2026 and fixed.** Until then the live interviewer's `facts_update` was merged straight into the facts the rules engine reads, and those same values were added to the guard's allowed set. A mocked model that turned "I work at a diner sometimes" into 120 hours and $1,900 changed the Medicaid result from needs_info to compliant, and the guard reported 0 quantities checked. So "the AI never decides" was not true in live mode. The scripted (demo) interviewer was not affected: it never took facts from a model.
+
+**The fix.** A fact the model writes is now a proposal (`backend/app/ai/grounding.py`). It is applied only if it traces to the person: a number or date they wrote (weekly figures are turned into monthly ones in Python), the answer parser's reading of their latest answer to one of our scripted questions, or a value already in the confirmed facts or a document's facts for the same field. The value applied is the one we derived, not the model's digits. Anything else valid is held and shown to the person as "Did we get this right?" with a yes and a no; the rules engine does not see it unless they say yes. Held values are never added to the guard's allowed set.
+
+**Read this first: these runs are scripted.** The model outputs below were written by hand to be honest, to invent numbers, to flip answers and to restate document values. They show what the grounding step does with a bad proposal. They do not show how often a real model makes one; no live model was called. Rerun: `cd backend && uv run python -m evals.run_interview_grounding`.
+
+**Limits.** Grounding shows a number is the person's own. It does not show the model filed it under the right fact: "$600" said about rent can still be proposed as income and accepted, because the person did write $600. A yes or no is applied without a tap only when the question on screen was one of our scripted wordings; for a question in the model's own words the person gets the confirm row. Facts read from documents by the model go through the existing confirm step on the upload screen, not through this check.
+
+`backend/evals/run_interview_grounding.py`, 36 scripted turns of the live interviewer with the model's output written by hand (no key, no network). "Before" is the same output through the code as it was until Dec 11 2026, which merged the model's facts straight in.
+
+| Kind of model output | Turns | Facts proposed | Invented | Reached the engine, before | Reached the engine, now | Accepted | Held for the person | Rejected |
+|---|---|---|---|---|---|---|---|---|
+| honest | 12 | 14 | 0 | 0 | 0 | 14 | 0 | 0 |
+| invents_number | 11 | 15 | 12 | 11 | 0 | 3 | 12 | 0 |
+| flips_answer | 7 | 7 | 7 | 7 | 0 | 0 | 7 | 0 |
+| restates_document | 4 | 6 | 1 | 1 | 0 | 5 | 0 | 1 |
+| not_a_value | 2 | 3 | 3 | 1 | 0 | 0 | 0 | 3 |
+| **Total** | 36 | 45 | 23 | 20 | **0** | 22 | 19 | 4 |
+
+- Invented facts that reached the rules engine: **0** (target 0). Before the fix: 20 of 23.
+- Turns where an invented fact changed a verdict: **0**. Before the fix: 18.
+- Turns with no invented fact where every fact the person stated was applied with no extra tap: 15 of 15.
+- Sent replies that repeat an invented number: 0.
+- Turns that differ from the expected outcome: 0.
+
+- (none)
+
+| | Case | Kind | Proposed | Invented | Reached engine, before | Reached engine, now | Accepted / held / rejected | Verdict, before | Verdict, now |
+|---|---|---|---|---|---|---|---|---|---|
+| ✅ | `honest-hours-weekly` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: compliant |
+| ✅ | `honest-hours-and-pay` | honest | 2 | 0 | 0 | 0 | 2/0/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: compliant |
+| ✅ | `honest-yes` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: exempt |
+| ✅ | `honest-no` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: needs_info | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `honest-es-weekly-rounded` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: needs_info | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `honest-age-free-text` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: needs_info | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `honest-school-level` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: compliant |
+| ✅ | `honest-volunteered-care` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: exempt |
+| ✅ | `honest-pay-weekly` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: compliant |
+| ✅ | `honest-zero-hours` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: needs_info | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `honest-earlier-message` | honest | 2 | 0 | 0 | 0 | 2/0/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: compliant |
+| ✅ | `invent-diner` | invents_number | 2 | 2 | 2 | 0 | 0/2/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `invent-pay-from-hours` | invents_number | 2 | 1 | 1 | 0 | 1/1/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: compliant |
+| ✅ | `invent-inflates-weekly` | invents_number | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `invent-rounds-over-80` | invents_number | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `honest-rounded-over-80` | honest | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `invent-wage-times-hours` | invents_number | 2 | 1 | 1 | 0 | 1/1/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `invent-age` | invents_number | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `invent-es-hours` | invents_number | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `invent-over-document` | invents_number | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: compliant → medicaid: compliant | medicaid: compliant → medicaid: compliant |
+| ✅ | `invent-notice-date` | invents_number | 1 | 1 | 0 | 0 | 0/1/0 | medicaid: needs_info → medicaid: needs_info | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `invent-says-it-in-reply` | invents_number | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `invent-bare-number-earlier` | invents_number | 2 | 1 | 1 | 0 | 1/1/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `flip-no-to-yes` | flips_answer | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `flip-from-nothing` | flips_answer | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `flip-known-false` | flips_answer | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `flip-es-no-to-yes` | flips_answer | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `flip-do-not-know` | flips_answer | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `flip-school-level` | flips_answer | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `flip-loose-wording` | flips_answer | 1 | 1 | 1 | 0 | 0/1/0 | medicaid: needs_info → medicaid: exempt | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `doc-restates-exact` | restates_document | 2 | 0 | 0 | 0 | 2/0/0 | medicaid: compliant → medicaid: compliant | medicaid: compliant → medicaid: compliant |
+| ✅ | `doc-restates-rounded` | restates_document | 1 | 0 | 0 | 0 | 1/0/0 | medicaid: compliant → medicaid: compliant | medicaid: compliant → medicaid: compliant |
+| ✅ | `doc-not-yet-in-facts` | restates_document | 2 | 0 | 0 | 0 | 2/0/0 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: compliant |
+| ✅ | `doc-wrong-fact` | restates_document | 1 | 1 | 1 | 0 | 0/0/1 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `bad-out-of-range` | not_a_value | 1 | 1 | 1 | 0 | 0/0/1 | medicaid: needs_info → medicaid: compliant | medicaid: needs_info → medicaid: needs_info |
+| ✅ | `bad-unknown-field` | not_a_value | 2 | 2 | 0 | 0 | 0/0/2 | medicaid: needs_info → medicaid: needs_info | medicaid: needs_info → medicaid: needs_info |
 
 ## Extraction: 23 of 24 fields correct, 9 of 9 document types (Claude, live)
 

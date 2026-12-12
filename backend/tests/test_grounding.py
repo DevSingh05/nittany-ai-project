@@ -108,6 +108,22 @@ def test_bare_number_counts_only_from_the_latest_message(live, monkeypatch):
     assert res.facts.monthly_work_hours is None and res.guard.facts_held == 1
 
 
+def test_answer_to_a_scripted_question_cannot_be_filed_under_another_fact(live, monkeypatch):
+    from app.ai.interview import phrase
+    from app.schemas import Lang
+
+    model_says(monkeypatch, "Thanks.", {"age": 85, "monthly_work_hours": 85})
+    res = ask("85", Facts(), question=phrase("age", Lang.en))
+    assert res.facts.age == 85 and res.facts.monthly_work_hours is None
+    assert [p.field for p in res.pending_facts] == ["monthly_work_hours"]
+
+
+def test_true_is_not_a_number(live, monkeypatch):
+    model_says(monkeypatch, "Thanks.", {"monthly_work_hours": True})
+    res = ask("I work 1 hour a month")
+    assert res.facts.monthly_work_hours is None and res.guard.facts_rejected == 1
+
+
 def test_date_must_be_in_the_persons_words(live, monkeypatch):
     model_says(monkeypatch, "Thanks.", {"notice_date": "2027-01-08"})
     assert ask("My letter is dated January 8, 2027").facts.notice_date.isoformat() == "2027-01-08"

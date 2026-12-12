@@ -847,12 +847,14 @@ def claude_turn(
     )
     reply = str(raw.get("reply") or "").strip()
     proposed = raw.get("facts_update") or {}
+    asked, _, answer = read_answer(req.messages)
     found = grounding.ground(
         proposed if isinstance(proposed, dict) else {},
         facts=req.facts,
         messages=req.messages,
         documents=req.documents,
-        answer=read_answer(req.messages)[2],
+        answer=answer,
+        asked=asked,
     )
     facts = req.facts.model_copy(update=found.accepted)
 
