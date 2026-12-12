@@ -4,11 +4,21 @@ import { ArrowLeft, Check, RotateCcw, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
-import { humanizeKey, t, type MessageKey } from "@/lib/i18n";
+import { DEFAULT_FACTS, applyFieldEdit, confirmPending, mergeFacts, nextPending, pendingKey } from "@/lib/facts";
+import { factLabels, humanizeKey, t, type MessageKey } from "@/lib/i18n";
 import { useLang } from "@/lib/lang";
-import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
+import type {
+  ChatMessage,
+  EvaluateResponse,
+  FactKey,
+  Facts,
+  FieldValue,
+  GuardReport,
+  Lang,
+  PendingFact,
+} from "@/lib/types";
 import { prepareUpload, type PrepError } from "@/lib/upload-prep";
+import { formatFact } from "@/components/shared/FactsPanel";
 import { OfflineDemoBanner } from "@/components/shared/OfflineDemoBanner";
 import { Button, useTamper } from "@/components/shared/ui";
 import { InterviewStep } from "@/components/steps/InterviewStep";
@@ -62,6 +72,9 @@ export function CoverageApp({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   // Number-guard report for each assistant message, keyed by its index in `messages`.
   const [guards, setGuards] = useState<Record<number, GuardReport>>({});
+  // Facts the live interviewer proposed but could not trace to the person. Not used until they say yes.
+  const [pendingFacts, setPendingFacts] = useState<PendingFact[]>([]);
+  const declinedFacts = useRef(new Set<string>());
   const tamper = useTamper();
   const [chatPending, setChatPending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
@@ -273,6 +286,7 @@ export function CoverageApp({
       const guard = res.guard;
       if (guard) setGuards((g) => ({ ...g, [history.length]: guard }));
       setInterviewFacts(res.facts);
+      setPendingFacts((waiting) => nextPending(waiting, res.pending_facts, res.facts, declinedFacts.current));
       setChatDone(res.done);
       setChatMeta({ choices: res.done ? [] : (res.choices ?? []), progress: res.done ? null : (res.progress ?? null) });
     } catch (e) {
@@ -298,6 +312,15 @@ export function CoverageApp({
     void requestReply(messages, facts);
   }
 
+  // "Did we get this right?" Yes puts the value into the interview facts, like any other answer. No drops it.
+  function answerPending(p: PendingFact, yes: boolean) {
+    const fact = `${factLabels[lang][p.field as FactKey] ?? p.field}: ${formatFact(p.field as FactKey, { [p.field]: p.value } as Facts, lang)}`;
+    if (yes) setInterviewFacts((f) => confirmPending(f, p));
+    else declinedFacts.current.add(pendingKey(p));
+    setPendingFacts((list) => list.filter((x) => x !== p));
+    setAnnounce(t(lang, yes ? "pendingSaved" : "pendingRemoved", { fact }));
+  }
+
   function moreQuestions(missingFacts: string[]) {
     // Start a fresh thread so questions skipped earlier can be asked again, now that results show what's missing.
     // The rules engine's missing_facts (union across programs) are asked first.
@@ -306,6 +329,7 @@ export function CoverageApp({
     setChatMeta({ choices: [], progress: null });
     setMessages([]);
     setGuards({});
+    setPendingFacts([]);
     setAskFirst(missingFacts);
     setStep("interview");
     void requestReply([], facts, missingFacts);
@@ -373,12 +397,14 @@ export function CoverageApp({
 
   function resetSession() {
     session.current++;
+    declinedFacts.current.clear();
     for (const d of docs) if (d.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(d.previewUrl);
     setBaseFacts(DEFAULT_FACTS);
     setDocs([]);
     setInterviewFacts(null);
     setMessages([]);
     setGuards({});
+    setPendingFacts([]);
     setChatPending(false);
     setChatError(null);
     setChatDone(false);
@@ -582,6 +608,8 @@ export function CoverageApp({
             facts={facts}
             messages={messages}
             guards={guards}
+            pendingFacts={pendingFacts}
+            onAnswerPending={answerPending}
             pending={chatPending}
             error={chatError}
             done={chatDone}

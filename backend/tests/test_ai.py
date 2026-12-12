@@ -8,11 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai import llm
-from app.ai.interview import open_questions, parse_answer
+from app.ai.interview import open_questions, parse_answer, phrase
 from app.config import get_settings
 from app.demo.personas import PERSONAS
 from app.main import app
-from app.schemas import Facts, Program, ProgramResult, RuleHit, Status
+from app.schemas import Facts, Lang, Program, ProgramResult, RuleHit, Status
 
 client = TestClient(app)
 REPO = Path(__file__).resolve().parents[2]
@@ -257,12 +257,42 @@ def test_interview_done_when_exemption_found(live, monkeypatch):
             "done": False,
         },
     )
+    question = "Do you look after a family member who has a disability or a serious illness?"
+    body = client.post(
+        "/api/interview",
+        json={
+            "messages": [
+                {"role": "assistant", "content": f"Thanks. {question}"},
+                {"role": "user", "content": "Yes, I care for my mom"},
+            ],
+            "facts": {"age": 51},
+        },
+    ).json()
+    # The answer parser reads the same yes from the person's words, so the fact is applied.
+    assert body["facts"]["caregiver_of_disabled_person"] is True
+    assert body["done"] is True
+    assert body["pending_facts"] == [] and body["guard"]["facts_accepted"] == 1
+
+
+def test_interview_exemption_without_a_clear_answer_waits_for_the_person(live, monkeypatch):
+    """Issue #80: a yes/no the model inferred from loose wording is held, not applied."""
+    mock_structured(
+        monkeypatch,
+        {
+            "reply": "Thank you. That's all I need.",
+            "facts_update": {"caregiver_of_disabled_person": True},
+            "done": False,
+        },
+    )
     body = client.post(
         "/api/interview",
         json={"messages": [{"role": "user", "content": "I care for my mom"}], "facts": {"age": 51}},
     ).json()
-    assert body["facts"]["caregiver_of_disabled_person"] is True
-    assert body["done"] is True
+    assert body["facts"]["caregiver_of_disabled_person"] is None
+    assert body["done"] is False
+    assert body["pending_facts"] == [
+        {"field": "caregiver_of_disabled_person", "value": True, "reason": "answer_unclear"}
+    ]
 
 
 def test_interview_model_failure_uses_script(live, monkeypatch):
@@ -533,15 +563,20 @@ def test_live_interview_prompt_lists_missing_facts(live, monkeypatch):
     ).json()
     system = calls[0][1]["system"]
     assert "FIRST" in system and "work_study" in system
+    # The prompt gives the model our exact wording, so a yes or no to it can be read in Python.
+    assert phrase("work_study", Lang.en) in system
     assert body["done"] is False
-    # The model reports the answer: work_study is accepted as a fact update.
+    # The model reports the answer, and the answer parser reads the same yes: accepted.
     mock_structured(
         monkeypatch, {"reply": "Thanks!", "facts_update": {"work_study": True}, "done": True}
     )
     body = client.post(
         "/api/interview",
         json={
-            "messages": [{"role": "user", "content": "yes it is"}],
+            "messages": [
+                {"role": "assistant", "content": phrase("work_study", Lang.en)},
+                {"role": "user", "content": "yes it is"},
+            ],
             "facts": _priya_facts(),
             "missing_facts": ["work_study"],
         },

@@ -72,6 +72,7 @@ flowchart LR
 - `backend/app/ai/` is the only code that talks to a model. It extracts fields and drafts questions.
 - `backend/app/rules/` makes every eligibility call. No model is involved. Each rule has an ID, a plain-language reason and a source link.
 - A guard rejects any AI-written number that is not in your documents or facts and falls back to a fixed template.
+- A fact the AI interviewer writes down is used only if it traces to your own words or a confirmed value. Otherwise you are asked "Did we get this right?" first.
 
 ## Evidence
 

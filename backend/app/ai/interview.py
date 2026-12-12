@@ -1,8 +1,9 @@
 """POST /api/interview: a warm, plain-language interviewer that fills in missing Facts.
 
 Claude asks ONE question at a time about the unknown facts most likely to reveal an exemption
-(caregiving, health, school, then hours). It returns updated Facts via structured output. It never
-says whether someone is eligible: /api/evaluate (the rules engine) decides that.
+(caregiving, health, school, then hours). It proposes facts via structured output, and each one
+is applied only if it traces to the person (app/ai/grounding.py); the rest wait for the person to
+confirm them. It never says whether someone is eligible: /api/evaluate (the rules engine) does.
 
 In DEMO_MODE (or if the model call fails) a deterministic scripted interviewer runs instead. It
 behaves like a short conversation: one plain question at a time, picked from the facts the rules
@@ -17,7 +18,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from app.ai import guard, llm
+from app.ai import grounding, guard, llm
 from app.config import get_settings
 from app.rules.engine import evaluate
 from app.rules.snap import student_exemption_met, student_rule_applies
@@ -495,9 +496,7 @@ _UNSURE = re.compile(
     r"not sure|don'?t know|do not know|no s[eé]\b|no lo s[eé]|no estoy segur|skip|saltar|prefer not",
     re.IGNORECASE,
 )
-_PER_WEEK = re.compile(
-    r"\b(a|per|each|every) week|weekly|por semana|a la semana|semanal", re.IGNORECASE
-)
+_PER_WEEK = grounding.PER_WEEK
 _LEADING_YES = re.compile(r"\W*(yes|yeah|yep|yup|s[ií])\b", re.IGNORECASE)
 _WORK_STUDY = re.compile(r"work[- ]?study|estudio y trabajo|trabajo[- ]estudio", re.IGNORECASE)
 
@@ -593,6 +592,26 @@ def _volunteered(text: str) -> dict[str, Any]:
     return out
 
 
+def read_answer(msgs: list[ChatMessage]) -> tuple[str | None, Any, dict[str, Any]]:
+    """What the person's latest message says, read without a model.
+
+    Returns (the scripted question it answers, the parsed answer, the facts it supports). The
+    question is known only when the last assistant message contains one of our own wordings.
+    """
+    last_q = next((m for m in reversed(msgs) if m.role == "assistant"), None)
+    last_a = msgs[-1] if msgs and msgs[-1].role == "user" else None
+    if not (last_q and last_a):
+        return None, None, {}
+    field = _field_for_question(last_q.content)
+    update: dict[str, Any] = _volunteered(last_a.content)
+    val = None
+    if field:
+        val = parse_answer(dict(QUESTION_ORDER)[field], last_a.content, field)
+        if val is not None:
+            update[field] = int(val) if field == "age" else val
+    return field, val, {k: v for k, v in update.items() if v is not None}
+
+
 def _ack(field: str | None, value: Any, lang: Lang, turn: int) -> str:
     if field in ("monthly_work_hours", "monthly_volunteer_hours") and value is not None:
         return NOTED_HOURS[lang].format(v=_num_text(value))
@@ -634,17 +653,9 @@ def scripted_turn(req: InterviewRequest) -> InterviewResponse:
     turn = sum(1 for m in msgs if m.role == "assistant")
     lead = ""
 
-    last_q = next((m for m in reversed(msgs) if m.role == "assistant"), None)
-    last_a = msgs[-1] if msgs and msgs[-1].role == "user" else None
-    if last_q and last_a:
-        field = _field_for_question(last_q.content)
-        update: dict[str, Any] = _volunteered(last_a.content)
-        val = None
-        if field:
-            val = parse_answer(dict(QUESTION_ORDER)[field], last_a.content, field)
-            if val is not None:
-                update[field] = int(val) if field == "age" else val
-        facts = facts.model_copy(update={k: v for k, v in update.items() if v is not None})
+    if msgs and msgs[-1].role == "user" and not first_turn:
+        field, val, update = read_answer(msgs)
+        facts = facts.model_copy(update=update)
         lead = _ack(field, val, lang, turn)
 
     step = next_ask(req, facts)
@@ -750,7 +761,7 @@ under 6, or 6 to 11 without child care, or single parent of a child under 12; TA
 meals a week a college meal plan gives (0 if none).
 4. Hours: monthly work hours and pay, volunteer or job-training hours.
 {priority_note}Suggested next topics, most useful first: {open_fields}
-
+{wording_note}
 Hard rules:
 - NEVER say or hint whether the person is eligible, exempt, compliant, approved, safe or at risk. \
 Do not predict outcomes. A separate rules check does that after the interview. If asked, say the \
@@ -761,20 +772,12 @@ next step will check their answers against the official rules.
 Output:
 - reply: your next message to the person (one question, or a short thank-you if done).
 - facts_update: ONLY facts the person clearly stated in this conversation. Convert to monthly \
-numbers (weekly x 4.33). Leave out anything unclear or unknown; never guess.
+numbers (weekly x 4.33). Leave out anything unclear or unknown; never guess. Each value is checked \
+against the person's own words; one that does not match is shown to them to confirm, not used.
 - done: true when the suggested topics list is empty or the person has answered or skipped them.
 
 Facts already known (null means unknown):
 {facts_json}"""
-
-
-_ELIGIBILITY_CLAIM = re.compile(
-    r"\byou(?:'re| are| will be| would be)?\s+(?:likely\s+|probably\s+)?"
-    r"(?:eligible|exempt|compliant|approved|safe|at risk|qualif)"
-    r"|\b(?:est[aá]|es|ser[aá])\s+(?:probablemente\s+)?(?:elegible|exent[oa]|aprobad[oa])"
-    r"|\busted\s+califica",
-    re.IGNORECASE,
-)
 
 
 def _api_messages(msgs: list[ChatMessage]) -> list[dict[str, Any]]:
@@ -800,6 +803,14 @@ time, before anything else: {fields}
 """
 
 
+WORDING_NOTE = """When you ask about one of these, end your reply with the question written \
+exactly as below. A yes or no to that exact wording is recorded directly; with any other wording \
+the person is asked to confirm what you recorded.
+{lines}
+"""
+WORDING_FIELDS = 3  # how many of the next topics get their exact wording in the prompt
+
+
 REPAIR_NOTE = """
 
 Your last draft reply mentioned {items}, which do not appear in the facts, the documents, the \
@@ -807,7 +818,10 @@ rules check or anything the person said. Write the reply again without those num
 Only state a number, date or rule ID if it appears above or in the conversation."""
 
 
-def claude_turn(req: InterviewRequest, repair_items: list[str] | None = None) -> InterviewResponse:
+def claude_turn(
+    req: InterviewRequest, repair_items: list[str] | None = None
+) -> tuple[InterviewResponse, grounding.Grounded]:
+    """One model reply. The model's facts are proposals: only the grounded ones are applied."""
     lang = req.lang
     open_fields = open_questions(req.facts, priority=req.missing_facts)
     targeted = [f for f in dict.fromkeys(req.missing_facts) if getattr(req.facts, f, 0) is None]
@@ -815,6 +829,11 @@ def claude_turn(req: InterviewRequest, repair_items: list[str] | None = None) ->
         language="Spanish (español)" if lang == Lang.es else "English",
         priority_note=PRIORITY_NOTE.format(fields=", ".join(targeted)) if targeted else "",
         open_fields=", ".join(open_fields) or "(none: wrap up)",
+        wording_note=WORDING_NOTE.format(
+            lines="\n".join(f"- {f}: {phrase(f, lang)}" for f in open_fields[:WORDING_FIELDS])
+        )
+        if open_fields
+        else "",
         facts_json=req.facts.model_dump_json(indent=1),
     )
     if repair_items:
@@ -827,32 +846,43 @@ def claude_turn(req: InterviewRequest, repair_items: list[str] | None = None) ->
         effort="low",
     )
     reply = str(raw.get("reply") or "").strip()
-    update = {
-        k: v
-        for k, v in (raw.get("facts_update") or {}).items()
-        if k in _INTERVIEW_FACTS and v is not None
-    }
-    facts = Facts.model_validate({**req.facts.model_dump(), **update})
+    proposed = raw.get("facts_update") or {}
+    asked, _, answer = read_answer(req.messages)
+    found = grounding.ground(
+        proposed if isinstance(proposed, dict) else {},
+        facts=req.facts,
+        messages=req.messages,
+        documents=req.documents,
+        answer=answer,
+        asked=asked,
+    )
+    facts = req.facts.model_copy(update=found.accepted)
 
     remaining = open_questions(facts, priority=req.missing_facts)
     done = not remaining or bool(raw.get("done"))
-    if not reply or _ELIGIBILITY_CLAIM.search(reply):
+    if not reply or guard.states_outcome(reply):
         # Never let the model state an eligibility outcome; use the scripted wording instead.
         reply = DONE[lang] if done else f"{THANKS[lang]} {phrase(remaining[0], lang)}"
-    return InterviewResponse(reply=reply, facts=facts, done=done)
+    resp = InterviewResponse(reply=reply, facts=facts, done=done, pending_facts=found.held)
+    return resp, found
 
 
-def _draft(req: InterviewRequest, repair_items: list[str] | None = None) -> InterviewResponse:
-    """One reply: the model in live mode (script if the call fails), the script in DEMO_MODE."""
+def _draft(
+    req: InterviewRequest, repair_items: list[str] | None = None
+) -> tuple[InterviewResponse, grounding.Grounded]:
+    """One reply: the model in live mode (script if the call fails), the script in DEMO_MODE.
+
+    The script proposes nothing: its facts come from the answer parser, so its Grounded is empty.
+    """
     if get_settings().demo_mode:
-        return scripted_turn(req)
+        return scripted_turn(req), grounding.Grounded()
     try:
         return claude_turn(req, repair_items)
     except llm.RECOVERABLE_ERRORS as e:  # network / auth / refusal: keep the conversation going
         log.warning("interview: model call failed, using script: %s", e)
     except (ValidationError, ValueError, TypeError, AttributeError, KeyError) as e:
         log.warning("interview: bad model output, using script: %s", e)
-    return scripted_turn(req)
+    return scripted_turn(req), grounding.Grounded()
 
 
 def _template_reply(req: InterviewRequest, facts: Facts) -> InterviewResponse:
@@ -871,10 +901,24 @@ def _trusted_texts() -> list[str]:
     return texts + [t for f in QUESTIONS for lang in Lang for t in pool(f, lang)]
 
 
+def _use_template(req: InterviewRequest, resp: InterviewResponse) -> InterviewResponse:
+    """Swap the reply for a scripted one. The facts, the done flag and the held facts stay."""
+    out = _template_reply(req, resp.facts)
+    out.done = out.done or resp.done
+    out.pending_facts = resp.pending_facts
+    return out
+
+
 def run_interview(req: InterviewRequest) -> InterviewResponse:
-    """Draft a reply, then run the provenance guard on it: repair once, then use a template."""
+    """Draft a reply, then run the provenance guard on it: repair once, then use a template.
+
+    The guard covers two things: the facts the model proposed (grounded inside the draft, see
+    app/ai/grounding.py) and the numbers in the sentence it wrote (checked here).
+    """
     tamper = req.tamper or get_settings().guard_tamper
-    resp = _draft(req)
+    resp, found = _draft(req)
+    # resp.facts holds only grounded values by now. A number the model proposed and we held is
+    # in resp.pending_facts, never in the allowed set, so a reply that repeats it is rejected.
     allowed = guard.build_allowed(
         [req.facts, resp.facts],
         documents=req.documents,
@@ -898,14 +942,27 @@ def run_interview(req: InterviewRequest) -> InterviewResponse:
             demo_mode=get_settings().demo_mode,
         )  # fmt: skip
         if attempt == 1:
-            resp = _draft(req, repair_items=result.rejected)
+            resp, found = _draft(req, repair_items=result.rejected)
     else:
-        was_done = resp.done
-        resp = _template_reply(req, resp.facts)
-        resp.done = resp.done or was_done
+        resp = _use_template(req, resp)
         report.fallback_used = True
         report.verified = guard.check(resp.reply, allowed).checked
 
+    # Last gate on what goes to the screen, whichever path wrote it: no outcome claims.
+    if guard.states_outcome(resp.reply):
+        log.warning("interview: reply stated an outcome, using a scripted line")
+        resp = _use_template(req, resp)
+        report.verified = guard.check(resp.reply, allowed).checked
+
+    report.facts_accepted = len(found.accepted)
+    report.facts_held = len(found.held)
+    report.facts_rejected = len(found.rejected)
+    if found.held or found.rejected:
+        guard.log_facts(
+            "interview",
+            held={p.field: p.reason for p in found.held},
+            rejected=found.rejected,
+        )
     resp.guard = report
     resp.demo = get_settings().demo_mode
     return resp

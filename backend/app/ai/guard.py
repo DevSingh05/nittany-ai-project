@@ -181,6 +181,18 @@ def _bare_numbers(text: str) -> list[float]:
     return vals
 
 
+def spoken_numbers(text: str) -> list[Quantity]:
+    """Every number in a person's own words: the unit quantities, plus bare numbers ("about 20")
+    as kind "bare". A digit inside a date or a unit quantity is not counted twice."""
+    out = [q for q in extract_quantities(text) if q.kind != "rule"]
+    taken = [q.span for q in out]
+    for m in re.finditer(rf"(?<![\w.]){_QTY}(?![\w])", text, re.IGNORECASE):
+        p = _to_float(m[1])
+        if p and all(m.end() <= s or m.start() >= e for s, e in taken):
+            out.append(Quantity("bare", p[0], m[0], p[1], m.span()))
+    return sorted(out, key=lambda q: q.span)
+
+
 # ---------- the allowed set ----------
 
 
@@ -331,6 +343,38 @@ def check(text: str, allowed: Allowed) -> CheckResult:
 def log_rejection(where: str, rejected: list[str], **extra: Any) -> None:
     payload = {"event": "guard.rejected", "where": where, "rejected": rejected, **extra}
     log.warning(json.dumps(payload, default=str), extra={"guard": payload})
+
+
+def log_facts(where: str, *, held: dict[str, str], rejected: list[str]) -> None:
+    """Model-proposed facts that were not applied. Field names and reasons only, never values."""
+    payload = {"event": "guard.facts_not_applied", "where": where, "held": held,
+               "rejected": rejected}  # fmt: skip
+    log.warning(json.dumps(payload), extra={"guard": payload})
+
+
+# ---------- outcome claims ----------
+
+# The model must never tell a person how their case comes out: the rules engine does that, on the
+# results screen. This catches the common ways of saying it, in English and Spanish. A hit swaps
+# the reply for a scripted line, so a false alarm costs a friendlier sentence and nothing else.
+_GAP = r"(?:\s+[\w'’]+){0,4}?\s+"  # up to four words in between: "you are most likely not"
+_OUTCOME_CLAIM = re.compile(
+    r"\byou(?:['’]\w+)?" + _GAP
+    + r"(?:eligible|ineligible|exempt|compliant|approved|denied|safe|at\s+risk|qualif\w*)\b"
+    r"|\b(?:meets?|met|satisf\w+)\s+the\s+(?:work\s+)?(?:requirements?|rules?)\b"
+    r"|\byou(?:['’]ll|\s+will|\s+won['’]t|\s+will\s+not|\s+would|\s+wouldn['’]t)\s+"
+    r"(?:lose|keep)\b"
+    r"|\b(?:est[aá]|es|ser[aá]|estar[aá]|queda|quedar[aá])" + _GAP
+    + r"(?:elegible|inelegible|exent[oa]|aprobad[oa]|en\s+riesgo)\b"
+    r"|\b(?:usted|ya|no|s[ií])\s+califica\b"
+    r"|\bcumple\s+(?:con\s+)?(?:el|los)\s+requisitos?\b",
+    re.IGNORECASE,
+)
+
+
+def states_outcome(text: str) -> bool:
+    """True when `text` tells the person they are (or are not) eligible, exempt, safe, etc."""
+    return bool(_OUTCOME_CLAIM.search(text))
 
 
 # ---------- formatting ----------
