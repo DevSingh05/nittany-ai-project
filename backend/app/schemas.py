@@ -191,6 +191,19 @@ class GuardReport(BaseModel):
     repaired: bool = False  # the model fixed it on the second try
     fallback_used: bool = False  # both drafts failed, so a template question was sent
     tampered: bool = False  # the demo tamper switch was on
+    # Facts the live model proposed this turn (app/ai/grounding.py). Always 0 for the script.
+    facts_accepted: int = 0  # traced to the person's words or a confirmed value, so applied
+    facts_held: int = 0  # no trace: not applied, sent back in pending_facts to confirm
+    facts_rejected: int = 0  # not a usable value (unknown field, wrong type, out of range)
+
+
+class PendingFact(BaseModel):
+    """A fact the model proposed that does not trace to the person. Not in `facts`, and not seen
+    by the rules engine, until the person confirms it."""
+
+    field: str  # Facts field name
+    value: bool | int | float | str  # dates as YYYY-MM-DD
+    reason: str  # "not_in_messages" | "answer_unclear" | "differs_from_answer"
 
 
 class InterviewProgress(BaseModel):
@@ -209,6 +222,8 @@ class InterviewResponse(BaseModel):
     field: str | None = None  # the Facts field this reply asks about
     choices: list[str] = Field(default_factory=list)  # quick replies, in the reply's language
     progress: InterviewProgress | None = None
+    # Live interviewer only: proposed facts waiting for a one-tap "is this right?" from the person.
+    pending_facts: list[PendingFact] = Field(default_factory=list)
 
 
 # ---------- Packet ----------
