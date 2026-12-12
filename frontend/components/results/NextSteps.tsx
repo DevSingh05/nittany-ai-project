@@ -1,9 +1,9 @@
 "use client";
 
-import { CalendarClock, CircleCheck, Download, Eye, EyeOff, FolderArchive, Scale, Stethoscope, TriangleAlert } from "lucide-react";
+import { CalendarClock, CircleCheck, Download, Eye, EyeOff, FolderArchive, Scale, Stethoscope } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { formatDate } from "@/lib/i18n";
+import { formatDate, t } from "@/lib/i18n";
 import { r2t, type Ring2Key } from "@/lib/ring2-i18n";
 import {
   SECTION_KEYS,
@@ -21,7 +21,7 @@ import {
 import type { ApiResult } from "@/lib/api";
 import type { ExtractedDocument, Facts, Lang, ProgramResult } from "@/lib/types";
 import { docTypeLabels } from "@/lib/i18n";
-import { Button, Spinner, Tag } from "@/components/shared/ui";
+import { Button, ErrorNotice, Spinner, Tag } from "@/components/shared/ui";
 
 type Props = {
   lang: Lang;
@@ -40,8 +40,10 @@ const SECTION_LABEL: Record<SectionKey, Ring2Key> = {
   clinician: "sectionClinician",
 };
 
-/** Loads a preview whenever `key` changes. Setting state only after the request resolves. */
-function usePreview(load: () => Promise<ApiResult<DraftPreview>>, key: string) {
+/** Loads a preview whenever `contentKey` changes or retry() is called. Setting state only after the request resolves. */
+function usePreview(load: () => Promise<ApiResult<DraftPreview>>, contentKey: string) {
+  const [attempt, setAttempt] = useState(0);
+  const key = `${attempt}|${contentKey}`;
   const [state, setState] = useState<{ key: string; data?: DraftPreview; mocked?: boolean; failed?: boolean } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -55,7 +57,13 @@ function usePreview(load: () => Promise<ApiResult<DraftPreview>>, key: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const current = state?.key === key ? state : null;
-  return { data: current?.data, mocked: !!current?.mocked, failed: !!current?.failed, loading: current === null };
+  return {
+    data: current?.data,
+    mocked: !!current?.mocked,
+    failed: !!current?.failed,
+    loading: current === null,
+    retry: () => setAttempt((n) => n + 1),
+  };
 }
 
 function saveBlob(blob: Blob, filename: string) {
@@ -242,7 +250,7 @@ function DraftCard({
   icon: LucideIcon;
   title: string;
   body: string;
-  preview: { data?: DraftPreview; mocked: boolean; failed: boolean; loading: boolean };
+  preview: { data?: DraftPreview; mocked: boolean; failed: boolean; loading: boolean; retry: () => void };
   tag?: boolean;
   controls?: ReactNode;
   extra?: ReactNode;
@@ -314,13 +322,12 @@ function DraftCard({
           </p>
         )}
         {state === "error" && (
-          <p role="alert" className="flex items-center gap-2 rounded-xl bg-danger-soft p-3 font-medium text-danger">
-            <TriangleAlert aria-hidden className="size-5" />
-            {r2t(lang, "error")}
-          </p>
+          <ErrorNotice message={r2t(lang, "error")} retryLabel={t(lang, "tryAgain")} onRetry={download} />
         )}
         {preview.loading && <p className="text-sm text-muted">{r2t(lang, "loading")}</p>}
-        {preview.failed && <p className="text-sm text-danger">{r2t(lang, "loadError")}</p>}
+        {preview.failed && (
+          <ErrorNotice message={r2t(lang, "loadError")} retryLabel={t(lang, "tryAgain")} onRetry={preview.retry} />
+        )}
       </div>
       <div id={regionId} hidden={!open}>
         {open && data && (

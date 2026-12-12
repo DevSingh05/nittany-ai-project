@@ -962,4 +962,5 @@ def run_interview(req: InterviewRequest) -> InterviewResponse:
             rejected=found.rejected,
         )
     resp.guard = report
+    resp.demo = get_settings().demo_mode
     return resp

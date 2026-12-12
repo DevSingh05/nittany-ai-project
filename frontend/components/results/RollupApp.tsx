@@ -5,7 +5,6 @@ import {
   CircleCheck,
   CircleHelp,
   ExternalLink,
-  FlaskConical,
   Hourglass,
   Info,
   Plus,
@@ -29,7 +28,9 @@ import {
   type RollupResponse,
 } from "@/lib/ring1-rollup";
 import type { Lang } from "@/lib/types";
-import { Button, PageHeader, Spinner } from "@/components/shared/ui";
+import { errorMessage } from "@/lib/errors";
+import { OfflineDemoBanner } from "@/components/shared/OfflineDemoBanner";
+import { Button, ErrorNotice, PageHeader, Spinner } from "@/components/shared/ui";
 
 const noopSubscribe = () => () => {};
 function useUrlLang(): Lang {
@@ -85,7 +86,6 @@ export function RollupApp() {
 
   const [entries, setEntries] = useState<RollupEntry[]>([]);
   const [result, setResult] = useState<RollupResponse | null>(null);
-  const [mocked, setMocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
@@ -113,10 +113,11 @@ export function RollupApp() {
       const res = await rollup({ entries: next, as_of: todayIso() });
       if (id !== seq.current) return;
       setResult(res.data);
-      setMocked(res.mocked);
     } catch (e) {
       if (id !== seq.current) return;
-      setError(e instanceof Error && e.message ? e.message : r1(lang, "calcError"));
+      // Drop the last totals: they were for a different list, so they must not sit beside this error.
+      setResult(null);
+      setError(errorMessage(lang, e));
     } finally {
       if (id === seq.current) setLoading(false);
     }
@@ -170,6 +171,7 @@ export function RollupApp() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line/80 bg-background/90 backdrop-blur-md">
+        <OfflineDemoBanner lang={lang} />
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6">
           <Link href="/" className="flex min-h-11 items-center gap-2.5 rounded-lg font-semibold text-ink">
             <span className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-white shadow-sm">
@@ -177,13 +179,6 @@ export function RollupApp() {
             </span>
             <span className="font-display text-base font-semibold tracking-tight sm:text-lg">{t(lang, "appName")}</span>
           </Link>
-          {mocked && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-warn-soft px-2 py-1 text-xs font-semibold text-warn">
-              <FlaskConical aria-hidden className="size-3.5" />
-              <span className="sm:hidden">{t(lang, "demoBadgeShort")}</span>
-              <span className="hidden whitespace-nowrap sm:inline">{t(lang, "demoBadge")}</span>
-            </span>
-          )}
           <div
             role="group"
             aria-label={r1(lang, "language")}
@@ -420,10 +415,12 @@ export function RollupApp() {
               </p>
             )}
             {error && !loading && (
-              <p role="alert" className="flex items-center gap-2 rounded-xl bg-danger-soft p-3 font-medium text-danger">
-                <TriangleAlert aria-hidden className="size-5 shrink-0" />
-                {r1(lang, "calcError")} ({error})
-              </p>
+              <ErrorNotice
+                message={r1(lang, "calcError")}
+                detail={error}
+                retryLabel={t(lang, "tryAgain")}
+                onRetry={() => void run(entries)}
+              />
             )}
           </div>
           {!result && !loading && !error && <p className="text-muted">{r1(lang, "noEntries")}</p>}

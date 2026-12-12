@@ -1,5 +1,6 @@
 "use client";
 
+import { OfflineDemoBanner } from "@/components/shared/OfflineDemoBanner";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { FIGURES } from "@/lib/figures";
@@ -16,6 +17,7 @@ export function AboutPage() {
   return (
     <>
       <header className="border-b border-line">
+        <OfflineDemoBanner lang={lang} />
         <div className="mx-auto flex max-w-3xl items-center px-4 py-3 sm:px-6">
           <Link
             href={withLang("/", lang)}

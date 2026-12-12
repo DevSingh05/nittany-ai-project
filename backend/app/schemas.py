@@ -109,6 +109,9 @@ class ExtractedDocument(BaseModel):
     # Field names the person should confirm (confidence below CONFIRM_BELOW). Filled automatically
     # from field_confidence when left empty.
     needs_confirmation: list[str] = Field(default_factory=list)
+    # True when the server is in DEMO_MODE, so no model read the file. The result is then either
+    # a bundled sample document recognized by its bytes, or a "not read" fallback.
+    demo: bool = False
 
     @model_validator(mode="after")
     def _fill_needs_confirmation(self) -> "ExtractedDocument":
@@ -224,6 +227,8 @@ class InterviewResponse(BaseModel):
     progress: InterviewProgress | None = None
     # Live interviewer only: proposed facts waiting for a one-tap "is this right?" from the person.
     pending_facts: list[PendingFact] = Field(default_factory=list)
+    # True when the server is in DEMO_MODE: the reply came from the script, not from a model.
+    demo: bool = False
 
 
 # ---------- Packet ----------

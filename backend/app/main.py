@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.ai import llm
 from app.api import core, coverage, policy, ring2
 from app.config import get_settings
+from app.rules.engine import RULES_VERSION
 from app.services import insights, reminders, rollup
 
 app = FastAPI(title="CoverageKeeper API", version="0.1.0")
@@ -33,4 +34,5 @@ def health() -> dict[str, str | bool]:
         "provider": llm.provider(),
         "key_set": key_set,
         "demo_mode": s.demo_mode,
+        "rules_version": RULES_VERSION,
     }

@@ -5,9 +5,8 @@ const en = {
   appName: "CoverageKeeper",
   skipToContent: "Skip to main content",
   langToggleLabel: "Language",
-  demoBadge: "Demo data",
-  demoBadgeShort: "Demo",
-  demoBadgeHelp: "Our server isn't connected right now, so you're seeing sample answers.",
+  offlineDemoBanner: "Offline demo: sample data, not your documents",
+  offlineDemoBannerHelp: "Nothing on this page is about you. Do not use it for a real case.",
   notGov: "CoverageKeeper is a student project. It is not a government website and is not part of PA DHS.",
 
   // Landing
@@ -57,8 +56,21 @@ const en = {
   dropOr: "or",
   chooseFiles: "Choose files",
   takePhoto: "Take a photo",
-  fileTypes: "Photos or PDF files",
+  fileTypes: "Photos, or PDF files up to 4 MB",
   dropActive: "Drop to add",
+  preparing: "Getting {file} ready…",
+  uploadProgress: "Step {n} of 2",
+  demoModeTitle: "This site is running in demo mode",
+  demoModeFile: "Your file was not read.",
+  demoModeBody:
+    "Reading documents is turned off right now, so nothing you upload is used in your result. To see how it works, try a sample person instead.",
+  demoModeCta: "Try a sample person",
+  fileUnsupported: "We can't use this kind of file. Add a photo (JPG or PNG) or a PDF.",
+  filePdfTooLarge: "This PDF is too big (over 4 MB). Take photos or screenshots of the pages you need and add those.",
+  fileHeic:
+    "This browser can't open this iPhone photo (HEIC). Take a screenshot of the photo and add that. Or change your camera: Settings, Camera, Formats, Most Compatible.",
+  fileUnreadable: "We couldn't open this photo. It may be damaged. Take the photo again and add it.",
+  fileTooLarge: "This photo is still too big after we shrank it. Take a screenshot of it and add that.",
   reading: "Reading {file}…",
   readingDone: "Finished reading {file}.",
   readFailed: "We couldn't read this file.",
@@ -128,7 +140,7 @@ const en = {
     "The rules engine decides your result. The AI model only reads your documents and asks you questions. It never decides.",
   whyLoading: "Tracing the decision…",
   whyError: "We could not load the explanation.",
-  whyOffline: "Sample explanation from offline demo rules. Our server is not connected.",
+  whyOffline: "Sample explanation from offline demo rules, not from the real rules engine.",
   pathFacts: "What we know",
   pathRule: "Deciding rule",
   pathVerdict: "Verdict",
@@ -189,8 +201,14 @@ const en = {
     "CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. Check your letters and talk to your caseworker.",
 
   // Errors
-  networkError: "We couldn't reach the server.",
-  genericError: "Something went wrong.",
+  networkError: "We couldn't reach our server. Check your connection and try again.",
+  serverError: "Our server had a problem. Please try again in a moment.",
+  genericError: "Something went wrong. Please try again.",
+  uploadTooLarge: "We couldn't send this photo. It may be too large. Try again, or use a smaller photo.",
+  resultsErrorNote: "We only show a result that comes from the rules check, so there is no result yet. Your answers are saved.",
+  insightsError: "We couldn't load these numbers.",
+  scriptError: "We couldn't load what to tell DHS.",
+  packError: "We couldn't load the list of rules we use.",
 
   // Landing polish (#23)
   heroEyebrow: "For Pennsylvanians on Medicaid and SNAP",
@@ -395,9 +413,8 @@ const es: Record<MessageKey, string> = {
   appName: "CoverageKeeper",
   skipToContent: "Saltar al contenido principal",
   langToggleLabel: "Idioma",
-  demoBadge: "Datos de muestra",
-  demoBadgeShort: "Muestra",
-  demoBadgeHelp: "Nuestro servidor no está conectado ahora, así que ve respuestas de muestra.",
+  offlineDemoBanner: "Demostración sin conexión: datos de muestra, no sus documentos",
+  offlineDemoBannerHelp: "Nada en esta página trata de usted. No la use para un caso real.",
   notGov:
     "CoverageKeeper es un proyecto de estudiantes. No es un sitio del gobierno y no es parte del DHS de Pensilvania.",
 
@@ -445,8 +462,22 @@ const es: Record<MessageKey, string> = {
   dropOr: "o",
   chooseFiles: "Elegir archivos",
   takePhoto: "Tomar una foto",
-  fileTypes: "Fotos o archivos PDF",
+  fileTypes: "Fotos, o archivos PDF de hasta 4 MB",
   dropActive: "Suelte para agregar",
+  preparing: "Preparando {file}…",
+  uploadProgress: "Paso {n} de 2",
+  demoModeTitle: "Este sitio está en modo de demostración",
+  demoModeFile: "Su archivo no se leyó.",
+  demoModeBody:
+    "La lectura de documentos está apagada por ahora, así que nada de lo que suba se usa en su resultado. Para ver cómo funciona, pruebe con una persona de muestra.",
+  demoModeCta: "Probar con una persona de muestra",
+  fileUnsupported: "No podemos usar este tipo de archivo. Agregue una foto (JPG o PNG) o un PDF.",
+  filePdfTooLarge:
+    "Este PDF es muy grande (más de 4 MB). Tome fotos o capturas de pantalla de las páginas que necesita y agréguelas.",
+  fileHeic:
+    "Este navegador no puede abrir esta foto de iPhone (HEIC). Tome una captura de pantalla de la foto y agréguela. O cambie su cámara: Configuración, Cámara, Formatos, Más compatible.",
+  fileUnreadable: "No pudimos abrir esta foto. Puede estar dañada. Tome la foto otra vez y agréguela.",
+  fileTooLarge: "Esta foto sigue siendo muy grande después de reducirla. Tome una captura de pantalla y agréguela.",
   reading: "Leyendo {file}…",
   readingDone: "Terminamos de leer {file}.",
   readFailed: "No pudimos leer este archivo.",
@@ -513,7 +544,7 @@ const es: Record<MessageKey, string> = {
     "El motor de reglas decide su resultado. El modelo de IA solo lee sus documentos y le hace preguntas. Nunca decide.",
   whyLoading: "Siguiendo la decisión…",
   whyError: "No pudimos cargar la explicación.",
-  whyOffline: "Explicación de muestra con reglas de demostración sin conexión. Nuestro servidor no está conectado.",
+  whyOffline: "Explicación de muestra con reglas de demostración sin conexión, no del motor de reglas real.",
   pathFacts: "Lo que sabemos",
   pathRule: "Regla que decidió",
   pathVerdict: "Resultado",
@@ -575,8 +606,14 @@ const es: Record<MessageKey, string> = {
   disclaimerFallback:
     "CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. Revise sus cartas y hable con su trabajador social.",
 
-  networkError: "No pudimos conectar con el servidor.",
-  genericError: "Algo salió mal.",
+  networkError: "No pudimos conectar con nuestro servidor. Revise su conexión e inténtelo de nuevo.",
+  serverError: "Nuestro servidor tuvo un problema. Inténtelo de nuevo en un momento.",
+  genericError: "Algo salió mal. Inténtelo de nuevo.",
+  uploadTooLarge: "No pudimos enviar esta foto. Puede ser demasiado grande. Inténtelo de nuevo o use una foto más pequeña.",
+  resultsErrorNote: "Solo mostramos un resultado que viene de la revisión de las reglas, así que todavía no hay resultado. Sus respuestas están guardadas.",
+  insightsError: "No pudimos cargar estos números.",
+  scriptError: "No pudimos cargar qué decirle al DHS.",
+  packError: "No pudimos cargar la lista de reglas que usamos.",
 
   heroEyebrow: "Para personas en Pensilvania con Medicaid y SNAP",
   trustFree: "Gratis",

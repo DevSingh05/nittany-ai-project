@@ -1,6 +1,7 @@
 """Issue #33: SNAP college-student exemptions, new document types, fair-hearing packet step."""
 
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -186,11 +187,13 @@ def test_student_rules_hidden_for_non_students():
 
 
 def test_demo_extract_new_doc_types():
-    assert canned_extract("jordan-aid-offer.png").doc_type == DocType.financial_aid_offer
-    assert canned_extract("jordan-snap-denial.png").doc_type == DocType.snap_notice
-    assert canned_extract("my-financial-aid-offer.jpg").doc_type == DocType.financial_aid_offer
-    assert canned_extract("snap_notice.pdf").doc_type == DocType.snap_notice
-    aid = canned_extract("jordan-aid-offer.png")
+    docs = Path(__file__).resolve().parents[2] / "frontend" / "public" / "demo-docs"
+    aid = canned_extract((docs / "jordan-aid-offer.png").read_bytes())
+    assert aid.doc_type == DocType.financial_aid_offer
+    denial = canned_extract((docs / "jordan-snap-denial.png").read_bytes())
+    assert denial.doc_type == DocType.snap_notice
+    # Matching is by content only: a file name is never enough (issue #82).
+    assert canned_extract(b"my-financial-aid-offer.jpg") is None
     assert aid.facts_update.work_study is True
     assert aid.fields["work_study_award"] == 2500
     assert aid.field_quotes["work_study_award"]
