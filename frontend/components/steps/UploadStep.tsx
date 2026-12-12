@@ -27,6 +27,8 @@ export interface DocItem {
   id: string;
   name: string;
   status: "loading" | "done" | "error";
+  /** While loading an upload: shrinking the photo in the browser, then sending it to be read. */
+  stage?: "preparing" | "reading";
   doc?: ExtractedDocument;
   error?: string;
   file?: File;
@@ -37,7 +39,8 @@ export interface DocItem {
 
 type EditFn = (id: string, key: string, value: FieldValue, display: string) => void;
 
-const ACCEPT = "image/*,application/pdf";
+// HEIC is listed by extension too: some browsers don't count it under image/*.
+const ACCEPT = "image/*,.heic,.heif,application/pdf";
 
 /** Fields on this item still waiting for the person to confirm or fix. */
 export function pendingFields(item: DocItem): string[] {
@@ -74,7 +77,8 @@ export function UploadStep({
   const compact = items.length > 0;
 
   function take(list: FileList | null) {
-    const files = Array.from(list ?? []).filter((f) => f.type.startsWith("image/") || f.type === "application/pdf");
+    // Every file goes on: one we can't use shows up in the list with the reason (lib/upload-prep.ts).
+    const files = Array.from(list ?? []);
     if (files.length) onFiles(files);
   }
 
@@ -279,6 +283,28 @@ function Confidence({ value, lang }: { value: number; lang: Lang }) {
   );
 }
 
+/** Two steps for an upload: 1 shrink the photo on this device, 2 send it and read it. */
+function UploadProgress({ lang, step }: { lang: Lang; step: 1 | 2 }) {
+  const label = t(lang, "uploadProgress", { n: step });
+  return (
+    <div className="flex items-center gap-2">
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={2}
+        aria-valuenow={step}
+        aria-valuetext={label}
+        className="flex h-1.5 w-24 gap-1"
+      >
+        <span className="h-full flex-1 rounded-full bg-brand" />
+        <span className={`h-full flex-1 rounded-full ${step === 2 ? "bg-brand" : "bg-sand"}`} />
+      </div>
+      <span className="text-sm text-muted">{label}</span>
+    </div>
+  );
+}
+
 function Thumb({ src, alt }: { src?: string; alt: string }) {
   const [broken, setBroken] = useState(false);
   if (!src || broken || src.toLowerCase().endsWith(".pdf")) {
@@ -324,8 +350,10 @@ function DocCard({
         ([a], [b]) => Number(toConfirm.includes(b)) - Number(toConfirm.includes(a)),
       )
     : [];
+  // A demo-mode "not read" result is not a blurry photo: the demo banner explains it instead.
+  const notRead = !!doc?.demo && doc.doc_type === "other";
   const hardToRead =
-    !!doc && (doc.confidence < 0.7 || Object.values(doc.field_confidence ?? {}).some((c) => c < 0.6));
+    !!doc && !notRead && (doc.confidence < 0.7 || Object.values(doc.field_confidence ?? {}).some((c) => c < 0.6));
   const open = pendingFields(item).length;
 
   return (
@@ -342,8 +370,9 @@ function DocCard({
             <>
               <p className="flex items-center gap-2 font-semibold text-ink" role="status">
                 <Spinner className="size-5 text-brand" />
-                {t(lang, "reading", { file: item.name })}
+                {t(lang, item.stage === "preparing" ? "preparing" : "reading", { file: item.name })}
               </p>
+              {item.stage && <UploadProgress lang={lang} step={item.stage === "preparing" ? 1 : 2} />}
               <div aria-hidden className="mt-1 flex flex-col gap-2">
                 <span className="skeleton h-3 w-11/12" />
                 <span className="skeleton h-3 w-2/3" />

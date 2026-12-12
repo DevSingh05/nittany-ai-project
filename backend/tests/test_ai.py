@@ -380,14 +380,15 @@ def test_personas(live):
 # ---------- demo mode: every endpoint, no network ----------
 
 
-def test_demo_extract_matches_filename(demo):
-    body = upload("maria-paystub-2.png").json()
-    assert body["doc_type"] == "paystub"
+def test_demo_extract_matches_sample_bytes_not_filename(demo):
+    docs = REPO / "frontend" / "public" / "demo-docs"
+    body = upload("photo.png", (docs / "maria-paystub-2.png").read_bytes()).json()
+    assert body["doc_type"] == "paystub" and body["demo"] is True
     assert body["facts_update"]["monthly_earned_income"] == pytest.approx(1155.92)
-    assert upload("C:\\Users\\me\\priya-enrollment-letter.png").json()["doc_type"] == (
-        "school_enrollment"
-    )
-    assert upload("my_doctor_note.jpg").json()["doc_type"] == "medical_note"
+    # A sample's name on other bytes, or a keyword in the name, matches nothing (issue #82).
+    for name in ("maria-paystub-2.png", "priya-enrollment-letter.png", "my_doctor_note.jpg"):
+        other = upload(name).json()
+        assert other["doc_type"] == "other" and other["demo"] is True
 
 
 def test_demo_extract_generic(demo):

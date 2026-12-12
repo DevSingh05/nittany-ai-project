@@ -1,5 +1,5 @@
 // The state policy pack panel: metadata about the rules, never about a person.
-import { API_URL, MOCKS_FORCED } from "./api";
+import { readJson, request } from "./api";
 import type { Lang } from "./types";
 
 export interface PackMetadata {
@@ -18,12 +18,20 @@ export interface PackMetadata {
 
 let packPromise: Promise<PackMetadata | null> | null = null;
 
-/** Fetched once per page load. Null when the API is unreachable (the panel then says so). */
+/**
+ * Fetched once per page load. Rejects with an ApiError when the load fails, and a failed load is not kept,
+ * so the next call (a retry) asks the server again. There is no mock: an offline demo build resolves to null.
+ */
 export function getPolicyPack(): Promise<PackMetadata | null> {
-  if (MOCKS_FORCED) return Promise.resolve(null);
-  packPromise ??= fetch(`${API_URL}/api/policy-pack`)
-    .then((r) => (r.ok ? (r.json() as Promise<PackMetadata>) : null))
-    .catch(() => null);
+  if (!packPromise) {
+    const attempt = request<PackMetadata | null>("/api/policy-pack", { method: "GET" }, readJson, () => null).then(
+      (r) => r.data,
+    );
+    packPromise = attempt;
+    attempt.catch(() => {
+      if (packPromise === attempt) packPromise = null;
+    });
+  }
   return packPromise;
 }
 

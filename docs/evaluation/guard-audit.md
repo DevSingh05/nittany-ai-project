@@ -1,6 +1,6 @@
 # Provenance guard audit
 
-Generated 2026-12-11 by `backend/evals/run_guard.py` (N = 20). Rerun:
+Generated 2026-12-12 by `backend/evals/run_guard.py` (N = 20). Rerun:
 
 ```bash
 cd backend && uv run python -m evals.run_guard --n 20

@@ -2,7 +2,7 @@
 
 // Act-on-it pieces for the results page (issue #48): read aloud, add the deadline to a calendar,
 // and the "What to tell DHS" script. Nothing here calls a model. The script comes from
-// POST /api/script (fixed templates) and the card is hidden if that call fails.
+// POST /api/script (fixed templates). If that call fails the results page shows an error with a retry.
 
 import { CalendarPlus, Copy, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -133,20 +133,26 @@ function summaryText(results: ProgramResult[], lang: Lang): string {
 }
 
 /** Fetches the script for the current facts, results and language. Null while loading or on any failure. */
-export function useScript(lang: Lang, facts: Facts, results: ProgramResult[]): ScriptResponse | null {
-  const key = useMemo(() => JSON.stringify([lang, facts, results]), [lang, facts, results]);
-  const [state, setState] = useState<{ key: string; data: ScriptResponse | null } | null>(null);
+export function useScript(
+  lang: Lang,
+  facts: Facts,
+  results: ProgramResult[],
+): { data: ScriptResponse | null; failed: boolean; retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  const key = useMemo(() => JSON.stringify([lang, facts, results, attempt]), [lang, facts, results, attempt]);
+  const [state, setState] = useState<{ key: string; data: ScriptResponse | null; failed: boolean } | null>(null);
   useEffect(() => {
     let live = true;
     const [l, f, r] = JSON.parse(key) as [Lang, Facts, ProgramResult[]];
-    getScript({ facts: f, results: r, documents: [], lang: l }).then((data) => {
-      if (live) setState({ key, data });
-    });
+    getScript({ facts: f, results: r, documents: [], lang: l })
+      .then((data) => live && setState({ key, data, failed: false }))
+      .catch(() => live && setState({ key, data: null, failed: true }));
     return () => {
       live = false;
     };
   }, [key]);
-  return state?.key === key ? state.data : null;
+  const current = state?.key === key ? state : null;
+  return { data: current?.data ?? null, failed: !!current?.failed, retry: () => setAttempt((n) => n + 1) };
 }
 
 /** Spoken summary, tucked into a small "More" section so the default view stays quiet. */

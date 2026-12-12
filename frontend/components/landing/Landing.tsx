@@ -23,7 +23,7 @@ import { formatDate, statusLabels, t, type MessageKey } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
 import { InsightsCard } from "@/components/landing/InsightsPanel";
 import { CalendarDoodle, LetterDoodle } from "@/components/shared/Doodles";
-import { Button, Spinner, daysBetween, useToday } from "@/components/shared/ui";
+import { Button, ErrorNotice, Spinner, daysBetween, useToday } from "@/components/shared/ui";
 
 export const DEMO_PERSONAS: {
   id: string;
@@ -48,12 +48,14 @@ export function Landing({
   onPersona,
   loadingPersona,
   personaError,
+  onRetryPersona,
 }: {
   lang: Lang;
   onStart: () => void;
   onPersona: (id: string) => void;
   loadingPersona: string | null;
   personaError: string | null;
+  onRetryPersona: () => void;
 }) {
   const today = useToday();
   const daysLeft = today ? daysBetween(today, ENFORCEMENT_DATE) : null;
@@ -206,10 +208,8 @@ export function Landing({
             );
           })}
         </ul>
-        {personaError && (
-          <p role="alert" className="rounded-lg border border-danger p-4 text-danger">
-            {personaError}
-          </p>
+        {personaError && loadingPersona === null && (
+          <ErrorNotice message={personaError} retryLabel={t(lang, "tryAgain")} onRetry={onRetryPersona} />
         )}
       </section>
     </div>

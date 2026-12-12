@@ -7,8 +7,8 @@
 //    real browser run).
 //  - Browser-only features: components/results/ActOnIt.tsx (speechSynthesis, clipboard), lib/ics.ts (calendar
 //    file), components/steps/ResultsStep.tsx (the feedback form only sets local state).
-//  - Requests to our server: lib/api.ts, lib/ring2.ts, lib/policyPack.ts. With NEXT_PUBLIC_USE_MOCKS=true none
-//    are made.
+//  - Requests to our server: lib/api.ts, lib/ring2.ts, lib/ring1-api.ts, lib/policyPack.ts (all through request()
+//    in lib/api.ts). With NEXT_PUBLIC_USE_MOCKS=true none are made.
 //  - Nothing saved on the server: no database or file writes in backend/app. The only logging is in
 //    backend/app/ai (short failure messages and ai/guard.py log_rejection, which records the numbers it blocked).
 //  - What reaches the AI provider: backend/app/ai/extract.py (the file), backend/app/ai/interview.py (messages and

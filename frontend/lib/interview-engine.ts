@@ -1,3 +1,4 @@
+// OFFLINE DEMO ONLY (see lib/mock.ts). Reached only through lib/offline-demo.ts when NEXT_PUBLIC_USE_MOCKS=true.
 // A small offline copy of the rules engine's "what is still missing" logic, used only by the
 // offline interview in lib/mock-interview.ts so it asks the same questions as the real backend
 // (backend/app/rules/medicaid.py, snap.py and engine.py). It decides nothing the person sees:

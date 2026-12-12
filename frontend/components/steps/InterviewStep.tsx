@@ -95,7 +95,8 @@ export function InterviewStep({
             )}
             {error && (
               <div role="alert" className="flex flex-col items-start gap-2 rounded-xl bg-danger-soft p-3 text-danger">
-                <p>{t(lang, "interviewError")}</p>
+                <p className="font-semibold">{t(lang, "interviewError")}</p>
+                <p className="text-sm">{error}</p>
                 <Button variant="secondary" size="sm" onClick={onRetry}>
                   <RefreshCw aria-hidden className="size-4" />
                   {t(lang, "tryAgain")}

@@ -9,9 +9,10 @@ deadline the engine computes is still ahead. tests/test_demo_dates.py enforces b
 copies in frontend/lib/mock.ts match. After changing a date here, re-run make_demo_docs.py.
 """
 
+import hashlib
 from datetime import date
-from pathlib import PurePosixPath
 
+from app.demo.sample_hashes import SAMPLE_SHA256
 from app.schemas import DocType, ExtractedDocument, Facts, Persona, Program
 
 DEMO_DOCS = "/demo-docs"
@@ -708,35 +709,22 @@ def list_personas() -> list[Persona]:
 
 # ---------- canned extraction for DEMO_MODE ----------
 
-GENERIC_DOC = ExtractedDocument(
-    doc_type=DocType.other,
-    summary=(
-        "Demo mode: this looks like a document, but we could not match it to a sample. "
-        "Try one of the sample documents, or answer a few questions instead."
-    ),
-    fields={},
-    facts_update=Facts(),
-    confidence=0.2,
+DEMO_NOT_READ = (
+    "This server is in demo mode, so the file was not read. Only the bundled sample documents "
+    "return a result."
 )
-
-_KEYWORDS: list[tuple[tuple[str, ...], ExtractedDocument]] = [
-    (("aid-offer", "aid_offer", "financial-aid", "award", "work-study", "ayuda"), JORDAN_AID),
-    (("snap", "denial", "denied", "negado"), JORDAN_SNAP_NOTICE),
-    (("paystub", "pay-stub", "pay_stub", "payslip", "earnings", "talon"), MARIA_STUB_1),
-    (("enroll", "school", "registrar", "matricula"), PRIYA_ENROLLMENT),
-    (("doctor", "medical", "clinician", "physician", "medico"), JAMES_DOCTOR),
-    (("notice", "dhs", "letter", "aviso", "carta"), JAMES_NOTICE),
-]
+_SAMPLE_BY_HASH = {digest: name for name, digest in SAMPLE_SHA256.items()}
+_DOC_BY_FILENAME = {d.filename: d for p in PERSONAS for d in p.documents if d.filename}
 
 
-def canned_extract(filename: str | None) -> ExtractedDocument:
-    """Match an uploaded filename to a persona document; fall back to a generic doc."""
-    name = PurePosixPath((filename or "").replace("\\", "/")).name.lower()
-    for persona in PERSONAS:
-        for doc in persona.documents:
-            if doc.filename and doc.filename.lower() == name:
-                return doc.model_copy(deep=True)
-    for words, doc in _KEYWORDS:
-        if any(w in name for w in words):
-            return doc.model_copy(deep=True, update={"filename": filename})
-    return GENERIC_DOC.model_copy(deep=True, update={"filename": filename})
+def canned_extract(data: bytes, filename: str | None = None) -> ExtractedDocument | None:
+    """The persona document for an upload whose bytes are one of the bundled samples, else None.
+
+    The match is on content (SHA-256), never on the file name: a real person's file called
+    "paystub.png" must not come back as a demo person's pay stub.
+    """
+    sample = _SAMPLE_BY_HASH.get(hashlib.sha256(data).hexdigest())
+    doc = _DOC_BY_FILENAME.get(sample) if sample else None
+    if doc is None:
+        return None
+    return doc.model_copy(deep=True, update={"filename": filename or sample, "demo": True})

@@ -1,6 +1,10 @@
+// Every request to the CoverageKeeper API goes through request() in this file.
+//
+// It fails closed (issue #81). In a normal build a network error or any non-2xx answer is thrown as an
+// ApiError, and the screen shows an error with a retry. Nothing is made up. The fixture data and the small
+// TypeScript rules in lib/mock.ts are used only when the build sets NEXT_PUBLIC_USE_MOCKS=true (an offline
+// demo), and they are loaded through one dynamic import so a normal build does not ship them at all.
 import type { ExplainResponse, WhatIfResponse } from "./explain-types";
-import { mockExplain, mockWhatIf } from "./mock-explain";
-import { mockEvaluate, mockExtract, mockInsights, mockInterview, mockPacket, mockPersonas } from "./mock";
 import type {
   EvaluateRequest,
   EvaluateResponse,
@@ -15,118 +19,146 @@ import type {
 } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
-export const MOCKS_FORCED = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
-/** `mocked` is true when the answer came from lib/mock.ts instead of the API. */
+/** True only in an offline demo build. Every screen then shows the "Offline demo" banner. */
+export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
+
+type OfflineDemo = typeof import("./offline-demo");
+
+/**
+ * The only way to reach the mock code. Null in a normal build.
+ * next.config.ts always gives NEXT_PUBLIC_USE_MOCKS a value at build time, so the bundler turns this check into
+ * a constant and leaves lib/offline-demo.ts out of a normal build. scripts/check-bundle.mjs checks that.
+ */
+let mockLoader: (() => Promise<OfflineDemo>) | null = null;
+if (process.env.NEXT_PUBLIC_USE_MOCKS === "true") mockLoader = () => import("./offline-demo");
+export const loadMocks = mockLoader;
+
+/** `mocked` is true only in an offline demo build, where the answer came from lib/mock.ts instead of the API. */
 export interface ApiResult<T> {
   data: T;
   mocked: boolean;
 }
 
+/**
+ * Why a request failed.
+ * - network: fetch itself failed. The server is down or unreachable, or the browser hid the answer
+ *   (a 413 from a proxy with no CORS headers looks exactly like this).
+ * - http: the server answered with a status outside 200-299.
+ * - bad_response: the server answered 2xx but the body could not be read.
+ */
+export type ApiErrorKind = "network" | "http" | "bad_response";
+
 export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status?: number,
-  ) {
-    super(message);
+  readonly kind: ApiErrorKind;
+  readonly status?: number;
+  /** The server's own `detail` text, when it sent one. */
+  readonly detail?: string;
+
+  constructor(kind: ApiErrorKind, opts: { status?: number; detail?: string } = {}) {
+    super(opts.detail ?? (opts.status ? `HTTP ${opts.status}` : kind));
+    this.name = "ApiError";
+    this.kind = kind;
+    this.status = opts.status;
+    this.detail = opts.detail;
   }
 }
 
-// 501 = endpoint not built yet; 404 = route missing. Both mean "fall back to demo data".
-const FALLBACK_STATUSES = new Set([404, 501]);
-
-async function call<T>(
+/**
+ * One request. In a normal build `mock` is never called: the result is the API's answer or a thrown ApiError.
+ * In an offline demo build the network is never touched.
+ */
+export async function request<T>(
   path: string,
   init: RequestInit,
   parse: (res: Response) => Promise<T>,
-  mock: () => Promise<T>,
+  mock: (m: OfflineDemo) => T | Promise<T>,
 ): Promise<ApiResult<T>> {
-  if (MOCKS_FORCED) return { data: await mock(), mocked: true };
+  if (loadMocks) return { data: await mock(await loadMocks()), mocked: true };
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, init);
   } catch {
-    // Network error: the API isn't running or can't be reached.
-    return { data: await mock(), mocked: true };
+    throw new ApiError("network");
   }
-  if (FALLBACK_STATUSES.has(res.status)) return { data: await mock(), mocked: true };
   if (!res.ok) {
-    let detail = `${res.status}`;
+    let detail: string | undefined;
     try {
       const body = await res.json();
       if (typeof body?.detail === "string") detail = body.detail;
     } catch {
       /* body wasn't JSON */
     }
-    throw new ApiError(detail, res.status);
+    throw new ApiError("http", { status: res.status, detail });
   }
-  return { data: await parse(res), mocked: false };
+  try {
+    return { data: await parse(res), mocked: false };
+  } catch {
+    throw new ApiError("bad_response", { status: res.status });
+  }
 }
 
-const json = <T>(res: Response) => res.json() as Promise<T>;
-const post = (body: unknown): RequestInit => ({
+export const readJson = <T>(res: Response) => res.json() as Promise<T>;
+export const readBlob = (res: Response) => res.blob();
+export const postJson = (body: unknown): RequestInit => ({
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
 
 export function getPersonas() {
-  return call<Persona[]>("/api/personas", { method: "GET" }, json, mockPersonas);
+  return request<Persona[]>("/api/personas", { method: "GET" }, readJson, (m) => m.mockPersonas());
 }
 
 export function extractDocument(file: File) {
   const form = new FormData();
   form.append("file", file);
-  return call<ExtractedDocument>(
-    "/api/documents/extract",
-    { method: "POST", body: form },
-    json,
-    () => mockExtract(file),
+  return request<ExtractedDocument>("/api/documents/extract", { method: "POST", body: form }, readJson, (m) =>
+    m.mockExtract(file),
   );
 }
 
 export function interview(req: InterviewRequest) {
-  return call<InterviewResponse>("/api/interview", post(req), json, () => mockInterview(req));
+  return request<InterviewResponse>("/api/interview", postJson(req), readJson, (m) => m.mockInterview(req));
 }
 
 export function evaluate(req: EvaluateRequest) {
-  return call<EvaluateResponse>("/api/evaluate", post(req), json, () => mockEvaluate(req));
+  return request<EvaluateResponse>("/api/evaluate", postJson(req), readJson, (m) => m.mockEvaluate(req));
 }
 
-/** "What to tell DHS" script. No mock: on any failure this resolves to null and the card stays hidden. */
+/** "What to tell DHS" script. There is no mock for it: an offline demo build resolves to null and the card stays hidden. */
 export async function getScript(req: PacketRequest): Promise<ScriptResponse | null> {
-  if (MOCKS_FORCED) return null;
-  try {
-    const res = await fetch(`${API_URL}/api/script`, post(req));
-    if (!res.ok) return null;
-    const data = (await res.json()) as ScriptResponse;
-    return Array.isArray(data?.scripts) ? data : null;
-  } catch {
-    return null;
-  }
+  const { data } = await request<ScriptResponse | null>("/api/script", postJson(req), readJson, () => null);
+  if (data !== null && !Array.isArray(data.scripts)) throw new ApiError("bad_response");
+  return data;
 }
 
-/** Decision trace for the same facts as evaluate(). Falls back to the offline mock when the API is unreachable. */
+/** Decision trace for the same facts as evaluate(). */
 export function explain(facts: Facts) {
-  return call<ExplainResponse>("/api/explain", post({ facts }), json, () => mockExplain(facts));
+  return request<ExplainResponse>("/api/explain", postJson({ facts }), readJson, (m) => m.mockExplain(facts));
 }
 
-/** Re-run the rules with changed facts. Falls back to the offline mock when the API is unreachable. */
+/** Re-run the rules with changed facts. */
 export function whatIf(facts: Facts, changes: Record<string, unknown>) {
-  return call<WhatIfResponse>("/api/whatif", post({ facts, changes }), json, () => mockWhatIf(facts, changes));
+  return request<WhatIfResponse>("/api/whatif", postJson({ facts, changes }), readJson, (m) =>
+    m.mockWhatIf(facts, changes),
+  );
 }
 
 export function buildPacket(req: PacketRequest) {
-  return call<Blob>("/api/packet", post(req), (res) => res.blob(), () => mockPacket(req));
+  return request<Blob>("/api/packet", postJson(req), readBlob, (m) => m.mockPacket(req));
 }
 
 // Read-only, precomputed public data: fetch once per page load and share it between placements.
-// Any failure (e.g. 503 when the backend hasn't built the data) falls back to the same numbers in lib/mock.ts.
+// A failed load is not kept, so the next call (a retry) asks the server again.
 let insightsPromise: Promise<ApiResult<InsightsResponse>> | null = null;
 export function getInsights() {
-  insightsPromise ??= call<InsightsResponse>("/api/insights", { method: "GET" }, json, mockInsights).catch(async () => ({
-    data: await mockInsights(),
-    mocked: true,
-  }));
+  if (!insightsPromise) {
+    const attempt = request<InsightsResponse>("/api/insights", { method: "GET" }, readJson, (m) => m.mockInsights());
+    insightsPromise = attempt;
+    attempt.catch(() => {
+      if (insightsPromise === attempt) insightsPromise = null;
+    });
+  }
   return insightsPromise;
 }

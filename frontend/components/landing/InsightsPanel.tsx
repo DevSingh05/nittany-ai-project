@@ -15,7 +15,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { getInsights } from "@/lib/api";
 import { regionLabels, t, type MessageKey } from "@/lib/i18n";
 import type { GapEstimate, InsightsResponse, Lang } from "@/lib/types";
-import { Spinner, Tag } from "@/components/shared/ui";
+import { ErrorNotice, Spinner, Tag } from "@/components/shared/ui";
 
 // The non-demographic model factors we show. Race and sex coefficients are left out on purpose:
 // they describe who is already in SNAP households, not who to reach.
@@ -28,18 +28,20 @@ const FACTORS: { feature: string; label: MessageKey }[] = [
 
 const MAP = { src: "/insights/gap_by_puma.png", width: 1663, height: 849 };
 
-function useInsights(): InsightsResponse | null {
-  const [data, setData] = useState<InsightsResponse | null>(null);
+function useInsights(): { data: InsightsResponse | null; failed: boolean; retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<{ attempt: number; data: InsightsResponse | null; failed: boolean } | null>(null);
   useEffect(() => {
     let live = true;
-    getInsights().then((r) => {
-      if (live) setData(r.data);
-    });
+    getInsights()
+      .then((r) => live && setState({ attempt, data: r.data, failed: false }))
+      .catch(() => live && setState({ attempt, data: null, failed: true }));
     return () => {
       live = false;
     };
-  }, []);
-  return data;
+  }, [attempt]);
+  const current = state?.attempt === attempt ? state : null;
+  return { data: current?.data ?? null, failed: !!current?.failed, retry: () => setAttempt((n) => n + 1) };
 }
 
 const locale = (lang: Lang) => (lang === "es" ? "es-US" : "en-US");
@@ -91,12 +93,12 @@ function ShareStat({ est, lang, compact = false }: { est: GapEstimate; lang: Lan
 
 /** Landing-page panel: headline, map with region numbers in text, and a "How we know" expander. */
 export function InsightsPanel({ lang }: { lang: Lang }) {
-  const data = useInsights();
+  const { data, failed, retry } = useInsights();
 
   return (
     <section
       aria-labelledby="insights-heading"
-      aria-busy={!data}
+      aria-busy={!data && !failed}
       className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-6 sm:p-8"
     >
       <div className="flex flex-col gap-2">
@@ -106,7 +108,9 @@ export function InsightsPanel({ lang }: { lang: Lang }) {
         </h2>
       </div>
 
-      {!data ? (
+      {failed ? (
+        <ErrorNotice message={t(lang, "insightsError")} retryLabel={t(lang, "tryAgain")} onRetry={retry} />
+      ) : !data ? (
         <p role="status" className="flex items-center gap-2 text-muted">
           <Spinner className="size-5 text-brand" />
           {t(lang, "insightsLoading")}
@@ -340,7 +344,8 @@ function HowWeKnow({ data, lang }: { data: InsightsResponse; lang: Lang }) {
 
 /** Simple card: one sentence, one big number, one source line. The detail lives on the About page. */
 export function InsightsCard({ lang }: { lang: Lang }) {
-  const data = useInsights();
+  const { data, failed, retry } = useInsights();
+  if (failed) return <ErrorNotice message={t(lang, "insightsError")} retryLabel={t(lang, "tryAgain")} onRetry={retry} />;
   const est = data?.estimate;
   if (!est || est.pct_not_snap == null) return null;
   return (

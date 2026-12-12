@@ -197,7 +197,7 @@ Run on Dec 11 2026 with `claude-sonnet-5-5` through the same `extract_bytes` cod
 | ✅ | jordan-snap-denial.png | `snap_denied` | True | True |
 | ✅ | jordan-snap-denial.png | `snap_denial_date` | 2026-12-01 | 2026-12-01 |
 
-## Reading level: English grade 4.0, Spanish 79.8 (just under the bar of 80)
+## Reading level: English grade 4.0, Spanish 79.9 (just under the bar of 80)
 
 Measured Dec 12 2026 by `uv run python -m evals.run_readability`. The full report, with every string over the bar, is [readability.md](readability.md).
 
@@ -210,12 +210,12 @@ Measured Dec 12 2026 by `uv run python -m evals.run_readability`. The full repor
 | Language | Text | Strings scored | All text together | Meets the bar | Strings over the single-string bar |
 |---|---|---|---|---|---|
 | English | Backend | 332 | grade 4.0 | yes | 38 |
-| English | Frontend | 196 | grade 4.0 | yes | 14 |
-| English | Both | 491 | grade 4.0 | yes | 52 |
+| English | Frontend | 208 | grade 3.9 | yes | 14 |
+| English | Both | 503 | grade 4.0 | yes | 52 |
 | Spanish | Backend | 165 | 81.3 | yes | 16 |
-| Spanish | Frontend | 214 | 79.1 | **no** | 16 |
-| Spanish | Both | 342 | 79.8 | **no** | 32 |
+| Spanish | Frontend | 226 | 79.4 | **no** | 16 |
+| Spanish | Both | 354 | 79.9 | **no** | 32 |
 
-**Result.** English body text meets the 6th-grade bar with room to spare. Spanish misses it narrowly: 79.8 against 80, pulled down by the frontend copy at 79.1. 84 single strings are over their bar (52 English, 32 Spanish). The highest English score, 17.0, is an address line ("{county} County Assistance Office, Pennsylvania Department of Human Services"), which is a list of names, not a sentence. The hardest real sentence is grade 12.3: "I allow my clinician to share the information on this page with my County Assistance Office so it can consider my exemption." None of this copy was rewritten here: wording is owned by issue #86, and the 84 strings are listed in `backend/evals/readability_baseline.json`. A test fails if a new or edited string goes over the single-string bar, or if the Spanish total drops below 79.8.
+**Result.** English body text meets the 6th-grade bar with room to spare. Spanish misses it narrowly: 79.9 against 80, pulled down by the frontend copy at 79.4. 84 single strings are over their bar (52 English, 32 Spanish). The highest English score, 17.0, is an address line ("{county} County Assistance Office, Pennsylvania Department of Human Services"), which is a list of names, not a sentence. The hardest real sentence is grade 12.3: "I allow my clinician to share the information on this page with my County Assistance Office so it can consider my exemption." None of this copy was rewritten here: wording is owned by issue #86, and the 84 strings are listed in `backend/evals/readability_baseline.json`. A test fails if a new or edited string goes over the single-string bar, or if the Spanish total drops below 79.9.
 
 **Limits.** Both formulas measure sentence length and word length only. They do not know whether a word is familiar ("exemption" and "tomorrow" count the same), and they cannot judge whether the Spanish is correct. Syllables are counted by rule, not from a dictionary, so a score can be off by a few tenths. Rule explanations exist in English only, so the Spanish numbers do not include them. Some proof names inside the Spanish script are still English; those strings are scored as English. Text typed directly into page components (not in the six copy files) is not scored. No person has tested whether readers understand the text.

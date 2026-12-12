@@ -142,4 +142,6 @@ def test_frontend_jordan_matches_the_backend():
     end = text.index("} as Persona;", start) + 1
     front = json.loads(text[start:end])
     back = JORDAN.model_dump(mode="json")
+    for doc in back["documents"]:
+        doc.pop("demo")  # set by the server on each response; the frontend copy does not carry it
     assert {k for k in back if back[k] != front.get(k)} == {"name"}

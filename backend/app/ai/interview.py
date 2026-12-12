@@ -912,4 +912,5 @@ def run_interview(req: InterviewRequest, *, tamper: bool | None = None) -> Inter
         report.verified = guard.check(resp.reply, allowed).checked
 
     resp.guard = report
+    resp.demo = get_settings().demo_mode
     return resp

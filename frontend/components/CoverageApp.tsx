@@ -1,12 +1,16 @@
 "use client";
 
-import { ArrowLeft, Check, FlaskConical, RotateCcw } from "lucide-react";
+import { ArrowLeft, Check, RotateCcw, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
 import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
 import { humanizeKey, t, type MessageKey } from "@/lib/i18n";
 import { useLang } from "@/lib/lang";
 import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
+import { prepareUpload, type PrepError } from "@/lib/upload-prep";
+import { OfflineDemoBanner } from "@/components/shared/OfflineDemoBanner";
+import { Button } from "@/components/shared/ui";
 import { InterviewStep } from "@/components/steps/InterviewStep";
 import { Landing } from "@/components/landing/Landing";
 import { ResultsStep } from "@/components/steps/ResultsStep";
@@ -21,6 +25,13 @@ const FLOW: { step: Exclude<Step, "landing">; label: MessageKey }[] = [
 ];
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const PREP_ERRORS: Record<PrepError, MessageKey> = {
+  unsupported: "fileUnsupported",
+  pdfTooLarge: "filePdfTooLarge",
+  heic: "fileHeic",
+  unreadable: "fileUnreadable",
+  tooLarge: "fileTooLarge",
+};
 let idCounter = 0;
 const newId = () => `doc-${++idCounter}`;
 
@@ -41,7 +52,6 @@ export function CoverageApp({
 } = {}) {
   const [lang, setLang] = useLang();
   const [step, setStep] = useState<Step>(initialStep);
-  const [usedMocks, setUsedMocks] = useState(api.MOCKS_FORCED);
   const [announce, setAnnounce] = useState("");
 
   // Facts are derived: persona/base facts ← each document's facts_update ← interview updates.
@@ -71,7 +81,12 @@ export function CoverageApp({
   const [packetState, setPacketState] = useState<"idle" | "building" | "done" | "error">("idle");
 
   const [loadingPersona, setLoadingPersona] = useState<string | null>(null);
-  const [personaError, setPersonaError] = useState<string | null>(null);
+  // Which demo person failed to load, so "Try again" can ask for the same one.
+  const [personaError, setPersonaError] = useState<{ id: string; message: string } | null>(null);
+
+  // "Use my own documents" path, and whether the server answered it in demo mode (no model).
+  const [ownPath, setOwnPath] = useState(false);
+  const [demoSeen, setDemoSeen] = useState(false);
 
   const session = useRef(0); // bumps on "start over" so late responses are ignored
 
@@ -103,52 +118,55 @@ export function CoverageApp({
     document.getElementById("step-heading")?.focus();
   }, [step]);
 
-  function track<T>(r: api.ApiResult<T>): T {
-    if (r.mocked) setUsedMocks(true);
-    return r.data;
-  }
-
-  function errorText(e: unknown): string {
-    if (e instanceof api.ApiError) return `${t(lang, "genericError")} (${e.message})`;
-    return t(lang, "networkError");
-  }
-
   // ---------- Documents ----------
 
   async function extractInto(id: string, file: File) {
     const s = session.current;
     try {
-      const doc = track(await api.extractDocument(file));
+      const { data: doc } = await api.extractDocument(file);
       if (s !== session.current) return;
+      if (doc.demo) setDemoSeen(true);
       setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "done", doc, error: undefined } : d)));
       setAnnounce(t(lang, "readingDone", { file: file.name }));
     } catch (e) {
       if (s !== session.current) return;
-      setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "error", error: errorText(e) } : d)));
+      setDocs((list) =>
+        list.map((d) => (d.id === id ? { ...d, status: "error", error: errorMessage(lang, e, "upload") } : d)),
+      );
       setAnnounce(t(lang, "readFailed"));
     }
   }
 
   function addFiles(files: File[]) {
-    const items: DocItem[] = files.map((file) => ({
-      id: newId(),
-      name: file.name,
-      status: "loading",
-      file,
-      previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
-    }));
+    const s = session.current;
+    const items: DocItem[] = files.map((file) => ({ id: newId(), name: file.name, status: "loading", stage: "preparing" }));
     setDocs((list) => [...list, ...items]);
-    setAnnounce(t(lang, "reading", { file: files.map((f) => f.name).join(", ") }));
+    setAnnounce(t(lang, "preparing", { file: files.map((f) => f.name).join(", ") }));
     // One at a time keeps the API (and the rate limit) calm.
     (async () => {
-      for (const item of items) await extractInto(item.id, item.file!);
+      for (let i = 0; i < items.length; i++) {
+        const id = items[i].id;
+        // Photos are shrunk and re-encoded here, on the device, before anything is sent.
+        const prep = await prepareUpload(files[i]);
+        if (s !== session.current) return;
+        if (!prep.ok) {
+          const error = t(lang, PREP_ERRORS[prep.error]);
+          setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "error", stage: undefined, error } : d)));
+          setAnnounce(error);
+          continue;
+        }
+        const previewUrl = prep.file.type.startsWith("image/") ? URL.createObjectURL(prep.file) : undefined;
+        setDocs((list) => list.map((d) => (d.id === id ? { ...d, stage: "reading", file: prep.file, previewUrl } : d)));
+        setAnnounce(t(lang, "reading", { file: files[i].name }));
+        await extractInto(id, prep.file);
+      }
     })();
   }
 
   function retryDoc(id: string) {
     const item = docs.find((d) => d.id === id);
     if (!item?.file) return;
-    setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "loading", error: undefined } : d)));
+    setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "loading", stage: "reading", error: undefined } : d)));
     void extractInto(id, item.file);
   }
 
@@ -185,7 +203,7 @@ export function CoverageApp({
     setLoadingPersona(id);
     setPersonaError(null);
     try {
-      const personas = track(await api.getPersonas());
+      const { data: personas } = await api.getPersonas();
       const p =
         personas.find((x) => x.id === id) ?? personas.find((x) => x.name.toLowerCase().startsWith(id.toLowerCase()));
       if (!p) throw new Error("persona not found");
@@ -225,7 +243,7 @@ export function CoverageApp({
         setAnnounce(t(lang, "readingDone", { file: items[i].name }));
       }
     } catch (e) {
-      setPersonaError(e instanceof api.ApiError || e instanceof TypeError ? errorText(e) : t(lang, "genericError"));
+      setPersonaError({ id, message: errorMessage(lang, e) });
     } finally {
       setLoadingPersona(null);
     }
@@ -239,17 +257,16 @@ export function CoverageApp({
     setChatError(null);
     setAnnounce(t(lang, "thinking"));
     try {
-      const res = track(
-        await api.interview({
-          messages: history,
-          facts: currentFacts,
-          lang,
-          missing_facts: missingFacts,
-          // The guard accepts numbers that trace back to these documents.
-          documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
-        }),
-      );
+      const { data: res } = await api.interview({
+        messages: history,
+        facts: currentFacts,
+        lang,
+        missing_facts: missingFacts,
+        // The guard accepts numbers that trace back to these documents.
+        documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
+      });
       if (s !== session.current) return;
+      if (res.demo) setDemoSeen(true);
       setMessages([...history, { role: "assistant", content: res.reply }]);
       const guard = res.guard;
       if (guard) setGuards((g) => ({ ...g, [history.length]: guard }));
@@ -258,7 +275,7 @@ export function CoverageApp({
       setChatMeta({ choices: res.done ? [] : (res.choices ?? []), progress: res.done ? null : (res.progress ?? null) });
     } catch (e) {
       if (s !== session.current) return;
-      setChatError(errorText(e));
+      setChatError(errorMessage(lang, e));
     } finally {
       if (s === session.current) setChatPending(false);
     }
@@ -298,15 +315,17 @@ export function CoverageApp({
     const s = session.current;
     setEvalLoading(true);
     setEvalError(null);
+    // Drop the last result first. If this check fails, the screen must not keep showing a result for older answers.
+    setEvalResult(null);
     setAnnounce(t(lang, "checking"));
     try {
-      const res = track(await api.evaluate({ facts: currentFacts }));
+      const { data: res } = await api.evaluate({ facts: currentFacts });
       if (s !== session.current) return;
       setEvalResult(res);
       setAnnounce(t(lang, "resultsReady"));
     } catch (e) {
       if (s !== session.current) return;
-      setEvalError(errorText(e));
+      setEvalError(errorMessage(lang, e));
       setAnnounce(t(lang, "resultsError"));
     } finally {
       if (s === session.current) setEvalLoading(false);
@@ -324,15 +343,13 @@ export function CoverageApp({
     setPacketState("building");
     setAnnounce(t(lang, "packetBuilding"));
     try {
-      const blob = track(
-        await api.buildPacket({
-          facts,
-          results: evalResult.results,
-          documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
-          lang,
-          name: packetName.trim() || null,
-        }),
-      );
+      const { data: blob } = await api.buildPacket({
+        facts,
+        results: evalResult.results,
+        documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
+        lang,
+        name: packetName.trim() || null,
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -370,6 +387,8 @@ export function CoverageApp({
     setEvalError(null);
     setPacketName("");
     setPacketState("idle");
+    setOwnPath(false);
+    setDemoSeen(false);
   }
 
   function startOver() {
@@ -379,6 +398,7 @@ export function CoverageApp({
 
   function startOwn() {
     resetSession();
+    setOwnPath(true);
     setStep("upload");
   }
 
@@ -389,6 +409,9 @@ export function CoverageApp({
   }
 
   const stepIndex = FLOW.findIndex((f) => f.step === step);
+  // A file this person added that the server did not read. Sample-person documents have no `file`.
+  const fileNotRead = docs.some((d) => d.file && d.doc?.demo);
+  const showDemoBanner = step !== "landing" && (fileNotRead || (ownPath && demoSeen));
 
   return (
     <>
@@ -400,6 +423,7 @@ export function CoverageApp({
       </a>
 
       <header className="sticky top-0 z-40 border-b border-line bg-background/95">
+        <OfflineDemoBanner lang={lang} />
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2 sm:px-6">
           <button
             type="button"
@@ -411,18 +435,6 @@ export function CoverageApp({
             <img src="/brand/logo-128.png" alt="" aria-hidden width={48} height={48} className="size-11 rounded-xl sm:size-12" />
             <span className="font-display text-2xl tracking-tight">{t(lang, "appName")}</span>
           </button>
-
-          {usedMocks && (
-            <span
-              title={t(lang, "demoBadgeHelp")}
-              className="inline-flex items-center gap-1 rounded-md border border-warn px-2 py-0.5 text-xs font-medium text-warn"
-            >
-              <FlaskConical aria-hidden className="size-3.5" />
-              <span className="sm:hidden">{t(lang, "demoBadgeShort")}</span>
-              <span className="hidden whitespace-nowrap sm:inline">{t(lang, "demoBadge")}</span>
-              <span className="sr-only">: {t(lang, "demoBadgeHelp")}</span>
-            </span>
-          )}
 
           <div
             role="group"
@@ -516,13 +528,38 @@ export function CoverageApp({
           </nav>
         )}
 
+        {showDemoBanner && (
+          <section
+            role="alert"
+            aria-labelledby="demo-mode-heading"
+            className="mb-6 flex gap-3 rounded-2xl border-2 border-warn bg-warn-soft p-4 sm:p-5"
+          >
+            <TriangleAlert aria-hidden className="mt-0.5 size-6 shrink-0 text-warn" />
+            <div className="flex flex-col gap-2 text-ink">
+              <h2 id="demo-mode-heading" className="text-lg font-semibold">
+                {t(lang, "demoModeTitle")}
+              </h2>
+              <p className="leading-relaxed">
+                {fileNotRead && <strong>{t(lang, "demoModeFile")} </strong>}
+                {t(lang, "demoModeBody")}
+              </p>
+              <div>
+                <Button variant="secondary" size="sm" onClick={startOver}>
+                  {t(lang, "demoModeCta")}
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {step === "landing" && (
           <Landing
             lang={lang}
             onStart={startOwn}
             onPersona={startPersona}
             loadingPersona={loadingPersona}
-            personaError={personaError}
+            personaError={personaError?.message ?? null}
+            onRetryPersona={() => personaError && void startPersona(personaError.id)}
           />
         )}
         {step === "upload" && (

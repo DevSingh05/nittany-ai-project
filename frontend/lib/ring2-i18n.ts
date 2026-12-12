@@ -19,7 +19,7 @@ const en = {
   fileInfo: "File: {name}, about {kb} KB, {pages} {pageWord}",
   page: "page",
   pages: "pages",
-  demoNote: "Sample preview. Our server is not connected.",
+  demoNote: "Sample preview from the offline demo, not from our server.",
 
   appealTitle: "Appeal request",
   appealBody:
@@ -71,7 +71,7 @@ const es: Record<keyof typeof en, string> = {
   fileInfo: "Archivo: {name}, unos {kb} KB, {pages} {pageWord}",
   page: "página",
   pages: "páginas",
-  demoNote: "Vista previa de muestra. Nuestro servidor no está conectado.",
+  demoNote: "Vista previa de muestra de la demostración sin conexión, no de nuestro servidor.",
 
   appealTitle: "Solicitud de apelación",
   appealBody:
