@@ -26,7 +26,7 @@ def _both(table: dict[Lang, object]) -> dict[str, object]:
 
 def render() -> str:
     pools = {f: _both({lang: iv.pool(f, lang) for lang in Lang}) for f in iv.QUESTIONS}
-    kinds = dict(iv.QUESTION_ORDER)
+    kinds = iv.QUESTION_KINDS
     body = {
         "QUESTION_KIND": kinds,
         "QUESTION_POOL": pools,

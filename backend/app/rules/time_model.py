@@ -434,7 +434,7 @@ class KeyDate(BaseModel):
     kind: DateKind
     date: date
     month_only: bool = False  # only the month is known. `date` is then its first day.
-    source: Cite
+    source: Cite | None = None  # None: a date the person gave us, not a rule
 
 
 class BestMonth(BaseModel):
@@ -552,9 +552,12 @@ def snap_timeline(
     *,
     notice_date: date | None = None,
     denial_date: date | None = None,
+    renewal_date: date | None = None,
 ) -> Timeline:
     """SNAP dates: the letter, the fair hearing, and the statewide three-year period."""
     tl = Timeline(as_of=today)
+    if renewal_date is not None:
+        tl.dates.append(KeyDate(kind="renewal_due", date=renewal_date))
     if notice_date is not None:
         tl.notice = snap_notice_window(notice_date)
         tl.dates.append(

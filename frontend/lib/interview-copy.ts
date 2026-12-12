@@ -40,7 +40,9 @@ export const QUESTION_KIND = {
   "monthly_earned_income": "number",
   "household_monthly_income": "number",
   "monthly_volunteer_hours": "number",
-  "age": "number"
+  "age": "number",
+  "renewal_month": "month",
+  "last_renewal_month": "month"
 } as const;
 
 export const QUESTION_POOL = {
@@ -362,6 +364,22 @@ export const QUESTION_POOL = {
     "es": [
       "¿Cuántos años tiene?",
       "¿Qué edad tiene?"
+    ]
+  },
+  "renewal_month": {
+    "en": [
+      "What month is your next Medicaid renewal due? You can find it on COMPASS or on your renewal letter."
+    ],
+    "es": [
+      "¿En qué mes vence su próxima renovación de Medicaid? Puede verlo en COMPASS o en su carta de renovación."
+    ]
+  },
+  "last_renewal_month": {
+    "en": [
+      "What month did you last renew your Medicaid?"
+    ],
+    "es": [
+      "¿En qué mes renovó su Medicaid la última vez?"
     ]
   }
 } as const;

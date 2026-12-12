@@ -14,12 +14,14 @@ unknown, and a small progress hint. frontend/lib/mock.ts does the same offline.
 import logging
 import re
 import zlib
+from datetime import date
 from typing import Any
 
 from pydantic import ValidationError
 
 from app.ai import grounding, guard, llm
 from app.config import get_settings
+from app.rules import time_model
 from app.rules.engine import evaluate
 from app.rules.snap import CE_PROGRAMS, student_exemption_met, student_rule_applies
 from app.schemas import (
@@ -79,6 +81,15 @@ QUESTION_ORDER: list[tuple[str, str]] = [
     ("monthly_volunteer_hours", "number"),
     ("age", "number"),
 ]
+
+# The time model's questions (issue #85). Scripted interviewer only, and only when they
+# matter (see time_questions). They are not in QUESTION_ORDER: the live interviewer's fact
+# schema does not carry months yet.
+TIME_QUESTIONS: list[tuple[str, str]] = [
+    ("renewal_month", "month"),
+    ("last_renewal_month", "month"),
+]
+QUESTION_KINDS: dict[str, str] = dict(QUESTION_ORDER) | dict(TIME_QUESTIONS)
 
 # Facts that, when true, usually settle the question, so the interview can stop early.
 LIKELY_EXEMPTIONS = (
@@ -273,6 +284,17 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
     "age": {
         Lang.en: "How old are you?",
         Lang.es: "¿Cuántos años tiene?",
+    },
+    # DHS FAQ 9: "You can find your next renewal date on COMPASS or the MyCOMPASS PA mobile app."
+    "renewal_month": {
+        Lang.en: "What month is your next Medicaid renewal due? You can find it on COMPASS "
+        "or on your renewal letter.",
+        Lang.es: "¿En qué mes vence su próxima renovación de Medicaid? Puede verlo en COMPASS "
+        "o en su carta de renovación.",
+    },
+    "last_renewal_month": {
+        Lang.en: "What month did you last renew your Medicaid?",
+        Lang.es: "¿En qué mes renovó su Medicaid la última vez?",
     },
 }
 
@@ -584,6 +606,27 @@ DEMO_ORDER: list[str] = [
 MAX_QUESTIONS = 12
 
 
+def time_questions(facts: Facts) -> list[str]:
+    """Renewal months worth asking about, after everything else. Usually none.
+
+    The next renewal month matters when Medicaid is checked and no exemption fits: it decides
+    which months count and whether the hold-harmless period covers the renewal. The last renewal
+    month matters only when the next renewal is one where the work rule is enforced (due on or
+    after July 1 2027), because it can shorten the months that count.
+    """
+    if Program.medicaid not in facts.programs or facts.application_date is not None:
+        return []
+    status = next(r.status for r in evaluate(facts).results if r.program == Program.medicaid)
+    if status == Status.exempt:
+        return []
+    renewal = facts.renewal_date or facts.renewal_month
+    if renewal is None:
+        return ["renewal_month"]
+    if facts.last_renewal_month is None and time_model.renewal_stage(renewal) == "enforced":
+        return ["last_renewal_month"]
+    return []
+
+
 def engine_missing(facts: Facts) -> list[str]:
     """Facts the rules engine still needs, across programs, for programs it cannot decide yet."""
     out: list[str] = []
@@ -616,12 +659,13 @@ def demo_plan(
         and _relevant(f, facts)
     ]
     plan = first + rest
+    plan += [f for f in time_questions(facts) if f not in skip and f not in plan]
     return plan[: max(0, MAX_QUESTIONS - len(skip))]
 
 
 def answer_choices(field: str, lang: Lang) -> list[str]:
     """Quick replies for a question. The last one always lets the person say they do not know."""
-    kind = dict(QUESTION_ORDER)[field]
+    kind = QUESTION_KINDS[field]
     unknown = CHOICE_UNKNOWN[lang]
     if kind in ("bool", "work_study"):
         return [CHOICE_YES[lang], CHOICE_NO[lang], unknown]
@@ -655,10 +699,45 @@ _LEADING_YES = re.compile(r"\W*(yes|yeah|yep|yup|s[ií])\b", re.IGNORECASE)
 _WORK_STUDY = re.compile(r"work[- ]?study|estudio y trabajo|trabajo[- ]estudio", re.IGNORECASE)
 
 
+_MONTH_NAME = re.compile(
+    r"\b(" + "|".join(sorted(guard._MONTHS, key=len, reverse=True)) + r")\b", re.IGNORECASE
+)
+_YEAR = re.compile(r"\b(20\d\d)\b")
+_ISO_MONTH = re.compile(r"\b(20\d\d)-(0[1-9]|1[0-2])\b")
+_SLASH_MONTH = re.compile(r"\b(0?[1-9]|1[0-2])/(20\d\d)\b")
+
+
+def parse_month(text: str, field: str | None, today: date | None = None) -> str | None:
+    """A month as "YYYY-MM" from "March 2027", "marzo", "2027-03" or "3/2027".
+
+    With no year: the next such month for the next renewal, the last one for the last renewal.
+    """
+    today = today or date.today()
+    t = text.lower()
+    if m := _ISO_MONTH.search(t):
+        return f"{m[1]}-{m[2]}"
+    if m := _SLASH_MONTH.search(t):
+        return f"{m[2]}-{int(m[1]):02d}"
+    names = _MONTH_NAME.findall(t)
+    if not names:
+        return None
+    month = guard._MONTHS[names[-1].lower()]  # the last one named: "I may renew in June"
+    if y := _YEAR.search(t):
+        return f"{y[1]}-{month:02d}"
+    year = today.year
+    if field == "last_renewal_month":
+        year -= month > today.month
+    else:
+        year += month < today.month
+    return f"{year}-{month:02d}"
+
+
 def parse_answer(kind: str, text: str, field: str | None = None) -> Any:
     t = text.strip().lower()
     if _UNSURE.search(t):
         return None
+    if kind == "month":
+        return parse_month(text, field)
     if kind == "bool":
         if _NO.search(t):
             return False
@@ -770,7 +849,7 @@ def read_answer(msgs: list[ChatMessage]) -> tuple[str | None, Any, dict[str, Any
     update: dict[str, Any] = _volunteered(last_a.content)
     val = None
     if field:
-        val = parse_answer(dict(QUESTION_ORDER)[field], last_a.content, field)
+        val = parse_answer(QUESTION_KINDS[field], last_a.content, field)
         if val is not None:
             update[field] = int(val) if field == "age" else val
     return field, val, {k: v for k, v in update.items() if v is not None}

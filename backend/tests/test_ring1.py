@@ -156,10 +156,14 @@ def test_ics_copy_style():
 # ---------- roll-up ----------
 
 
-def post(entries, as_of=None):
-    body = {"entries": entries}
+def post(entries, as_of=None, other_income=0, **more):
+    """`other_income=0`: nobody else in the household has income, so own pay is household
+    income. Pass None for "not known" (see test_rollup_household_income_*)."""
+    body = {"entries": entries, **more}
     if as_of:
         body["as_of"] = as_of
+    if other_income is not None:
+        body["other_household_income"] = other_income
     return client.post("/api/rollup", json=body)
 
 
@@ -183,11 +187,11 @@ def test_rollup_aggregates_across_month_boundaries():
     res = post(shifts)
     assert [m["month"] for m in res.json()["months"]] == ["2027-01", "2027-02", "2027-03"]
     jan, feb, mar = (row(res, m) for m in ("2027-01", "2027-02", "2027-03"))
-    assert jan["total_hours"] == 40 and jan["status"] == "short"
+    assert jan["total_hours"] == 40 and jan["status"] == "below"
     assert feb["total_hours"] == 80 and feb["income"] == 600
     assert feb["status"] == "met" and feb["counts_via"] == ["hours", "income"]
-    assert mar["status"] == "short"
-    assert res.json()["months_short"] == ["2027-01", "2027-03"]
+    assert mar["status"] == "below"
+    assert res.json()["months_below"] == ["2027-01", "2027-03"]
     assert res.json()["months_met"] == ["2027-02"]
 
 
@@ -204,7 +208,7 @@ def test_rollup_hours_or_income_either_is_enough():
 
 def test_rollup_shortfall_and_citations():
     m = row(post([{"kind": "shift", "date": "2027-05-02", "hours": 50, "pay": 400}]), "2027-05")
-    assert m["status"] == "short"
+    assert m["status"] == "below"
     assert m["shortfall_hours"] == 30
     assert m["shortfall_income"] == 180
     ids = {h["rule_id"] for h in m["hits"]}
@@ -223,7 +227,7 @@ def test_rollup_combines_work_school_volunteer_training():
     school = round(1 * SCHOOL_HOURS_PER_CREDIT * WEEKS_PER_MONTH, 2)
     assert m["school_hours"] == school
     assert m["total_hours"] == round(60 + school, 2)
-    assert m["status"] == "short"
+    assert m["status"] == "below"
     entries[3]["credit_hours"] = 2
     assert row(post(entries), "2027-06")["status"] == "met"
 
@@ -280,7 +284,7 @@ def test_rollup_missing_pay_blocks_a_short_verdict():
         post([{"kind": "volunteer", "date": "2027-07-01", "hours": 10}]),
         "2027-07",
     )
-    assert m["status"] == "short"  # no work entry, so income is a known zero
+    assert m["status"] == "below"  # no work entry, so income is a known zero
 
 
 def test_rollup_partial_month_is_not_called_short():
@@ -290,12 +294,12 @@ def test_rollup_partial_month_is_not_called_short():
     m = row(res, "2027-02")
     assert m["partial"] is True and m["status"] == "in_progress"
     assert m["shortfall_hours"] == 60
-    assert res.json()["months_short"] == [] and res.json()["months_in_progress"] == ["2027-02"]
-    # Once the month is over it is short.
+    assert res.json()["months_below"] == [] and res.json()["months_in_progress"] == ["2027-02"]
+    # Once the month is over it is below the line.
     done = post(
         [{"kind": "shift", "date": "2027-02-03", "hours": 20, "pay": 100}], as_of="2027-03-02"
     )
-    assert row(done, "2027-02")["status"] == "short"
+    assert row(done, "2027-02")["status"] == "below"
     # A partial month that already reaches the line is met.
     met = post([{"kind": "shift", "date": "2027-02-03", "hours": 80, "pay": 1}], as_of="2027-02-10")
     assert row(met, "2027-02")["status"] == "met"
@@ -328,7 +332,7 @@ def test_rollup_function_matches_route():
         {"entries": [{"kind": "shift", "date": "2027-01-05", "hours": 8, "pay": 80}]}
     )
     assert (
-        rollup(req).model_dump(mode="json") == post(req.model_dump(mode="json")["entries"]).json()
+        rollup(req).model_dump(mode="json") == post(req.model_dump(mode="json")["entries"], other_income=None).json()
     )
 
 

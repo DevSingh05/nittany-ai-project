@@ -363,4 +363,5 @@ def test_household_income_is_asked_when_own_pay_is_short():
     from app.ai.interview import demo_plan
 
     data = {**BASE, "monthly_earned_income": 200, "household_monthly_income": None}
-    assert demo_plan(Facts(**data)) == ["household_monthly_income"]
+    # The renewal month comes last: it never decides a status (issue #85).
+    assert demo_plan(Facts(**data)) == ["household_monthly_income", "renewal_month"]

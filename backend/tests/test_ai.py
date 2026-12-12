@@ -445,7 +445,10 @@ def test_demo_interview_scripted_conversation(demo):
     assert body["done"] is True
     assert facts["monthly_work_hours"] == 62
     assert facts["monthly_earned_income"] == 1150  # 1,150 is over $580, so the engine can decide
-    assert asked == 2
+    # Two questions decide the status. The third asks for the renewal month (issue #85): it
+    # says which months count. "no" is not a month, so it stays unknown and is not asked again.
+    assert asked == 3
+    assert facts["renewal_month"] is None
     assert messages[0]["content"].startswith("Hi!")
 
 

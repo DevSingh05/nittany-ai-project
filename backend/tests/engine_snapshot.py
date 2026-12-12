@@ -105,7 +105,11 @@ def snapshot() -> dict[str, Any]:
     cases |= {f"probe:{k}": v for k, v in _probes().items()}
     out = {}
     for name, facts in cases.items():
-        dump = evaluate(facts).model_dump(mode="json", exclude={"unverified_fields"})
+        # `timeline` (issue #85) is left out of the hash on purpose: it adds dates and changes
+        # no status, so the hashes taken before it still hold. tests/test_time_model.py pins it.
+        dump = evaluate(facts).model_dump(
+            mode="json", exclude={"unverified_fields": True, "results": {"__all__": {"timeline"}}}
+        )
         out[name] = _summary(dump)
     return out
 

@@ -13,17 +13,17 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 
 | Text | Strings scored | All text together | Strings over the bar |
 |---|---|---|---|
-| Backend | 394 | 3.7 (meets the bar) | 20 |
-| Frontend | 252 | 3.6 (meets the bar) | 3 |
-| Both | 595 | 3.7 (meets the bar) | 23 |
+| Backend | 444 | 3.6 (meets the bar) | 20 |
+| Frontend | 254 | 3.6 (meets the bar) | 3 |
+| Both | 645 | 3.6 (meets the bar) | 23 |
 
 ## Spanish (Fernandez Huerta score, higher is easier)
 
 | Text | Strings scored | All text together | Strings over the bar |
 |---|---|---|---|
-| Backend | 181 | 82.3 (meets the bar) | 8 |
-| Frontend | 270 | 82.4 (meets the bar) | 1 |
-| Both | 401 | 82.3 (meets the bar) | 9 |
+| Backend | 206 | 85.7 (meets the bar) | 8 |
+| Frontend | 272 | 82.5 (meets the bar) | 1 |
+| Both | 426 | 84.1 (meets the bar) | 9 |
 
 ## en: strings over the single-string bar, hardest first
 
