@@ -184,9 +184,11 @@ class EvaluateResponse(BaseModel):
     results: list[ProgramResult]
     rules_version: str
     disclaimer: str
-    # Who decided: always the deterministic rules engine, never the model.
+    # What produced the result: always the deterministic rules engine, never the model. DHS
+    # decides the case. The field name is part of the API and stays.
     decided_by: str = "rules-engine"
-    # e.g. "Decision made by CoverageKeeper rules engine v2026-12-10 (MA-EX-CAREGIVER), not by AI."
+    # e.g. "Checked by the CoverageKeeper rules engine v2026-12-10 (MA-EX-CAREGIVER), not by AI.
+    # DHS makes the decision."
     decision_note: str = ""
     # Policy-pack fields that are not verified yet. Empty means every number is verified.
     unverified_fields: list[str] = Field(default_factory=list)

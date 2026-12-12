@@ -12,6 +12,7 @@ from typing import Any
 import anthropic
 import httpx
 from anthropic import Anthropic
+from pydantic import ValidationError
 
 from app.config import get_settings
 
@@ -25,6 +26,22 @@ class LLMError(RuntimeError):
 
 # Everything a caller should catch to fall back gracefully: API, network, auth, refusal, bad JSON.
 RECOVERABLE_ERRORS: tuple[type[Exception], ...] = (anthropic.AnthropicError, httpx.HTTPError, LLMError)
+
+
+def safe_error(e: Exception) -> str:
+    """Text for a log line about model output we could not use.
+
+    Names the kind of error and, for a schema error, the fields that failed. It never repeats
+    the values: they are what the model read from a person's document or chat, and pydantic's
+    own message quotes them (`input_value=...`).
+    """
+    if isinstance(e, ValidationError):
+        where = ", ".join(
+            f"{'.'.join(str(x) for x in err['loc']) or 'value'} ({err['type']})"
+            for err in e.errors(include_input=False, include_url=False)[:5]
+        )
+        return f"ValidationError: {where}"
+    return type(e).__name__
 
 
 def get_client() -> Anthropic:

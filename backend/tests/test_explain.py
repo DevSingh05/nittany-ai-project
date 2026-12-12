@@ -17,8 +17,11 @@ BOTH = [Program.medicaid, Program.snap]
 # Digest of engine.evaluate output for the facts below. It pins that explain() and what_if()
 # never change what evaluate() returns. First taken before the explain module existed; taken
 # again on Dec 12 2026 for rules version 2026-12-12 (issue #84 changed rules and their text),
-# with the demo dates from issue #87.
-EVALUATE_DIGEST = "605806d6ebe87783605be4b04280f45065727c368d64e41bc46b4f403dc2544e"
+# with the demo dates from issue #87. Taken once more for issue #86, which changed wording
+# only: `disclaimer`, `decision_note` and some rule explanations. With the old `disclaimer` and
+# `decision_note` put back the engine reproduced the old digest exactly. The explanation edits
+# came after that, and the snapshot test shows every status and rule result stayed the same.
+EVALUATE_DIGEST = "952f886dc147f863e7c6470290a5a075e2ce7e1e5ef1d8de14fbdf740127b6fb"
 
 
 def _facts_set() -> list[Facts]:

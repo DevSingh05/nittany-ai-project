@@ -128,11 +128,14 @@ function buildTrace(f: Facts): ExplainResponse {
   const summary = progs
     .map((p) => {
       const first = rules.find((r) => r.rule_id === p.deciding_rule_ids[0] && r.program === p.program);
-      if (p.status === "exempt") return `${names[p.program]}: the work rule does not apply, because of ${first?.title ?? "an exemption"}.`;
-      if (p.status === "compliant") return `${names[p.program]}: the work rule is met through ${first?.title ?? "a way to comply"}.`;
-      if (p.status === "needs_info") return `${names[p.program]}: not decided yet, the demo rules still need a few more facts.`;
-      return `${names[p.program]}: with the facts we have, no exemption or way of meeting the work rule applies yet.`;
+      if (p.status === "exempt")
+        return `${names[p.program]}: based on what you told us, this exemption appears to apply: ${first?.title ?? "an exemption"}.`;
+      if (p.status === "compliant")
+        return `${names[p.program]}: based on what you told us, you appear to meet the work rule this way: ${first?.title ?? "a way to comply"}.`;
+      if (p.status === "needs_info") return `${names[p.program]}: we can't tell yet. The demo rules still need a few more facts.`;
+      return `${names[p.program]}: based on what you told us, we did not find an exemption or a way you meet the work rule yet.`;
     })
+    .concat(progs.length ? ["DHS makes the decision."] : [])
     .join(" ");
   return {
     verdict,
@@ -141,7 +144,7 @@ function buildTrace(f: Facts): ExplainResponse {
     rules,
     rules_version: "demo-2026.12",
     decided_by: "rules-engine",
-    note: "The rules engine decided this. The AI model only reads documents and asks questions.",
+    note: "The demo rules checked this, not AI. The AI model only reads documents and asks questions. DHS makes the decision.",
   };
 }
 

@@ -60,6 +60,7 @@ async function loadWithSpies(flag: string | undefined) {
     downloadBundle: () => ring2.downloadBundle(bundleReq),
     rollup: () => ring1.rollup({ entries: [{ kind: "shift", date: "2027-01-05", hours: 90, pay: 900 }] }),
     getPolicyPack: () => pack.getPolicyPack(),
+    getServerInfo: () => api.getServerInfo(),
   };
   return { api, calls, spies, loads };
 }
@@ -116,11 +117,11 @@ describe("normal build (NEXT_PUBLIC_USE_MOCKS not 'true')", () => {
     });
   }
 
-  it("a failed load is retried, not remembered (insights and policy pack)", async () => {
+  it("a failed load is retried, not remembered (insights, policy pack and server setup)", async () => {
     const { calls } = await loadWithSpies(undefined);
     const fetchSpy = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
     vi.stubGlobal("fetch", fetchSpy);
-    for (const name of ["getInsights", "getPolicyPack"]) {
+    for (const name of ["getInsights", "getPolicyPack", "getServerInfo"]) {
       fetchSpy.mockClear();
       await expect(calls[name]()).rejects.toThrow();
       await expect(calls[name]()).rejects.toThrow();
@@ -143,11 +144,12 @@ describe("offline demo build (NEXT_PUBLIC_USE_MOCKS=true)", () => {
     const fetchSpy = vi.fn(() => Promise.reject(new TypeError("the network must not be used")));
     vi.stubGlobal("fetch", fetchSpy);
     expect(api.USE_MOCKS).toBe(true);
-    // These two have no mock: the offline demo hides them.
+    // These three have no mock: the offline demo hides them, or says "offline demo" instead.
     await expect(calls.getScript()).resolves.toBeNull();
     await expect(calls.getPolicyPack()).resolves.toBeNull();
+    await expect(calls.getServerInfo()).resolves.toBeNull();
     for (const [name, call] of Object.entries(calls)) {
-      if (name === "getScript" || name === "getPolicyPack") continue;
+      if (name === "getScript" || name === "getPolicyPack" || name === "getServerInfo") continue;
       await expect(call(), name).resolves.toMatchObject({ mocked: true });
     }
     expect(loads.count).toBeGreaterThan(0);

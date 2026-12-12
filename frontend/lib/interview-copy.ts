@@ -46,7 +46,7 @@ export const QUESTION_KIND = {
 export const QUESTION_POOL = {
   "caregiver_of_disabled_person": {
     "en": [
-      "Do you take care of someone who has a disability or a serious illness, like a parent, partner or child?",
+      "Think of a parent, partner or child. Do you take care of someone who is very sick or has a disability?",
       "Do you look after a family member who has a disability or a serious illness?"
     ],
     "es": [
@@ -164,10 +164,10 @@ export const QUESTION_POOL = {
   },
   "receives_disability_benefits": {
     "en": [
-      "Do you get a disability benefit? That includes Social Security Disability, SSI, a VA disability rating of 10% or more, or a disability pension from a job."
+      "Do you get a disability benefit? These count: Social Security Disability. SSI. A VA disability rating of 10% or more. A disability pension from a job."
     ],
     "es": [
-      "¿Recibe un beneficio por discapacidad? Eso incluye el Seguro Social por Discapacidad, SSI, una calificación de discapacidad del VA de 10% o más, o una pensión por discapacidad de un trabajo."
+      "¿Recibe un beneficio por discapacidad? Cuentan estos: Seguro Social por Discapacidad. SSI. Una calificación del VA de 10% o más. Una pensión por discapacidad de un trabajo."
     ]
   },
   "expects_return_to_work_60_days": {
@@ -180,7 +180,7 @@ export const QUESTION_POOL = {
   },
   "meeting_tanf_work_rules": {
     "en": [
-      "Are you meeting the work requirements of TANF, the ones in your plan with the County Assistance Office?"
+      "Think of your TANF plan with the County Assistance Office. Are you meeting its work requirements?"
     ],
     "es": [
       "¿Está cumpliendo los requisitos de trabajo de TANF, los de su plan con la Oficina de Asistencia del Condado?"
@@ -212,18 +212,18 @@ export const QUESTION_POOL = {
   },
   "adl_limiting_disability": {
     "en": [
-      "Does your disability make a daily activity hard, like dressing, bathing, eating or getting around?"
+      "Think about getting dressed, bathing, eating or getting around. Does your disability make a daily task like these hard?"
     ],
     "es": [
-      "¿Su discapacidad le hace difícil una actividad diaria, como vestirse, bañarse, comer o moverse?"
+      "¿Su discapacidad le hace difícil una tarea diaria? Por ejemplo vestirse, bañarse, comer o moverse."
     ]
   },
   "blind_or_ssa_disabled": {
     "en": [
-      "Are you blind, or has Social Security found you disabled (for example, you get SSI or Social Security Disability)?"
+      "Some people get SSI or Social Security Disability. That counts here. Are you blind, or has Social Security found you disabled?"
     ],
     "es": [
-      "¿Es usted ciego/a, o el Seguro Social determinó que tiene una discapacidad (por ejemplo, recibe SSI o Seguro Social por Discapacidad)?"
+      "¿Es usted ciego o ciega, o el Seguro Social decidió que tiene una discapacidad? Recibir SSI o Seguro Social por Discapacidad cuenta aquí."
     ]
   },
   "disabling_mental_disorder": {
@@ -277,7 +277,7 @@ export const QUESTION_POOL = {
   "medically_frail": {
     "en": [
       "Do you have a health problem that makes it hard to do daily things, like work, get dressed or get around?",
-      "Does a health problem make everyday things hard, like working, dressing or getting around?"
+      "Think about work, getting dressed or getting around. Does a health problem make daily things hard?"
     ],
     "es": [
       "¿Tiene algún problema de salud que le hace difícil hacer cosas diarias, como trabajar, vestirse o moverse?",
@@ -310,8 +310,8 @@ export const QUESTION_POOL = {
       "Are you studying at a school or college at the moment?"
     ],
     "es": [
-      "¿Está estudiando en una escuela o universidad ahora?",
-      "¿Estudia en una escuela o universidad en este momento?"
+      "¿Va a la escuela o a la universidad ahora?",
+      "¿Va a la escuela o a la universidad en este momento?"
     ]
   },
   "school_enrollment_level": {

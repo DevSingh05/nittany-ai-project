@@ -27,7 +27,7 @@ const en = {
   how3Body: "See where you stand and download your packet.",
   privacyNote: "Nothing is sent to DHS. You choose what to share.",
   demoTitle: "Try a demo",
-  demoIntro: "Fictional people, so you can see a result without uploading anything.",
+  demoIntro: "These people are made up. You can see a result without adding any files.",
   demoStart: "Try {name}'s case",
   personaMaria: "34, Altoona. Delivers food and cleans homes.",
   personaJames: "51, Lock Haven. Cares for his mother, who has dementia.",
@@ -113,7 +113,7 @@ const en = {
 
   // Verdict
   resultsTitle: "Your result",
-  resultsIntro: "Here is where you stand for each program, and why.",
+  resultsIntro: "Here is what the rules check found for each program, and why.",
   checking: "Checking the rules…",
   resultsReady: "Your results are ready.",
   resultsError: "We couldn't check the rules right now.",
@@ -121,7 +121,7 @@ const en = {
   ruleMet: "Yes",
   ruleNotMet: "Does not apply",
   ruleUnknown: "Needs your answer",
-  decidedThis: "What decided this",
+  decidedThis: "What this result is based on",
   confirmedSoFar: "What we could confirm",
   holdingUp: "What's holding this up",
   otherRules: "{n} other rules we checked",
@@ -134,19 +134,20 @@ const en = {
   missingTitle: "We still need to know",
   answerMore: "Answer more questions",
   englishOnlyNote: "",
-  whyPanelTitle: "Why this verdict",
-  whyIntro: "This is the path the rules took. The rules that decided come first.",
+  whyListNote: "Each line is a rule as we read it, checked against what you told us. DHS makes the decision.",
+  whyPanelTitle: "Why this result",
+  whyIntro: "This is the path the rules check took. The rules that mattered most come first.",
   whyEngineNote:
-    "The rules engine decides your result. The AI model only reads your documents and asks you questions. It never decides.",
-  whyLoading: "Tracing the decision…",
+    "The rules engine checks your answers against the written rules. The AI model only reads your documents and asks you questions. DHS makes the decision.",
+  whyLoading: "Loading the rules check…",
   whyError: "We could not load the explanation.",
   whyOffline: "Sample explanation from offline demo rules, not from the real rules engine.",
   pathFacts: "What we know",
-  pathRule: "Deciding rule",
-  pathVerdict: "Verdict",
-  pathNoRule: "No rule decided yet",
+  pathRule: "Main rule",
+  pathVerdict: "Result",
+  pathNoRule: "No rule applies yet",
   pathFactsCount: "{n} facts",
-  whyDeciding: "Rules that decided this",
+  whyDeciding: "Rules behind this result",
   whySupporting: "Other rules that also apply",
   whyNeedsFact: "Questions to finish",
   whyNotApply: "Rules that do not apply to you",
@@ -174,8 +175,8 @@ const en = {
   whatIfBusy: "Checking the rules…",
   whatIfBefore: "Before",
   whatIfAfter: "After",
-  whatIfFlip: "The verdict changes.",
-  whatIfSame: "The verdict stays the same.",
+  whatIfFlip: "The result changes.",
+  whatIfSame: "The result stays the same.",
   whatIfFlipped: "{program} goes from {from} to {to}.",
   whatIfRuleChanged: "Rule that changed",
   whatIfNoRuleChange: "No rule result changes.",
@@ -198,7 +199,7 @@ const en = {
   packetReady: "Your packet has downloaded.",
   packetError: "We couldn't build your packet. Please try again.",
   disclaimerFallback:
-    "CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. Check your letters and talk to your caseworker.",
+    "This site gives information. It is not legal advice. Only Pennsylvania DHS can decide your benefits. Check your letters and talk to your caseworker.",
 
   // Errors
   networkError: "We couldn't reach our server. Check your connection and try again.",
@@ -214,7 +215,7 @@ const en = {
   heroEyebrow: "For Pennsylvanians on Medicaid and SNAP",
   trustFree: "Free to use",
   trustLangs: "English and Spanish",
-  trustNoSave: "We don't save your files",
+  trustNoSave: "Our server doesn't keep your files",
   previewLabel: "Example of a result",
   previewName: "James, 51",
   previewReason: "Cares for his mother, who has dementia.",
@@ -225,8 +226,18 @@ const en = {
 
   // Consent before upload
   consentTitle: "Before you add documents",
-  consentBody:
-    "To read your documents, we send the pictures to an AI model. CoverageKeeper doesn't store your documents, photos or answers. When you close this page, they're gone.",
+  // Which of these shows depends on what the server reports at /health (lib/upload-notice.ts).
+  consentLive:
+    "To read your documents, our server sends them to {provider}, an AI company. {provider} keeps them for a limited time under its own terms. Our server does not keep them. This page forgets them when you close it.",
+  consentUnknown:
+    "To read your documents, our server may send them to an AI company (Anthropic or Google). That company keeps them for a limited time under its own terms. Our server does not keep them. This page forgets them when you close it.",
+  consentGeminiFree:
+    "This site may be on Google's free plan. On that plan, Google can use your files to improve its products, and its staff can read them. Add only made-up sample documents.",
+  consentDemo:
+    "This site is in demo mode. Your files go to our server, but they are not sent to any AI company. Our server does not keep them. This page forgets them when you close it.",
+  consentOffline:
+    "This is an offline demo. Your files stay on this device. Nothing is sent to our server or to any AI company.",
+  consentProviderTerms: "Read how {provider} handles data",
   consentLink: "Read the privacy page",
 
   // Field confirmation
@@ -266,10 +277,10 @@ const en = {
   chatStarting: "Starting the conversation…",
 
   // Results
-  decidedBadge: "Decided by the rules engine, not AI",
+  decidedBadge: "Checked by the rules engine, not AI",
   decidedWhat: "What does this mean?",
   decidedHelp:
-    "This result comes from fixed rules written from the law. The same answers always give the same result. AI only helps read your documents and ask questions. It never decides your result.",
+    "This result comes from fixed rules written from the law. The same answers always give the same result. AI only helps read your documents and ask questions. It does not choose your result. DHS makes the decision.",
   decidedSource: "Source: {v}",
 
   // Feedback
@@ -288,14 +299,14 @@ const en = {
   insightsEyebrow: "Measured with public data",
   insightsTitle: "Why this matters in Pennsylvania",
   insightsHeadline:
-    "About {n} PA college students (±{moe}) look SNAP-eligible under student rules but live in households not getting SNAP.",
+    "About {n} PA college students (±{moe}) look like they can get SNAP under the student rules. But they live in homes that do not get SNAP.",
   insightsShareLabel: "of likely-eligible students get no SNAP",
   insightsSharePts: "±{n} pts",
   insightsMapAlt:
     "Map of Pennsylvania shaded by region, showing the share of likely SNAP-eligible college students in households not getting SNAP. Allegheny County and Central PA are darkest, at 80% or more. Southeast suburbs and South Central are 75 to 80%. Northeast & Lehigh Valley and Northwest are 70 to 75%. Philadelphia and Southwest are the lightest, at 65 to 70%. The same numbers are in the chart above the map.",
   insightsMapCaption: "Darker means a bigger share of likely-eligible students are not getting SNAP. The numbers are the same as in the chart above.",
-  insightsChartTitle: "Share of likely-eligible students in households not getting SNAP, by region",
-  insightsChartNote: "Regions with fewer students surveyed have wider margins of error.",
+  insightsChartTitle: "Share of students who look eligible but live in homes without SNAP, by region",
+  insightsChartNote: "Where fewer students were surveyed, the margin of error is wider.",
   insightsChartState: "Statewide: about {pct}%.",
   insightsLegendBar: "Estimated share",
   insightsLegendMoe: "90% margin of error",
@@ -345,7 +356,7 @@ const en = {
   calendarAlarm: "{program} deadline in 7 days",
   calendarDone: "Calendar file downloaded.",
   scriptTitle: "What to tell DHS",
-  scriptIntro: "Short lines you can say or select when DHS asks. Each one comes from a rule you meet.",
+  scriptIntro: "Short lines you can say or select when DHS asks. Each one comes from a rule that appears to apply to you.",
   scriptNoAi: "Written from fixed templates, not by AI",
   scriptRule: "Rule {id}",
   scriptCopy: "Copy",
@@ -355,11 +366,15 @@ const en = {
   scriptSourceDhs: "Source: PA DHS Medicaid changes FAQ",
 
   // Simple results, footer and legal pages
-  verdictReason: "Why: {reason}",
-  verdictHolding: "Holding this up: {reason}",
+  // The sentence under each status. It ties the result to the person's answers and says who decides.
+  verdictExempt: "Based on what you told us, this exemption appears to apply: {reason}. DHS makes the decision.",
+  verdictCompliant:
+    "Based on what you told us, you appear to meet the work rule this way: {reason}. DHS makes the decision.",
+  verdictAtRisk: "Based on what you told us, you may not meet this yet: {reason}. DHS makes the decision.",
+  verdictNeeds: "We can't tell yet. This is holding it up: {reason}.",
   ctaAnswer: "Answer {n} more questions",
   ctaAnswerOne: "Answer 1 more question",
-  discWhy: "Why this verdict",
+  discWhy: "Why this result",
   discTell: "What to tell DHS",
   discNext: "Next steps and downloads",
   discTime: "Over time",
@@ -403,7 +418,7 @@ const en = {
   aboutRulesTitle: "Rules we use",
   aboutEstimate: "About this estimate",
   insightsSourceShort: "Census ACS 2023, estimate",
-  insightsSimple: "About 3 in 4 likely-eligible Pennsylvania college students live in a household that does not get SNAP.",
+  insightsSimple: "About 3 in 4 Pennsylvania college students who look like they can get SNAP live in a home without it.",
   scriptHeading: "For {program}, say:",
   scriptBring: "Bring or keep: {items}.",
   scriptAnswerBy: "Answer DHS by {date}.",
@@ -429,7 +444,7 @@ const es: Record<MessageKey, string> = {
   startCta: "Empezar con mis documentos",
   tryDemoCta: "O pruebe un ejemplo primero",
   whatsChangingTitle: "Qué está cambiando",
-  whatsChanging1: "Nuevas reglas federales piden a muchos adultos con Medicaid y SNAP trabajar, estudiar, capacitarse o hacer voluntariado unas 80 horas al mes. Algunas personas están exentas.",
+  whatsChanging1: "Nuevas reglas federales piden algo a muchos adultos con Medicaid y SNAP. Deben trabajar, estudiar, tomar cursos de trabajo o ser voluntarios unas 80 horas al mes. Algunas personas no tienen que hacerlo.",
   whatsChanging2: "Pensilvania empieza las revisiones completas de Medicaid el 1 de julio de 2027.",
   enforcementIn: "días hasta el 1 de julio de 2027",
   howTitle: "Cómo funciona",
@@ -441,7 +456,7 @@ const es: Record<MessageKey, string> = {
   how3Body: "Vea su situación y descargue su paquete.",
   privacyNote: "No se envía nada al DHS. Usted decide qué compartir.",
   demoTitle: "Pruebe un ejemplo",
-  demoIntro: "Personas ficticias, para ver un resultado sin subir nada.",
+  demoIntro: "Estas personas son inventadas. Puede ver un resultado sin subir nada.",
   demoStart: "Ver el caso de {name}",
   personaMaria: "34 años, Altoona. Reparte comida y limpia casas.",
   personaJames: "51 años, Lock Haven. Cuida a su madre, que tiene demencia.",
@@ -524,7 +539,7 @@ const es: Record<MessageKey, string> = {
   no: "No",
 
   resultsTitle: "Su resultado",
-  resultsIntro: "Esta es su situación en cada programa y por qué.",
+  resultsIntro: "Esto es lo que encontró la revisión de reglas en cada programa y por qué.",
   checking: "Revisando las reglas…",
   resultsReady: "Sus resultados están listos.",
   resultsError: "No pudimos revisar las reglas en este momento.",
@@ -532,7 +547,7 @@ const es: Record<MessageKey, string> = {
   ruleMet: "Sí",
   ruleNotMet: "No se aplica",
   ruleUnknown: "Necesita su respuesta",
-  decidedThis: "Lo que decidió esto",
+  decidedThis: "En qué se basa este resultado",
   confirmedSoFar: "Lo que pudimos confirmar",
   holdingUp: "Lo que falta para cumplir",
   otherRules: "Otras {n} reglas que revisamos",
@@ -544,19 +559,20 @@ const es: Record<MessageKey, string> = {
   proofNeeded: "Pruebas que debe guardar",
   missingTitle: "Todavía necesitamos saber",
   answerMore: "Contestar más preguntas",
+  whyListNote: "Cada línea es una regla como la leemos, comparada con lo que usted nos dijo. El DHS toma la decisión.",
   whyPanelTitle: "Por qué este resultado",
-  whyIntro: "Este es el camino que siguieron las reglas. Primero van las reglas que decidieron.",
+  whyIntro: "Este es el camino que siguió la revisión de reglas. Primero van las reglas que más pesaron.",
   whyEngineNote:
-    "El motor de reglas decide su resultado. El modelo de IA solo lee sus documentos y le hace preguntas. Nunca decide.",
-  whyLoading: "Siguiendo la decisión…",
+    "El motor de reglas compara sus respuestas con las reglas escritas. El modelo de IA solo lee sus documentos y le hace preguntas. El DHS toma la decisión.",
+  whyLoading: "Cargando la revisión de reglas…",
   whyError: "No pudimos cargar la explicación.",
   whyOffline: "Explicación de muestra con reglas de demostración sin conexión, no del motor de reglas real.",
   pathFacts: "Lo que sabemos",
-  pathRule: "Regla que decidió",
+  pathRule: "Regla principal",
   pathVerdict: "Resultado",
-  pathNoRule: "Ninguna regla ha decidido todavía",
+  pathNoRule: "Ninguna regla se aplica todavía",
   pathFactsCount: "{n} datos",
-  whyDeciding: "Reglas que decidieron esto",
+  whyDeciding: "Reglas detrás de este resultado",
   whySupporting: "Otras reglas que también se aplican",
   whyNeedsFact: "Preguntas por terminar",
   whyNotApply: "Reglas que no se aplican a usted",
@@ -610,7 +626,7 @@ const es: Record<MessageKey, string> = {
   packetReady: "Su paquete se descargó.",
   packetError: "No pudimos preparar su paquete. Inténtelo de nuevo.",
   disclaimerFallback:
-    "CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. Revise sus cartas y hable con su trabajador social.",
+    "Este sitio da información. No es asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. Revise sus cartas y hable con su trabajador social.",
 
   networkError: "No pudimos conectar con nuestro servidor. Revise su conexión e inténtelo de nuevo.",
   serverError: "Nuestro servidor tuvo un problema. Inténtelo de nuevo en un momento.",
@@ -624,7 +640,7 @@ const es: Record<MessageKey, string> = {
   heroEyebrow: "Para personas en Pensilvania con Medicaid y SNAP",
   trustFree: "Gratis",
   trustLangs: "Inglés y español",
-  trustNoSave: "No guardamos sus archivos",
+  trustNoSave: "Nuestro servidor no guarda sus archivos",
   previewLabel: "Ejemplo de un resultado",
   previewName: "James, 51 años",
   previewReason: "Cuida a su madre, que tiene demencia.",
@@ -634,8 +650,17 @@ const es: Record<MessageKey, string> = {
   personaDoc: "1 documento de muestra",
 
   consentTitle: "Antes de agregar documentos",
-  consentBody:
-    "Para leer sus documentos, enviamos las fotos a un modelo de inteligencia artificial (IA). CoverageKeeper no guarda sus documentos, fotos ni respuestas. Cuando cierre esta página, se borran.",
+  consentLive:
+    "Para leer sus documentos, nuestro servidor los envía a {provider}, una empresa de inteligencia artificial (IA). {provider} los guarda por un tiempo limitado según sus propios términos. Nuestro servidor no los guarda. Esta página los olvida cuando usted la cierra.",
+  consentUnknown:
+    "Para leer sus documentos, nuestro servidor puede enviarlos a una empresa de inteligencia artificial, o IA (Anthropic o Google). Esa empresa los guarda por un tiempo limitado según sus propios términos. Nuestro servidor no los guarda. Esta página los olvida cuando usted la cierra.",
+  consentGeminiFree:
+    "Este sitio puede estar en el plan gratis de Google. En ese plan, Google puede usar sus archivos para mejorar sus productos, y su personal puede leerlos. Agregue solo documentos de muestra inventados.",
+  consentDemo:
+    "Este sitio está en modo de demostración. Sus archivos van a nuestro servidor, pero no se envían a ninguna empresa de IA. Nuestro servidor no los guarda. Esta página los olvida cuando usted la cierra.",
+  consentOffline:
+    "Esta es una demostración sin conexión. Sus archivos se quedan en este dispositivo. No se envía nada a nuestro servidor ni a ninguna empresa de IA.",
+  consentProviderTerms: "Lea cómo {provider} maneja los datos",
   consentLink: "Lea la página de privacidad",
 
   confirmTitle: "Revise lo que leímos",
@@ -661,7 +686,7 @@ const es: Record<MessageKey, string> = {
 
   guardChecked: "{n} números revisados con sus documentos",
   guardCheckedOne: "1 número revisado con sus documentos",
-  guardCaught: "Detectado y quitado, no coincidía con sus documentos: {list}",
+  guardCaught: "Lo vimos y lo quitamos porque no era igual a sus documentos: {list}",
   guardFallback: "Revisamos esta respuesta dos veces",
   guardFallbackHelp:
     "Un número de la primera respuesta no coincidía con sus documentos, así que la cambiamos por una respuesta que pudimos revisar.",
@@ -673,15 +698,15 @@ const es: Record<MessageKey, string> = {
   pendingRemoved: "Quitado: {fact}.",
   chatStarting: "Empezando la conversación…",
 
-  decidedBadge: "Lo decidieron las reglas, no la IA",
+  decidedBadge: "Revisado por el motor de reglas, no por la IA",
   decidedWhat: "¿Qué significa esto?",
   decidedHelp:
-    "Este resultado viene de reglas fijas escritas a partir de la ley. Las mismas respuestas siempre dan el mismo resultado. La IA solo ayuda a leer sus documentos y hacer preguntas. Nunca decide su resultado.",
+    "Este resultado viene de reglas fijas escritas a partir de la ley. Las mismas respuestas siempre dan el mismo resultado. La IA solo ayuda a leer sus documentos y hacer preguntas. No elige su resultado. El DHS toma la decisión.",
   decidedSource: "Fuente: {v}",
 
   feedbackTitle: "¿Fue correcto?",
   feedbackPrototype: "Prototipo",
-  feedbackIntro: "Díganos si esto coincide con su situación. Nos ayuda a mejorar CoverageKeeper.",
+  feedbackIntro: "Díganos si esto es como su caso. Nos ayuda a mejorar este sitio.",
   feedbackYes: "Sí, se ve bien",
   feedbackNo: "No, algo está mal",
   feedbackNoteLabel: "¿Algo que debamos saber? (opcional)",
@@ -693,13 +718,13 @@ const es: Record<MessageKey, string> = {
   insightsEyebrow: "Medido con datos públicos",
   insightsTitle: "Por qué esto importa en Pensilvania",
   insightsHeadline:
-    "Unos {n} estudiantes universitarios de PA (±{moe}) parecen calificar para SNAP según las reglas para estudiantes, pero viven en hogares que no reciben SNAP.",
+    "Unos {n} universitarios de PA (±{moe}) parecen calificar para SNAP con las reglas para estudiantes. Pero viven en hogares que no reciben SNAP.",
   insightsShareLabel: "de estudiantes que califican no reciben SNAP",
   insightsSharePts: "±{n} puntos",
   insightsMapAlt:
     "Mapa de Pensilvania sombreado por región. Muestra qué parte de los estudiantes universitarios que probablemente califican para SNAP viven en hogares sin SNAP. El condado de Allegheny y el centro de PA son los más oscuros, con 80% o más. Los suburbios del sureste y el centro-sur están entre 75 y 80%. El noreste y Lehigh Valley y el noroeste están entre 70 y 75%. Filadelfia y el suroeste son los más claros, entre 65 y 70%. Los mismos números están en la gráfica que aparece arriba del mapa.",
   insightsMapCaption: "Más oscuro significa que más estudiantes que probablemente califican no reciben SNAP. Los números son los mismos que en la gráfica de arriba.",
-  insightsChartTitle: "Porcentaje de estudiantes que probablemente califican y viven en hogares sin SNAP, por región",
+  insightsChartTitle: "Parte de los estudiantes que parecen calificar y viven en hogares sin SNAP, por región",
   insightsChartNote: "Las regiones con menos estudiantes encuestados tienen márgenes de error más amplios.",
   insightsChartState: "En todo el estado: cerca del {pct}%.",
   insightsLegendBar: "Porcentaje estimado",
@@ -743,14 +768,14 @@ const es: Record<MessageKey, string> = {
   summarySpoken: "{program}: {status}. {help}",
   summaryDeadlineSpoken: "Fecha límite: {date}.",
   calendarAdd: "Agregar la fecha límite de {program} a mi calendario",
-  calendarHelp: "Descarga un archivo de calendario con un recordatorio 7 días antes.",
+  calendarHelp: "Baja un archivo de calendario con un aviso 7 días antes.",
   calendarEventTitle: "Fecha límite de {program} (CoverageKeeper)",
   calendarEventBody:
     "Último día para responder sobre {program}: {date}. Revise su carta del DHS para ver la fecha exacta. Este recordatorio viene de CoverageKeeper, un proyecto estudiantil, no del DHS de Pensilvania.",
   calendarAlarm: "Fecha límite de {program} en 7 días",
   calendarDone: "Se descargó el archivo de calendario.",
   scriptTitle: "Qué decirle al DHS",
-  scriptIntro: "Frases cortas que puede decir o marcar cuando el DHS le pregunte. Cada una viene de una regla que usted cumple.",
+  scriptIntro: "Frases cortas que puede decir o marcar cuando el DHS le pregunte. Cada una viene de una regla que parece aplicarse a usted.",
   scriptNoAi: "Escrito con plantillas fijas, no por IA",
   scriptRule: "Regla {id}",
   scriptCopy: "Copiar",
@@ -760,8 +785,11 @@ const es: Record<MessageKey, string> = {
   scriptSourceDhs: "Fuente: preguntas frecuentes del DHS de Pensilvania sobre los cambios de Medicaid",
 
   // Simple results, footer and legal pages
-  verdictReason: "Por qué: {reason}",
-  verdictHolding: "Lo que lo detiene: {reason}",
+  verdictExempt: "Según lo que nos dijo, parece que se aplica esta exención: {reason}. El DHS toma la decisión.",
+  verdictCompliant:
+    "Según lo que nos dijo, parece que cumple la regla de trabajo de esta forma: {reason}. El DHS toma la decisión.",
+  verdictAtRisk: "Según lo que nos dijo, puede que todavía no cumpla esto: {reason}. El DHS toma la decisión.",
+  verdictNeeds: "Todavía no podemos saberlo. Esto es lo que falta: {reason}.",
   ctaAnswer: "Conteste {n} preguntas más",
   ctaAnswerOne: "Conteste 1 pregunta más",
   discWhy: "Por qué este resultado",
@@ -808,7 +836,7 @@ const es: Record<MessageKey, string> = {
   aboutRulesTitle: "Reglas que usamos",
   aboutEstimate: "Sobre esta estimación",
   insightsSourceShort: "Census ACS 2023, estimación",
-  insightsSimple: "Cerca de 3 de cada 4 universitarios de Pensilvania que probablemente califican viven en un hogar que no recibe SNAP.",
+  insightsSimple: "Cerca de 3 de cada 4 universitarios de Pensilvania que parecen calificar viven en un hogar que no recibe SNAP.",
   scriptHeading: "Para {program}, diga:",
   scriptBring: "Lleve o guarde: {items}.",
   scriptAnswerBy: "Responda al DHS antes del {date}.",
@@ -846,18 +874,38 @@ export const programLabels: Record<Lang, Record<Program, string>> = {
   es: { medicaid: "Medicaid", snap: "SNAP (ayuda para comida)" },
 };
 
+// `label` is the short chip. It says what the check found, not what DHS will decide.
+// `help` is the sentence that goes with it: tied to what the person told us, and it says who decides.
 export const statusLabels: Record<Lang, Record<Status, { label: string; help: string }>> = {
   en: {
-    exempt: { label: "Exempt", help: "You don't have to meet the work rule." },
-    compliant: { label: "Meets the rule", help: "You meet the rule now. Keep your proof." },
-    at_risk: { label: "At risk", help: "You may lose benefits unless something changes." },
-    needs_info: { label: "Needs more info", help: "We need a few more answers to be sure." },
+    exempt: {
+      label: "Looks exempt",
+      help: "Based on what you told us, an exemption appears to apply. DHS makes the decision.",
+    },
+    compliant: {
+      label: "Looks like you meet the rule",
+      help: "Based on what you told us, you appear to meet the work rule. Keep your proof. DHS makes the decision.",
+    },
+    at_risk: {
+      label: "At risk",
+      help: "Based on what you told us, you may not meet the work rule yet. You could lose benefits if nothing changes. DHS makes the decision.",
+    },
+    needs_info: { label: "We need more info", help: "We need a few more answers before we can check this." },
   },
   es: {
-    exempt: { label: "Exento/a", help: "No tiene que cumplir la regla de trabajo." },
-    compliant: { label: "Cumple la regla", help: "Ahora cumple la regla. Guarde sus pruebas." },
-    at_risk: { label: "En riesgo", help: "Podría perder beneficios si nada cambia." },
-    needs_info: { label: "Falta información", help: "Necesitamos unas respuestas más para estar seguros." },
+    exempt: {
+      label: "Posible exención",
+      help: "Según lo que nos dijo, parece que una exención se aplica. El DHS toma la decisión.",
+    },
+    compliant: {
+      label: "Parece que cumple la regla",
+      help: "Según lo que nos dijo, parece que cumple la regla de trabajo. Guarde sus pruebas. El DHS toma la decisión.",
+    },
+    at_risk: {
+      label: "En riesgo",
+      help: "Según lo que nos dijo, puede que todavía no cumpla la regla de trabajo. Podría perder beneficios si nada cambia. El DHS toma la decisión.",
+    },
+    needs_info: { label: "Falta información", help: "Nos faltan unas respuestas para poder revisar esto." },
   },
 };
 

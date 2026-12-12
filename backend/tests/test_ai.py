@@ -589,3 +589,21 @@ def test_live_interview_prompt_without_missing_facts_has_no_priority_note(live, 
     mock_structured(monkeypatch, {"reply": "Hi?", "facts_update": {}, "done": False}, calls)
     client.post("/api/interview", json={"messages": [], "facts": {}})
     assert "could not decide yet" not in calls[0][1]["system"]
+
+
+def test_bad_model_output_is_logged_without_what_the_model_read(caplog):
+    """The privacy page says the log holds no document text. pydantic's own error message
+    quotes the bad value, so the log line names only the field and the kind of error."""
+    from app.ai.extract import parse_model_output
+
+    raw = {
+        "doc_type": "paystub",
+        "summary": "A pay stub.",
+        "facts_update": {"age": "thirty four, JANE ROE, 123 Main St"},
+        "confidence": 0.9,
+    }
+    with caplog.at_level("WARNING", logger="app.ai.extract"):
+        doc = parse_model_output(raw, "stub.png")
+    assert doc.doc_type.value == "other"  # the fallback result
+    assert "bad model output" in caplog.text and "age" in caplog.text
+    assert "JANE ROE" not in caplog.text and "Main St" not in caplog.text

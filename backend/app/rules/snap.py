@@ -508,10 +508,10 @@ RULES: list[Rule] = [
         yes="You get a disability benefit, or you have a VA disability rating of 10% or more. "
         "Pennsylvania treats that as unable to work, so you do not have to meet the SNAP work "
         "rule. The VA rating has to be your own, not a survivor benefit.",
-        no="You do not get a disability benefit and do not have a VA disability rating of 10% "
-        "or more, so this exemption does not fit.",
-        unknown="Do you get a disability benefit? This includes Social Security Disability, "
-        "SSI, a VA disability rating of 10% or more, disability Medical Assistance, or a "
+        no="You do not get a disability benefit. You also do not have a VA disability rating "
+        "of 10% or more. So this exemption does not fit.",
+        unknown="Do you get a disability benefit? These count: Social Security Disability. "
+        "SSI. A VA disability rating of 10% or more. Disability Medical Assistance. A "
         "disability pension from a job. If yes, you do not have to meet the SNAP work rule.",
         evidence_needed=(
             "Award letter for the benefit (Social Security, SSI, VA rating or pension)",
@@ -634,7 +634,7 @@ RULES: list[Rule] = [
         predicate=_flag("receiving_unemployment"),
         yes="You get or applied for unemployment benefits. You do not have to meet the SNAP "
         "work rule while you follow the unemployment rules.",
-        no="You are not getting unemployment benefits, so this exemption does not fit.",
+        no="You are not getting unemployment benefits. So this exemption does not fit.",
         unknown="Do you get unemployment benefits, or did you apply? If yes, you may not "
         "have to meet the SNAP work rule.",
         evidence_needed=("Unemployment Compensation award or application notice",),
@@ -884,11 +884,11 @@ RULES: list[Rule] = [
         "exemption (7 CFR 273.5(b)(11)).",
         no="You are not in a program on DHS's approved list. The list is not complete: if your "
         "school says its program should count, ask your County Assistance Office.",
-        unknown="Which program are you in, and at which school? TRIO Upward Bound, GEAR UP, "
-        "ELECT, Title II Adult Basic Education, Chafee grants, Act 101 and FosterEd count at "
-        "any school. TRIO Student Support Services counts only at the University of "
-        "Pittsburgh and PennWest (California, Clarion, Edinboro). TRIO McNair and Kessler "
-        "Scholars count only at the University of Pittsburgh.",
+        unknown="Which program are you in, and at which school? These count at any school: "
+        "TRIO Upward Bound, GEAR UP, ELECT, Title II Adult Basic Education, Chafee grants, "
+        "Act 101 and FosterEd. TRIO Student Support Services counts only at two schools. "
+        "They are the University of Pittsburgh and PennWest (California, Clarion, Edinboro). "
+        "TRIO McNair and Kessler Scholars count only at the University of Pittsburgh.",
         evidence=("Letter from the program (Act 101, TRIO, Chafee ...) confirming you take part",),
     ),
     _stu(
