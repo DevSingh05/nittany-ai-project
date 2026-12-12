@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check:palette": "node scripts/check-palette.mjs",
-    "check:readability": "node scripts/readability.mjs"
+    "check:readability": "cd ../backend && uv run python -m evals.run_readability"
   },
   "dependencies": {
     "lucide-react": "^1.89.0",
