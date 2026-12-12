@@ -139,6 +139,7 @@ export function InterviewStep({
               onChange={(e) => setDraft(e.target.value)}
               placeholder={t(lang, "typeAnswer")}
               autoComplete="off"
+              maxLength={2000} // MAX_MESSAGE_CHARS in backend/app/schemas.py
               className="min-h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface px-4 text-base text-ink placeholder:text-stone-500 focus:border-brand"
             />
             <Button type="submit" disabled={!draft.trim() || pending} aria-label={t(lang, "send")} className="px-4">

@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     # Demo only: corrupt one number in every interview draft so the provenance guard catches it.
     # Set on the server (GUARD_TAMPER=true). There is no request field for it.
     guard_tamper: bool = False
+    # In-process rate limit on /api/documents/extract and /api/interview (app/api/limits.py).
+    # "auto" = off in demo mode, on when a live model key is set. "on" / "off" force it.
+    rate_limit: str = "auto"
+    rate_limit_extract_per_minute: int = 6
+    rate_limit_interview_per_minute: int = 30
 
 
 @lru_cache

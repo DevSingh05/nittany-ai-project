@@ -2,11 +2,12 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from app.ai.extract import extract_document
 from app.ai.interview import run_interview
+from app.api.limits import rate_limit
 from app.demo.personas import list_personas
 from app.rules.engine import evaluate as evaluate_facts
 from app.rules.explain import (
@@ -53,13 +54,19 @@ def whatif_route(req: WhatIfRequest) -> WhatIfResponse:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/documents/extract", response_model=ExtractedDocument)
+@router.post(
+    "/documents/extract",
+    response_model=ExtractedDocument,
+    dependencies=[Depends(rate_limit("extract"))],
+)
 async def extract(file: Annotated[UploadFile, File()]) -> ExtractedDocument:
     """Claude vision extraction (app/extract.py)."""
     return await extract_document(file)
 
 
-@router.post("/interview", response_model=InterviewResponse)
+@router.post(
+    "/interview", response_model=InterviewResponse, dependencies=[Depends(rate_limit("interview"))]
+)
 def interview(req: InterviewRequest) -> InterviewResponse:
     """Claude interviewer (app/interview.py). Never decides eligibility."""
     return run_interview(req)

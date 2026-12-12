@@ -165,19 +165,27 @@ class EvaluateResponse(BaseModel):
 # ---------- Interview (Claude) ----------
 
 
+# Request size limits (issue #87). Generous for a real conversation, small enough that one request
+# cannot carry megabytes of text into a model call. The scripted interview asks at most 8 questions.
+MAX_MESSAGE_CHARS = 2000  # one chat message
+MAX_MESSAGES = 60  # messages in one /api/interview request
+MAX_DOCUMENTS = 12  # extracted documents in one request
+MAX_MISSING_FACTS = 80  # more than the number of Facts fields
+
+
 class ChatMessage(BaseModel):
     role: str  # "user" | "assistant"
-    content: str
+    content: str = Field(max_length=MAX_MESSAGE_CHARS)
 
 
 class InterviewRequest(BaseModel):
-    messages: list[ChatMessage]
+    messages: list[ChatMessage] = Field(max_length=MAX_MESSAGES)
     facts: Facts
     lang: Lang = Lang.en
     # Facts field names (from ProgramResult.missing_facts) to ask about first.
-    missing_facts: list[str] = Field(default_factory=list)
+    missing_facts: list[str] = Field(default_factory=list, max_length=MAX_MISSING_FACTS)
     # Extracted documents, so the provenance guard can accept numbers that come from them.
-    documents: list[ExtractedDocument] = Field(default_factory=list)
+    documents: list[ExtractedDocument] = Field(default_factory=list, max_length=MAX_DOCUMENTS)
 
 
 class GuardReport(BaseModel):
@@ -215,7 +223,7 @@ class InterviewResponse(BaseModel):
 class PacketRequest(BaseModel):
     facts: Facts
     results: list[ProgramResult]
-    documents: list[ExtractedDocument] = Field(default_factory=list)
+    documents: list[ExtractedDocument] = Field(default_factory=list, max_length=MAX_DOCUMENTS)
     lang: Lang = Lang.en
     name: str | None = None
     # Extra pages after the main packet. None = include only when relevant to this person.

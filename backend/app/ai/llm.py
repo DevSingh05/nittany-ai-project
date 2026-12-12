@@ -43,6 +43,12 @@ def provider() -> str:
     return "anthropic"
 
 
+def key_set() -> bool:
+    """True when the provider in use has an API key configured."""
+    s = get_settings()
+    return bool(s.anthropic_api_key if provider() == "anthropic" else s.gemini_api_key)
+
+
 def complete(prompt: str, *, system: str = "", heavy: bool = False, max_tokens: int = 2048) -> str:
     if provider() == "gemini":
         return _gemini_generate([{"role": "user", "content": prompt}], system, max_tokens)
