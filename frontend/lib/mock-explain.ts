@@ -1,3 +1,4 @@
+// OFFLINE DEMO ONLY (see lib/mock.ts). Reached only through lib/offline-demo.ts when NEXT_PUBLIC_USE_MOCKS=true.
 // Offline stand-ins for POST /api/explain and POST /api/whatif.
 // They read the same demo rules that power mockEvaluate (lib/mock.ts), so the trace always agrees with the
 // result cards. The logic mirrors backend/app/rules/explain.py: deciding rules first, facts read per rule,

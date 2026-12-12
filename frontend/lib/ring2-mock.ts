@@ -1,3 +1,4 @@
+// OFFLINE DEMO ONLY (see lib/mock.ts). Reached only through lib/offline-demo.ts when NEXT_PUBLIC_USE_MOCKS=true.
 // Offline stand-ins for the next-step endpoints. backend/app/ring2.py is the source of truth.
 // These mirror its structure with shorter text so DEMO_MODE works without a server.
 import { buildPdf } from "./mock";

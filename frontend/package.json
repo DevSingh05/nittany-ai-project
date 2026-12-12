@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "check:palette": "node scripts/check-palette.mjs",
     "check:readability": "node scripts/readability.mjs"
   },
@@ -24,7 +26,8 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.9.1"
 }

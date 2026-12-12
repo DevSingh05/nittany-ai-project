@@ -17,7 +17,6 @@ import {
   Scale,
   ThumbsDown,
   ThumbsUp,
-  TriangleAlert,
 } from "lucide-react";
 import { useId, useState } from "react";
 import { formatDate, programLabels, statusLabels, t } from "@/lib/i18n";
@@ -38,6 +37,7 @@ import {
   Tag,
   daysBetween,
   useToday,
+  ErrorNotice,
 } from "@/components/shared/ui";
 
 type Packet = {
@@ -91,6 +91,7 @@ export function ResultsStep({
         <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border border-danger p-5 text-danger">
           <p className="font-semibold">{t(lang, "resultsError")}</p>
           <p className="text-sm">{error}</p>
+          <p className="text-sm">{t(lang, "resultsErrorNote")}</p>
           <Button variant="secondary" onClick={onRetry}>
             <RefreshCw aria-hidden className="size-4" />
             {t(lang, "tryAgain")}
@@ -98,7 +99,8 @@ export function ResultsStep({
         </div>
       )}
 
-      {result && !loading && (
+      {/* A result is shown only when the last check worked. Never beside an error. */}
+      {result && !loading && !error && (
         <ResultBody
           lang={lang}
           facts={facts}
@@ -137,7 +139,7 @@ function ResultBody({
     .sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
   const [calendarDone, setCalendarDone] = useState(false);
   const studentPath = facts.higher_education_student === true && (facts.programs ?? []).includes("snap");
-  const showScript = Boolean(script && script.scripts.length > 0);
+  const showScript = Boolean(script.data && script.data.scripts.length > 0);
 
   return (
     <>
@@ -163,7 +165,7 @@ function ResultBody({
               {packet.state === "building" ? t(lang, "packetBuilding") : t(lang, "packetDownload")}
             </Button>
             <CalendarLink results={result.results} lang={lang} onDone={() => setCalendarDone(true)} />
-            <PacketStatus lang={lang} state={packet.state} />
+            <PacketStatus lang={lang} state={packet.state} onRetry={packet.onDownload} />
             <div aria-live="polite">
               {calendarDone && (
                 <p className="flex items-center gap-2 text-sm font-medium text-ok">
@@ -194,10 +196,15 @@ function ResultBody({
           <WhyList results={result.results} lang={lang} onAnswer={onMoreQuestions} />
         </Disclosure>
 
-        {showScript && script && (
+        {script.failed && (
+          <Disclosure title={t(lang, "discTell")} icon={MessageSquareQuote}>
+            <ErrorNotice message={t(lang, "scriptError")} retryLabel={t(lang, "tryAgain")} onRetry={script.retry} />
+          </Disclosure>
+        )}
+        {showScript && script.data && (
           <Disclosure title={t(lang, "discTell")} icon={MessageSquareQuote}>
             <ScriptCard
-              script={script}
+              script={script.data}
               lang={lang}
               results={result.results}
               name={packet.name}
@@ -326,7 +333,7 @@ function DateLine({ iso, program, lang }: { iso: string; program: string; lang: 
   );
 }
 
-function PacketStatus({ lang, state }: { lang: Lang; state: Packet["state"] }) {
+function PacketStatus({ lang, state, onRetry }: { lang: Lang; state: Packet["state"]; onRetry: () => void }) {
   return (
     <div aria-live="polite">
       {state === "done" && (
@@ -336,10 +343,7 @@ function PacketStatus({ lang, state }: { lang: Lang; state: Packet["state"] }) {
         </p>
       )}
       {state === "error" && (
-        <p role="alert" className="flex items-center gap-2 text-sm font-medium text-danger">
-          <TriangleAlert aria-hidden className="size-5" />
-          {t(lang, "packetError")}
-        </p>
+        <ErrorNotice message={t(lang, "packetError")} retryLabel={t(lang, "tryAgain")} onRetry={onRetry} />
       )}
     </div>
   );
