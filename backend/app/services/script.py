@@ -95,16 +95,22 @@ SAY: dict[str, dict[Lang, str]] = {
         Lang.es: "Estuve en cuidado de crianza (foster care) y tengo menos de 26 años.",
     },
     "MA-EX-SNAP": {
-        Lang.en: "I get SNAP and I meet the SNAP work rules.",
-        Lang.es: "Recibo SNAP y cumplo las reglas de trabajo de SNAP.",
+        # DHS: "Receiving SNAP and subject to SNAP work requirements".
+        Lang.en: "I get SNAP and I am subject to the SNAP work requirement.",
+        Lang.es: "Recibo SNAP y estoy sujeto al requisito de trabajo de SNAP.",
+    },
+    "MA-EX-TANF": {
+        Lang.en: "I am meeting TANF work requirements.",
+        Lang.es: "Cumplo los requisitos de trabajo de TANF.",
     },
     "MA-CE-HOURS": {
         Lang.en: "I work, volunteer or do job training at least 80 hours a month.",
         Lang.es: "Trabajo, hago voluntariado o capacitación laboral al menos 80 horas al mes.",
     },
     "MA-CE-INCOME": {
-        Lang.en: f"I earn at least {_INCOME} a month from work.",
-        Lang.es: f"Gano al menos {_INCOME} al mes por mi trabajo.",
+        # DHS: "their household's monthly income if it is at least $580 each month".
+        Lang.en: f"My household's income is at least {_INCOME} a month before taxes.",
+        Lang.es: f"El ingreso de mi hogar es de al menos {_INCOME} al mes antes de impuestos.",
     },
     "MA-CE-SCHOOL": {
         Lang.en: "I am enrolled in school at least half-time.",
@@ -119,6 +125,29 @@ SAY: dict[str, dict[Lang, str]] = {
         Lang.es: "Cuido a una persona que no puede cuidarse sola.",
     },
     "SNAP-EX-PREGNANT": {Lang.en: "I am pregnant.", Lang.es: "Estoy embarazada."},
+    "SNAP-EX-HOMELESS": {
+        Lang.en: "I am homeless.",
+        Lang.es: "No tengo hogar.",
+    },
+    "SNAP-EX-DV": {
+        Lang.en: "I am unable to work because of domestic violence.",
+        Lang.es: "No puedo trabajar debido a la violencia doméstica.",
+    },
+    "SNAP-EX-DISABILITY-BENEFIT": {
+        Lang.en: "I get a disability benefit, or I have a VA disability rating of 10% or more.",
+        Lang.es: "Recibo un beneficio por discapacidad, o tengo una calificación de "
+        "discapacidad del VA de 10% o más.",
+    },
+    "SNAP-EX-TANF": {
+        Lang.en: "I am meeting TANF work requirements.",
+        Lang.es: "Cumplo los requisitos de trabajo de TANF.",
+    },
+    "SNAP-EX-RETURN-60": {
+        Lang.en: "I worked in the last six months and I expect to return to work, at least "
+        "20 hours a week, within 60 days.",
+        Lang.es: "Trabajé en los últimos seis meses y espero volver a trabajar, al menos 20 "
+        "horas a la semana, dentro de 60 días.",
+    },
     "SNAP-CE-HOURS": {
         Lang.en: "I work, volunteer or take part in a work program at least 80 hours a month.",
         Lang.es: "Trabajo, hago voluntariado o participo en un programa de trabajo al menos "

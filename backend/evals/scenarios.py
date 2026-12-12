@@ -1,10 +1,14 @@
 """Labeled scenarios for the rules engine.
 
 Each expected status was written from the policy text (H.R. 1, 42 CFR 435.551-558,
-7 U.S.C. 2015, 7 CFR 273.5/273.7/273.24 and PA DHS guidance), not by running the engine.
-Every case starts from BASE: a fully described 35-year-old who meets no exemption and has no
-qualifying hours, income or school. One or two facts are then changed, the way a caseworker
-would reason about "what if this person also ...".
+7 U.S.C. 2015, 7 CFR 273.5/273.7/273.24, the PA DHS SNAP Handbook chapters 514, 535 and 536,
+and PA DHS guidance), not by running the engine. These are our own labels: the same people
+wrote the rules and the cases, so a pass shows the code matches our reading, not that the
+reading is right.
+Every case starts from BASE: a fully described 35-year-old who lives alone, meets no exemption
+and has no qualifying hours, income or school. One or two facts are then changed, the way a
+caseworker would reason about "what if this person also ...". Because the person lives alone,
+household income equals their own earnings unless a case sets it.
 
 Statuses: exempt (work rule doesn't apply), compliant (meets it), at_risk (doesn't meet it,
 no exemption), needs_info (can't decide without another fact).
@@ -47,6 +51,14 @@ BASE: dict[str, Any] = {
     "child_6_to_11_without_care": False,
     "single_parent_child_under_12": False,
     "meal_plan_meals_per_week": 0,
+    # Facts added for issue #84 (SNAP Handbook 536.2 / 535.3 / 536 Appendix B, DHS FAQ 2,
+    # 42 CFR 435.554). All "no" for the base person.
+    "domestic_violence_survivor": False,
+    "receives_disability_benefits": False,
+    "meeting_tanf_work_rules": False,
+    "expects_return_to_work_60_days": False,
+    "receives_snap": False,
+    "snap_time_limited": False,
 }
 
 # A 20-year-old half-time college student with a 10 hr/month non-work-study job and no meal plan.
@@ -71,6 +83,8 @@ class Case:
 
     def facts(self) -> dict[str, Any]:
         f = {**BASE, **self.change}
+        # Lives alone: household income is the person's own earnings unless the case says so.
+        f.setdefault("household_monthly_income", f["monthly_earned_income"])
         for name in self.unset:
             f[name] = None
         f["programs"] = [p.value for p in (self.programs or (self.program,))]
@@ -112,8 +126,26 @@ CASES: list[Case] = [
          {"caregiver_of_disabled_person": True}),
     Case("ma-pregnant", MA, E, "Pregnant or postpartum.", {"pregnant_or_postpartum": True}),
     Case("ma-frail", MA, E, "Medically frail.", {"medically_frail": True}),
-    Case("ma-disability", MA, E, "Disability that limits daily activities (435.554(c)(5)).",
+    Case("ma-disability", MA, N,
+         "A disability in general is not one of the five medically frail categories; ask which "
+         "(435.554(c)(5)(i)(A)-(E)). Was `exempt` before issue #84.",
          {"has_disability": True}),
+    Case("ma-disability-adl", MA, E,
+         "Disability that significantly impairs an activity of daily living (435.554(c)(5)(i)(D)); "
+         "no separate work-impairment test after Massachusetts v. Oz (D. Mass. Oct. 29 2026).",
+         {"has_disability": True, "adl_limiting_disability": True}),
+    Case("ma-frail-ssa-disabled", MA, E, "Blind or disabled under SSA sec. 1614 ((c)(5)(i)(A)).",
+         {"blind_or_ssa_disabled": True}),
+    Case("ma-frail-sud", MA, E, "Substance use disorder, not in treatment ((c)(5)(i)(B)).",
+         {"substance_use_disorder": True}),
+    Case("ma-frail-mental", MA, E, "Disabling mental disorder ((c)(5)(i)(C)).",
+         {"disabling_mental_disorder": True}),
+    Case("ma-frail-serious-condition", MA, E, "Serious or complex medical condition ((c)(5)(i)(E)).",
+         {"serious_complex_condition": True}),
+    Case("ma-frail-all-no", MA, R, "Has a disability but none of the five categories fits.",
+         {"has_disability": True, "blind_or_ssa_disabled": False,
+          "substance_use_disorder": False, "disabling_mental_disorder": False,
+          "adl_limiting_disability": False, "serious_complex_condition": False}),
     Case("ma-sud", MA, E, "In substance use disorder treatment.", {"in_sud_treatment": True}),
     Case("ma-va-100", MA, E, "Veteran with a total (100%) VA disability rating.",
          {"veteran": True, "va_total_disability": True}),
@@ -126,8 +158,49 @@ CASES: list[Case] = [
          {"former_foster_youth_under_26": True, "age": 24}),
     Case("ma-inpatient", MA, E, "Recent hospital or inpatient stay (PA hardship exception).",
          {"recent_hospital_or_inpatient": True}),
-    Case("ma-meets-snap", MA, E, "Meets SNAP work rules, so exempt from Medicaid's (435.554(c)(7)).",
-         {"monthly_work_hours": 85}, programs=(SNAP, MA)),
+    Case("ma-meets-snap", MA, E,
+         "Gets SNAP and meets the SNAP work rule: excluded from Medicaid's (435.554(c)(7); DHS "
+         "FAQ 2).",
+         {"monthly_work_hours": 85, "receives_snap": True}, programs=(SNAP, MA)),
+    Case("ma-snap-selected-not-received", MA, C,
+         "Asked us to check SNAP but does not get SNAP: MA-EX-SNAP does not apply; 85 hours "
+         "still meets Medicaid's own rule.",
+         {"monthly_work_hours": 85, "receives_snap": False}, programs=(SNAP, MA)),
+    Case("ma-snap-time-limited", MA, E,
+         "Not meeting the SNAP work rule but in the three time-limited SNAP months (DHS FAQ 2).",
+         {"receives_snap": True, "snap_time_limited": True}, programs=(SNAP, MA)),
+    Case("ma-snap-time-limited-ma-only", MA, E,
+         "Same person, asking about Medicaid only: getting SNAP is a fact, not a program choice.",
+         {"receives_snap": True, "snap_time_limited": True}),
+    Case("ma-snap-exempt-not-excluded", MA, R,
+         "Gets SNAP but is exempt from the SNAP work rule (homeless), so not 'subject to' it; "
+         "homelessness is not a Medicaid exemption.",
+         {"receives_snap": True, "homeless": True}, programs=(SNAP, MA)),
+    Case("ma-snap-receipt-unknown", MA, N,
+         "Checking both programs, but we do not know if they get SNAP. If they do and are in "
+         "their time-limited months, they are excluded; so ask.",
+         unset=("receives_snap",), programs=(SNAP, MA)),
+    Case("ma-tanf-work", MA, E, "Meeting TANF work requirements (435.554(c)(6)).",
+         {"receiving_tanf": True, "meeting_tanf_work_rules": True}),
+    Case("ma-tanf-only", MA, R, "Gets TANF but is not meeting its work requirements.",
+         {"receiving_tanf": True, "meeting_tanf_work_rules": False}),
+    Case("ma-tanf-compliance-unknown", MA, N, "Gets TANF; whether the work rules are met is unknown.",
+         {"receiving_tanf": True}, unset=("meeting_tanf_work_rules",)),
+    Case("ma-household-income", MA, C,
+         "Own earnings $200, household income $900: the test is household income (435.552(f)(2)).",
+         {"monthly_work_hours": 20, "monthly_earned_income": 200,
+          "household_monthly_income": 900}),
+    Case("ma-household-income-low", MA, R, "Household income $579 is below $580.",
+         {"monthly_work_hours": 20, "monthly_earned_income": 200,
+          "household_monthly_income": 579}),
+    Case("ma-household-income-unknown", MA, N,
+         "Own earnings $200; household income unknown, so the income test can't be decided.",
+         {"monthly_work_hours": 20, "monthly_earned_income": 200},
+         unset=("household_monthly_income",)),
+    Case("ma-own-income-580-household-unknown", MA, C,
+         "Own earnings of $580 are part of household income, so they are enough alone.",
+         {"monthly_work_hours": 40, "monthly_earned_income": 580},
+         unset=("household_monthly_income",)),
     # ---------------- Medicaid: missing information ----------------
     Case("ma-hours-unknown", MA, N, "Hours and income unknown: can't decide yet.",
          unset=("monthly_work_hours", "monthly_earned_income")),
@@ -162,9 +235,44 @@ CASES: list[Case] = [
          {"caregiver_of_disabled_person": True}),
     Case("snap-tribal", SNAP, E, "Tribal member exemption added by H.R. 1.",
          {"tribal_member": True}),
-    Case("snap-veteran", SNAP, R, "H.R. 1 removed the veteran exemption.", {"veteran": True}),
-    Case("snap-homeless", SNAP, R, "H.R. 1 removed homelessness (statute; PA page still lists it).",
+    Case("snap-veteran", SNAP, R,
+         "The veteran exemption ended Oct 31 2025; no VA disability rating.",
+         {"veteran": True, "va_disability_rating_10_plus": False}),
+    Case("snap-veteran-va-10", SNAP, E,
+         "Veteran with a VA disability rating of 10% or more (Handbook 536.2, Qual Code 02).",
+         {"veteran": True, "va_disability_rating_10_plus": True}),
+    Case("snap-veteran-rating-unknown", SNAP, N,
+         "Veteran; disability benefits and VA rating unknown.",
+         {"veteran": True}, unset=("receives_disability_benefits",)),
+    Case("snap-disability-benefit", SNAP, E,
+         "Gets SSDI, SSI or another disability benefit (536.2, Qual Code 02).",
+         {"receives_disability_benefits": True}),
+    Case("snap-homeless", SNAP, E,
+         "PA exempts every homeless person: chronic is Qual Code 10, shorter is ETP 16 "
+         "(536.2; PFS-22526-536). Was `at_risk` before issue #84.",
          {"homeless": True}),
+    Case("snap-homeless-unknown", SNAP, N, "Housing status unknown and nothing else met.",
+         unset=("homeless",)),
+    Case("snap-dv", SNAP, E,
+         "Unable to work as a survivor of domestic violence (536.2, Qual Code 10).",
+         {"domestic_violence_survivor": True}),
+    Case("snap-tanf-work", SNAP, E,
+         "Subject to and complying with TANF work requirements (273.7(b)(1)(iii); ETP 12).",
+         {"receiving_tanf": True, "meeting_tanf_work_rules": True}),
+    Case("snap-tanf-only", SNAP, R, "Gets TANF but is not meeting its work requirements.",
+         {"receiving_tanf": True, "meeting_tanf_work_rules": False}),
+    Case("snap-return-60", SNAP, E,
+         "Worked in the last six months and expects 20+ hours a week within 60 days (536 "
+         "Appendix B, ETP 15; state discretionary).",
+         {"expects_return_to_work_60_days": True}),
+    Case("snap-age-55", SNAP, R, "PA: PEERs are 'Age 18 through 64' (536.1); 55 is covered.",
+         {"age": 55}),
+    Case("snap-foster-24", SNAP, R,
+         "The former foster youth exemption ended Oct 31 2025 (DHS briefing, Aug 26 2026).",
+         {"age": 24, "former_foster_youth_under_26": True}),
+    Case("snap-work-20-29", SNAP, C,
+         "Works 20-29 hours a week under $217.50: meeting the rule, Qual Code 5 (536.2).",
+         {"monthly_work_hours": 100, "monthly_earned_income": 800}),
     # ---------------- SNAP college students (7 CFR 273.5) ----------------
     Case("snap-student-no-exemption", SNAP, R,
          "College student 18-49, half-time, 10 hrs work, no work-study: fails the student rule.",
@@ -221,8 +329,35 @@ CASES: list[Case] = [
          {**STU, **KID},
          unset=("child_under_6", "child_6_to_11_without_care", "single_parent_child_under_12")),
     Case("snap-stu-act101", SNAP, E,
-         "Enrolled through a DHS-approved program such as Act 101 (273.5(b)(11); PA list).",
+         "Enrolled in compliance with Act 101, approved at any school (514 Appendix A).",
+         {**STU, "in_approved_ce_program": True, "ce_program": "act_101"}),
+    Case("snap-stu-program-unnamed", SNAP, N,
+         "Says they are in an approved program but not which one: can't check it against the "
+         "list.",
          {**STU, "in_approved_ce_program": True}),
+    Case("snap-stu-trio-upward-bound", SNAP, E, "TRIO Upward Bound counts at any school.",
+         {**STU, "ce_program": "trio_upward_bound", "school_name": "Penn State University"}),
+    Case("snap-stu-trio-sss-pitt", SNAP, E,
+         "TRIO SSS at the University of Pittsburgh is on the list (514 Appendix A).",
+         {**STU, "ce_program": "trio_sss", "school_name": "University of Pittsburgh"}),
+    Case("snap-stu-trio-sss-pennwest", SNAP, E, "TRIO SSS at PennWest Clarion is on the list.",
+         {**STU, "ce_program": "trio_sss", "school_name": "PennWest Clarion"}),
+    Case("snap-stu-trio-sss-other-school", SNAP, R,
+         "TRIO SSS counts 'at the following IHEs only' (Pitt, PennWest); Penn State is not one.",
+         {**STU, "ce_program": "trio_sss", "school_name": "Penn State University"}),
+    Case("snap-stu-trio-sss-branch-campus", SNAP, N,
+         "A Pitt branch campus: the list says 'University of Pittsburgh'; we can't tell if the "
+         "branch is covered, so never exempt.",
+         {**STU, "ce_program": "trio_sss",
+          "school_name": "University of Pittsburgh at Johnstown"}),
+    Case("snap-stu-trio-sss-no-school", SNAP, N, "TRIO SSS, school unknown.",
+         {**STU, "ce_program": "trio_sss"}),
+    Case("snap-stu-mcnair-pennwest", SNAP, R,
+         "TRIO McNair is approved at the University of Pittsburgh only.",
+         {**STU, "ce_program": "trio_mcnair", "school_name": "PennWest California"}),
+    Case("snap-stu-program-not-listed", SNAP, R,
+         "A program that is not on DHS's list is not a student exemption.",
+         {**STU, "ce_program": "other", "school_name": "Penn State University"}),
     Case("snap-stu-tanf", SNAP, E, "Receiving TANF (273.5(b)(3)).",
          {**STU, "receiving_tanf": True}),
     Case("snap-stu-tanf-unknown", SNAP, R,

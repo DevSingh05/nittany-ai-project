@@ -86,5 +86,5 @@ def test_checker_detects_a_worse_verdict():
 def test_report_is_clean():
     text, bad = rf.report()
     assert bad == 0
-    assert "72 of 72 verdicts unchanged" in text
+    assert "110 of 110 verdicts unchanged" in text
     assert "—" not in text and ";" not in text

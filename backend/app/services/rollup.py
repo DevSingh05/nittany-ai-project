@@ -195,6 +195,11 @@ def _row(month: str, a: _Acc | None, as_of: Date | None) -> MonthRow:
             monthly_volunteer_hours=round(a.vol, 2),
             monthly_job_training_hours=round(a.train, 2),
             monthly_earned_income=round(a.income, 2),
+            # The log holds only the person's own pay. The real test is household income
+            # (42 CFR 435.552(f)(2)), which can only be higher, so a "short" here means "your
+            # own pay alone is short". TODO(#85): the tracker rebuild should ask for household
+            # income and use the renewal window.
+            household_monthly_income=round(a.income, 2),
         )
         hours_complete, income_complete = a.hours_complete, a.income_complete
         no_entries = False

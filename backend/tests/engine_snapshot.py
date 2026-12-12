@@ -1,8 +1,18 @@
 """Builds a snapshot of every rule result for every demo persona plus boundary probes.
 
-The golden file tests/golden/engine_before_policy_pack.json was generated from the engine
-as it was before its constants moved into the state policy pack. test_policy_pack.py
-compares the engine against it, so moving constants cannot change an answer.
+tests/golden/engine_snapshot.json pins the engine's answers so that a refactor (such as moving
+constants into the state policy pack) cannot change one unnoticed. test_policy_pack.py compares
+the engine against it.
+
+A deliberate rules change has to regenerate the file and say why in the commit:
+
+    uv run python -m tests.engine_snapshot
+
+History: first taken before the policy pack existed. Regenerated Dec 12 2026 for rules version
+2026-12-12 (issue #84: SNAP Handbook exemptions, household income, SNAP link, TANF, medically
+frail). No demo persona's status changed. Two probes moved from Medicaid `exempt` to
+`compliant` (80 and 128 hours with both programs selected): choosing to check SNAP no longer
+counts as getting SNAP.
 """
 
 import hashlib
@@ -94,3 +104,11 @@ def snapshot() -> dict[str, Any]:
         dump = evaluate(facts).model_dump(mode="json", exclude={"unverified_fields"})
         out[name] = _summary(dump)
     return out
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+
+    target = Path(__file__).parent / "golden" / "engine_snapshot.json"
+    target.write_text(json.dumps(snapshot(), indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"wrote {target}")

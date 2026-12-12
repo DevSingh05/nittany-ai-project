@@ -31,6 +31,7 @@ RANK = {"at_risk": 0, "needs_info": 1, "compliant": 2, "exempt": 2}
 
 HOUR_FIELDS = ("monthly_work_hours", "monthly_volunteer_hours", "monthly_job_training_hours")
 INCOME_FIELD = "monthly_earned_income"
+HOUSEHOLD_INCOME_FIELD = "household_monthly_income"
 HOUR_STEPS = (1, 10, 40, 80, 160)
 INCOME_STEPS = (1, 100, 580, 1200)
 
@@ -163,6 +164,17 @@ def bool_fields() -> list[str]:
 # student rule (7 CFR 273.5), which can end eligibility. So it is reported on its own line.
 SCHOOL_FIELDS = ("enrolled_in_school",)
 
+# The Medicaid SNAP exclusion (42 CFR 435.554(c)(7)) covers a SNAP household member who "is not
+# exempt from a work requirement" under SNAP. So for someone who gets SNAP, gaining a SNAP
+# exemption takes that Medicaid exclusion away. The policy is not monotonic there, so people
+# who get (or may get) SNAP are checked on their own line, as are the two facts that describe
+# SNAP receipt and are not exemptions by themselves.
+SNAP_LINK_FIELDS = ("receives_snap", "snap_time_limited")
+
+
+def snap_link(facts: dict[str, Any]) -> bool:
+    return facts.get("receives_snap") is not False
+
 
 def exemption_fields() -> list[str]:
     """Yes/no Facts fields read by a rule of kind `exemption`, in either program."""
@@ -172,7 +184,7 @@ def exemption_fields() -> list[str]:
         for rule in RULES[program]:
             if rule.kind == Kind.exemption:
                 seen.update(dict.fromkeys(f for f in rule.facts if f in bools))
-    return [f for f in seen if f not in SCHOOL_FIELDS]
+    return [f for f in seen if f not in SCHOOL_FIELDS + SNAP_LINK_FIELDS]
 
 
 def _run(pairs: list[Pair], bad: Callable[[Verdict, Verdict], bool]) -> dict[str, Any]:
@@ -194,10 +206,13 @@ def _raise(fields: tuple[str, ...], steps: tuple[int, ...]) -> list[Pair]:
     ]
 
 
-def _set_true(fields: tuple[str, ...] | list[str]) -> list[Pair]:
+def _set_true(
+    fields: tuple[str, ...] | list[str], keep: Callable[[dict[str, Any]], bool] = lambda f: True
+) -> list[Pair]:
     return [
         (f"`{bid}` {field}=true", facts, {**facts, field: True})
         for bid, facts in bases()
+        if keep(facts)
         for field in fields
         if facts.get(field) is not True
     ]
@@ -215,8 +230,11 @@ def check_monotonicity() -> dict[str, Any]:
     ex = exemption_fields()
     return {
         "hours": _run(_raise(HOUR_FIELDS, HOUR_STEPS), worse),
-        "income": _run(_raise((INCOME_FIELD,), INCOME_STEPS), worse),
-        "exemption": _run(_set_true(ex), worse),
+        "income": _run(_raise((INCOME_FIELD, HOUSEHOLD_INCOME_FIELD), INCOME_STEPS), worse),
+        "exemption": _run(_set_true(ex, lambda f: not snap_link(f)), worse),
+        "snap_link": _run(
+            _set_true(ex, snap_link) + _set_true(SNAP_LINK_FIELDS), worse
+        ),
         "unknown_false": _run(_unknown_to_false(ex), newly_exempt),
         "school": _run(_set_true(SCHOOL_FIELDS), worse),
         "unknown_false_other": _run(
@@ -233,7 +251,10 @@ def sweep(field: str, top: int) -> list[tuple[int, str, str]]:
     """Medicaid status for the BASE person at every whole value 0..top. Returns the flips."""
     flips, prev = [], None
     for x in range(top + 1):
-        status = verdict({**BASE, "programs": ["medicaid"], field: x})[0][1]
+        facts = {**BASE, "programs": ["medicaid"], field: x}
+        # The base person lives alone, so household income is their own pay.
+        facts.setdefault(HOUSEHOLD_INCOME_FIELD, facts[INCOME_FIELD])
+        status = verdict(facts)[0][1]
         if prev is not None and status != prev:
             flips.append((x, prev, status))
         prev = status
@@ -317,7 +338,7 @@ def report() -> tuple[str, int]:
     core = [
         v for k in ("hours", "income", "exemption", "unknown_false") for v in mono[k]["violations"]
     ]
-    school, other = mono["school"], mono["unknown_false_other"]
+    school, other, link = mono["school"], mono["unknown_false_other"], mono["snap_link"]
 
     def row(text: str, key: str) -> str:
         return f"| {text} | {mono[key]['checked']} | {len(mono[key]['violations'])} |"
@@ -354,7 +375,7 @@ def report() -> tuple[str, int]:
         "| Property | Pairs checked | Violations |",
         "|---|---|---|",
         row("More work, volunteer or training hours never makes a verdict worse", "hours"),
-        row("More earned income never makes a verdict worse", "income"),
+        row("More earned or household income never makes a verdict worse", "income"),
         row("Setting an exemption fact to true never makes a verdict worse", "exemption"),
         row("Unknown to known-false on an exemption fact never produces exempt", "unknown_false"),
         "",
@@ -362,8 +383,8 @@ def report() -> tuple[str, int]:
         "",
         *_violations(core),
         "",
-        ("Two related checks are reported apart because the policy itself is not monotonic there. "
-        "They are not counted in the table above."),
+        ("Three related checks are reported apart because the policy itself is not monotonic "
+        "there. They are not counted in the table above."),
         "",
         (f"- Setting `enrolled_in_school` to true: {school['checked']} pairs, "
         f"{len(school['violations'])} got worse. School status is an exemption from the SNAP "
@@ -374,6 +395,13 @@ def report() -> tuple[str, int]:
         "half-time. Answering that it is not college switches off the SNAP college student rule "
         "and its meal plan check, so the school exemption they already met takes effect."),
         *[f"  - {v}" for v in other["violations"]],
+        (f"- People who get SNAP (or may), and the two SNAP receipt facts: {link['checked']} "
+        f"pairs, {len(link['violations'])} got worse. Every one is the Medicaid SNAP exclusion: "
+        "42 CFR 435.554(c)(7) covers a SNAP household member who \"is not exempt from a work "
+        "requirement\", so a new SNAP exemption (or learning the person is not in their "
+        "time-limited months) removes that Medicaid exclusion. The exemption-fact row above "
+        "covers everyone who does not get SNAP."),
+        *[f"  - {v}" for v in link["violations"]],
         "",
         "### 3. Boundary sweep",
         "",
@@ -384,7 +412,7 @@ def report() -> tuple[str, int]:
     ]
     for label, key, unit, top in (
         ("Monthly work hours", "hours", "{} hours", 160),
-        ("Monthly earned income", "income", "${}", 1200),
+        ("Monthly income (own pay, living alone)", "income", "${}", 1200),
     ):
         flips = bounds[key]
         where = ", ".join(f"{a} to {b} at {unit.format(x)}" for x, a, b in flips) or "-"
