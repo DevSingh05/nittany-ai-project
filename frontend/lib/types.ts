@@ -21,6 +21,8 @@ export interface Facts {
   monthly_earned_income?: number | null;
   monthly_volunteer_hours?: number | null;
   monthly_job_training_hours?: number | null;
+  // Medicaid income test: income of the whole household, before taxes (42 CFR 435.552(f)(2))
+  household_monthly_income?: number | null;
 
   // school
   enrolled_in_school?: boolean | null;
@@ -31,6 +33,10 @@ export interface Facts {
   // SNAP student exemptions (7 CFR 273.5(b); PA DHS), all optional
   receiving_tanf?: boolean | null;
   in_approved_ce_program?: boolean | null; // Act 101, TRIO, Chafee ETG, ...
+  // Which DHS-approved program, and the school: some count only at named schools
+  // (PA SNAP Handbook 514 Appendix A).
+  ce_program?: CeProgram | string | null;
+  school_name?: string | null;
   child_under_6?: boolean | null;
   child_6_to_11_without_care?: boolean | null;
   single_parent_child_under_12?: boolean | null; // counts only with full-time enrollment
@@ -48,6 +54,15 @@ export interface Facts {
   has_disability?: boolean | null;
   in_sud_treatment?: boolean | null;
   recent_hospital_or_inpatient?: boolean | null;
+  // Medically frail categories (42 CFR 435.554(c)(5)(i)(A)-(E))
+  blind_or_ssa_disabled?: boolean | null;
+  substance_use_disorder?: boolean | null;
+  disabling_mental_disorder?: boolean | null;
+  adl_limiting_disability?: boolean | null;
+  serious_complex_condition?: boolean | null;
+  // SNAP Handbook 536.2 Qual Code 02
+  receives_disability_benefits?: boolean | null;
+  va_disability_rating_10_plus?: boolean | null;
 
   // other statuses
   veteran?: boolean | null;
@@ -57,6 +72,11 @@ export interface Facts {
   receiving_unemployment?: boolean | null;
   homeless?: boolean | null;
   former_foster_youth_under_26?: boolean | null;
+  domestic_violence_survivor?: boolean | null; // SNAP Handbook 536.2 Qual Code 10
+  meeting_tanf_work_rules?: boolean | null; // 42 CFR 435.554(c)(6); SNAP ETP code 12
+  expects_return_to_work_60_days?: boolean | null; // SNAP Handbook 536 Appendix B (ETP 15)
+  receives_snap?: boolean | null; // gets SNAP now (Medicaid SNAP exclusion, DHS FAQ 2)
+  snap_time_limited?: boolean | null; // in the three time-limited months of SNAP
 
   // dates (ISO "YYYY-MM-DD")
   renewal_date?: string | null;
@@ -65,6 +85,20 @@ export interface Facts {
   snap_denied?: boolean | null;
   snap_denial_date?: string | null;
 }
+
+/** Keys of the DHS-approved programs list (backend app/rules/snap.py CE_PROGRAMS), or "other". */
+export type CeProgram =
+  | "trio_upward_bound"
+  | "gear_up"
+  | "elect"
+  | "title_ii_adult_basic_education"
+  | "chafee_etg"
+  | "act_101"
+  | "fostered"
+  | "trio_sss"
+  | "trio_mcnair"
+  | "kessler_scholars"
+  | "other";
 
 export type FactKey = keyof Facts;
 

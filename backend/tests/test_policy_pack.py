@@ -19,14 +19,14 @@ from app.schemas import Facts, Program, Status
 from .engine_snapshot import snapshot
 
 client = TestClient(app)
-GOLDEN = Path(__file__).parent / "golden" / "engine_before_policy_pack.json"
+GOLDEN = Path(__file__).parent / "golden" / "engine_snapshot.json"
 BOTH = [Program.medicaid, Program.snap]
 
 
-# ---------- Pennsylvania pack: nothing changed ----------
+# ---------- Pennsylvania pack: answers pinned (see tests/engine_snapshot.py) ----------
 
 
-def test_every_rule_result_matches_before_the_pack():
+def test_every_rule_result_matches_the_snapshot():
     """Every persona (as given and with document facts merged) and boundary probe: status,
     deadline, missing facts, each rule's met value, and a hash of the whole response."""
     before = json.loads(GOLDEN.read_text(encoding="utf-8"))
@@ -54,11 +54,13 @@ def test_pa_constants_come_from_the_pack_with_the_same_values():
 
 def test_pa_pack_is_fully_verified_and_sourced():
     pack = load_pack("PA")
-    assert pack.as_of.isoformat() == "2026-12-11"
+    assert pack.as_of.isoformat() == "2026-12-12"
     assert pack.unverified_fields() == []
     meta = metadata(pack)
     assert meta.all_verified and meta.verified_count == meta.field_count > 20
-    assert all(s.url.startswith("https://") for s in meta.sources)
+    # The PA SNAP Handbook is served over http only (https times out).
+    handbook = "http://services.dpw.state.pa.us/oimpolicymanuals/snap/"
+    assert all(s.url.startswith(("https://", handbook)) for s in meta.sources)
 
 
 def test_pack_exemption_list_matches_the_engine_rules():
@@ -82,7 +84,7 @@ def test_policy_pack_endpoint():
     assert r.status_code == 200
     body = r.json()
     assert body["state"] == "PA"
-    assert body["as_of"] == "2026-12-11"
+    assert body["as_of"] == "2026-12-12"
     assert body["all_verified"] is True
     assert body["unverified_fields"] == []
     paths = {f["path"] for f in body["fields"]}

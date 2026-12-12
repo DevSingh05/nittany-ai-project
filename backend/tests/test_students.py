@@ -119,7 +119,7 @@ def test_existing_personas_unchanged():
              "single_parent_child_under_12": True, "school_enrollment_level": "full_time"},
             "SNAP-STU-SINGLE-PARENT",
         ),
-        ({"in_approved_ce_program": True}, "SNAP-STU-ET-PROGRAM"),
+        ({"in_approved_ce_program": True, "ce_program": "act_101"}, "SNAP-STU-ET-PROGRAM"),
         ({"receiving_tanf": True}, "SNAP-STU-TANF"),
         ({"age": 52}, "SNAP-STU-AGE"),
         ({"has_disability": True}, "SNAP-STU-UNFIT"),
@@ -137,7 +137,8 @@ def test_student_exemption_citations():
     cites = {h.rule_id: h.citation_url for h in res.hits}
     assert cites["SNAP-STU-WORKSTUDY"].endswith("#p-273.5(b)(6)")
     assert cites["SNAP-STU-TANF"].endswith("#p-273.5(b)(3)")
-    assert "snap-college-employability-programs" in cites["SNAP-STU-ET-PROGRAM"]
+    # The college students page is the DHS page that names the schools for each program.
+    assert "snap-college-students" in cites["SNAP-STU-ET-PROGRAM"]
     assert "snap-college-students" in cites["SNAP-STUDENT-MEALPLAN"]
 
 

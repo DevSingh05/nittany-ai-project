@@ -7,6 +7,12 @@
   },
   {
     "lang": "en",
+    "score": 11.9,
+    "source": "backend: script",
+    "text": "TANF notice or Agreement of Mutual Responsibility showing your plan"
+  },
+  {
+    "lang": "en",
     "score": 11.1,
     "source": "frontend/lib/intake.ts",
     "text": "QR code that opens CoverageKeeper at this location"
@@ -14,14 +20,14 @@
   {
     "lang": "en",
     "score": 10.7,
-    "source": "backend: interview",
-    "text": "Do you look after a family member who has a disability or a serious illness?"
+    "source": "backend: script",
+    "text": "Award letter for the benefit (Social Security, SSI, VA rating or pension)"
   },
   {
     "lang": "en",
-    "score": 10.5,
-    "source": "backend: rules",
-    "text": "This exemption is only for veterans with a 100% (total) VA disability rating, so it does not fit."
+    "score": 10.7,
+    "source": "backend: interview",
+    "text": "Do you look after a family member who has a disability or a serious illness?"
   },
   {
     "lang": "en",
@@ -55,18 +61,6 @@
   },
   {
     "lang": "en",
-    "score": 9.8,
-    "source": "backend: rules",
-    "text": "You did not tell us about a serious health problem or disability, so this exemption does not fit."
-  },
-  {
-    "lang": "en",
-    "score": 9.8,
-    "source": "backend: rules",
-    "text": "You have a health problem or disability that makes it hard to work. People who are medically frail do not have to meet the work rule. This includes disability, blindness, substance use disorder, serious mental illness, and serious or complex medical conditions."
-  },
-  {
-    "lang": "en",
     "score": 9.7,
     "source": "frontend/lib/i18n.ts",
     "text": "An explainable logistic regression looks at which likely-eligible students live in households without SNAP. On held-out data it scores an AUC of {auc}, compared with {base} for guessing."
@@ -79,21 +73,15 @@
   },
   {
     "lang": "en",
-    "score": 9.1,
-    "source": "backend: rules",
-    "text": "You are between 19 and 64, so the Medicaid work rule can apply to you unless another exemption fits."
+    "score": 9.2,
+    "source": "backend: interview",
+    "text": "Which program is it? For example Act 101, TRIO Upward Bound, TRIO Student Support Services, TRIO McNair, Kessler Scholars, GEAR UP, ELECT, Adult Basic Education, a Chafee grant or FosterEd."
   },
   {
     "lang": "en",
-    "score": 9.1,
-    "source": "backend: rules",
-    "text": "You did not have a recent hospital or care facility stay, so this hardship exception does not fit."
-  },
-  {
-    "lang": "en",
-    "score": 9.1,
-    "source": "backend: rules",
-    "text": "You are a veteran with a total disability rating from the VA, so you do not have to meet the work rule."
+    "score": 9.2,
+    "source": "backend: interview",
+    "text": "Do you get a disability benefit? These count: Social Security Disability. SSI. A VA disability rating of 10% or more. A disability pension from a job."
   },
   {
     "lang": "en",
@@ -103,21 +91,9 @@
   },
   {
     "lang": "en",
-    "score": 8.9,
-    "source": "backend: rules",
-    "text": "You are not in a DHS-approved employability program."
-  },
-  {
-    "lang": "en",
     "score": 8.8,
     "source": "backend: script",
     "text": "Doctor's statement that the person has a disability and needs your care"
-  },
-  {
-    "lang": "en",
-    "score": 8.8,
-    "source": "backend: rules",
-    "text": "You are not getting unemployment benefits, so this exemption does not fit."
   },
   {
     "lang": "en",
@@ -152,8 +128,8 @@
   {
     "lang": "en",
     "score": 8.4,
-    "source": "backend: script",
-    "text": "Doctor's statement about your condition and how it limits work"
+    "source": "backend: interview",
+    "text": "About how many hours a month do you volunteer or do community service, if any?"
   },
   {
     "lang": "en",
@@ -202,5 +178,17 @@
     "score": 56.2,
     "source": "frontend/lib/intake.ts",
     "text": "Código QR que abre CoverageKeeper en este lugar"
+  },
+  {
+    "lang": "es",
+    "score": 58.6,
+    "source": "backend: interview",
+    "text": "¿Tiene una condición de salud mental que le resulta incapacitante?"
+  },
+  {
+    "lang": "es",
+    "score": 59.2,
+    "source": "backend: interview",
+    "text": "¿Su discapacidad le hace difícil una tarea diaria? Por ejemplo vestirse, bañarse, comer o moverse."
   }
 ]

@@ -14,13 +14,14 @@ client = TestClient(app)
 PERSONA = {p.id: p.facts for p in PERSONAS}
 BOTH = [Program.medicaid, Program.snap]
 
-# Digest of engine.evaluate output for the facts below, taken from the engine as it was on
-# origin/main after the school rule wording change, before the explain module existed.
-# Re-taken for issue #87, which moved the demo people's notice dates out of January 2027: with
-# every date masked, the engine output before and after that change was byte-identical.
-# Re-taken for issue #86, which reworded two text fields (`disclaimer` and `decision_note`): with
-# the two old texts put back, the engine reproduced the old digest exactly.
-EVALUATE_DIGEST = "b14c7c9ddbb97e2faa40c95ba7d8ea417ce2dcd90995d77d868846112e1c6314"
+# Digest of engine.evaluate output for the facts below. It pins that explain() and what_if()
+# never change what evaluate() returns. First taken before the explain module existed; taken
+# again on Dec 12 2026 for rules version 2026-12-12 (issue #84 changed rules and their text),
+# with the demo dates from issue #87. Taken once more for issue #86, which changed wording
+# only: `disclaimer`, `decision_note` and some rule explanations. With the old `disclaimer` and
+# `decision_note` put back the engine reproduced the old digest exactly. The explanation edits
+# came after that, and the snapshot test shows every status and rule result stayed the same.
+EVALUATE_DIGEST = "952f886dc147f863e7c6470290a5a075e2ce7e1e5ef1d8de14fbdf740127b6fb"
 
 
 def _facts_set() -> list[Facts]:
@@ -57,7 +58,10 @@ def test_declared_reads_are_complete():
         "monthly_volunteer_hours": [0, 100],
         "monthly_job_training_hours": [0, 100],
         "monthly_earned_income": [0, 2000],
+        "household_monthly_income": [0, 2000],
         "meal_plan_meals_per_week": [0, 14],
+        "ce_program": ["act_101", "trio_sss", "other"],
+        "school_name": ["University of Pittsburgh", "Penn State University"],
     }
     bases = [
         *PERSONA.values(),
@@ -71,7 +75,6 @@ def test_declared_reads_are_complete():
         "notice_date",
         "snap_denied",
         "snap_denial_date",
-        "homeless",
     }
     rules = {r.rule_id: r for rs in engine.RULES.values() for r in rs}
 
@@ -104,7 +107,11 @@ def test_explain_maria_decided_by_income():
     assert t.decided_by == "rules-engine"
     first = t.rules[0]
     assert first.rule_id == "MA-CE-INCOME" and first.fired and first.result == "met"
-    assert first.facts_used == {"monthly_earned_income": 1150.0}
+    # The $580 test is household income (42 CFR 435.552(f)(2)); own pay is part of it.
+    assert first.facts_used == {
+        "household_monthly_income": 1150.0,
+        "monthly_earned_income": 1150.0,
+    }
     assert first.source_url.startswith("https://")
     hours = next(r for r in t.rules if r.rule_id == "MA-CE-HOURS")
     assert not hours.fired and hours.result != "met"
@@ -161,6 +168,10 @@ def test_explain_at_risk_lists_checked_rules():
         recently_incarcerated=False,
         former_foster_youth_under_26=False,
         recent_hospital_or_inpatient=False,
+        # facts the rules read since issue #84
+        household_monthly_income=0,
+        receiving_tanf=False,
+        receives_snap=False,
     )
     t = explain(facts)
     assert t.verdict == Status.at_risk
@@ -177,7 +188,8 @@ def test_explain_route_matches_function():
 
 
 def test_whatif_verdict_flip_maria_loses_income():
-    r = what_if(PERSONA["maria"], {"monthly_earned_income": 200})
+    change = {"monthly_earned_income": 200, "household_monthly_income": 200}
+    r = what_if(PERSONA["maria"], change)
     assert r.verdict_changed
     assert r.before.verdict == Status.compliant and r.after.verdict == Status.at_risk
     flipped = next(c for c in r.changed_rules if c.rule_id == "MA-CE-INCOME")

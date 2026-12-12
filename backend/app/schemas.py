@@ -34,6 +34,9 @@ class Facts(BaseModel):
     monthly_earned_income: float | None = None
     monthly_volunteer_hours: float | None = None
     monthly_job_training_hours: float | None = None
+    # Medicaid income test: MAGI-based income of the whole household, before taxes
+    # (42 CFR 435.552(f)(2); DHS: "household's monthly income").
+    household_monthly_income: float | None = None
 
     # school
     enrolled_in_school: bool | None = None
@@ -44,6 +47,10 @@ class Facts(BaseModel):
     # SNAP student exemptions (7 CFR 273.5(b); PA DHS "SNAP for college students"), all optional.
     receiving_tanf: bool | None = None  # 273.5(b)(3)
     in_approved_ce_program: bool | None = None  # 273.5(b)(11): Act 101, TRIO, Chafee ETG, ...
+    # Which DHS-approved program (a key of app.rules.snap.CE_PROGRAMS, or "other"), and the
+    # school. PA approves some programs at named schools only (SNAP Handbook 514 Appendix A).
+    ce_program: str | None = None
+    school_name: str | None = None
     child_under_6: bool | None = None  # 273.5(b)(8): cares for a household child under 6
     child_6_to_11_without_care: bool | None = None  # 273.5(b)(9): child 6-11, no adequate care
     single_parent_child_under_12: bool | None = None  # 273.5(b)(10): needs full-time enrollment
@@ -62,6 +69,16 @@ class Facts(BaseModel):
     has_disability: bool | None = None
     in_sud_treatment: bool | None = None
     recent_hospital_or_inpatient: bool | None = None
+    # Medically frail categories (42 CFR 435.554(c)(5)(i)(A)-(E)); all optional.
+    blind_or_ssa_disabled: bool | None = None  # (A) blind or disabled under SSA sec. 1614
+    substance_use_disorder: bool | None = None  # (B) not in stable recovery for 5+ years
+    disabling_mental_disorder: bool | None = None  # (C)
+    adl_limiting_disability: bool | None = None  # (D) limits an activity of daily living
+    serious_complex_condition: bool | None = None  # (E) serious or complex medical condition
+    # SNAP Handbook 536.2 Qual Code 02: gets a disability benefit (SSDI, SSI, VA 10%+,
+    # disability-related MA, employer disability pension, other public or private benefit).
+    receives_disability_benefits: bool | None = None
+    va_disability_rating_10_plus: bool | None = None  # the veteran's own VA rating, 10% or more
 
     # other statuses
     veteran: bool | None = None
@@ -71,6 +88,16 @@ class Facts(BaseModel):
     receiving_unemployment: bool | None = None
     homeless: bool | None = None
     former_foster_youth_under_26: bool | None = None
+    # SNAP Handbook 536.2 Qual Code 10: unable to work as a victim or survivor of domestic violence
+    domestic_violence_survivor: bool | None = None
+    # Meets TANF work requirements (42 CFR 435.554(c)(6); SNAP Handbook 535.3 ETP code 12)
+    meeting_tanf_work_rules: bool | None = None
+    # SNAP Handbook 536 Appendix B (ETP 15): worked in the last 6 months and expects to be back
+    # at work 20+ hours a week within 60 days
+    expects_return_to_work_60_days: bool | None = None
+    # Medicaid SNAP link (42 CFR 435.554(c)(7); DHS FAQ 2)
+    receives_snap: bool | None = None  # the household gets SNAP now
+    snap_time_limited: bool | None = None  # in the three time-limited months of SNAP
 
     # dates
     renewal_date: date | None = None

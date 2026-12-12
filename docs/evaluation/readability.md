@@ -13,48 +13,44 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 
 | Text | Strings scored | All text together | Strings over the bar |
 |---|---|---|---|
-| Backend | 333 | 3.6 (meets the bar) | 24 |
-| Frontend | 237 | 3.5 (meets the bar) | 3 |
-| Both | 532 | 3.6 (meets the bar) | 27 |
+| Backend | 394 | 3.7 (meets the bar) | 20 |
+| Frontend | 252 | 3.6 (meets the bar) | 3 |
+| Both | 595 | 3.7 (meets the bar) | 23 |
 
 ## Spanish (Fernandez Huerta score, higher is easier)
 
 | Text | Strings scored | All text together | Strings over the bar |
 |---|---|---|---|
-| Backend | 166 | 82.6 (meets the bar) | 6 |
-| Frontend | 254 | 82.5 (meets the bar) | 1 |
-| Both | 382 | 82.4 (meets the bar) | 7 |
+| Backend | 181 | 82.3 (meets the bar) | 8 |
+| Frontend | 270 | 82.4 (meets the bar) | 1 |
+| Both | 401 | 82.3 (meets the bar) | 9 |
 
 ## en: strings over the single-string bar, hardest first
 
 | Score | Where | Text |
 |---|---|---|
 | 17.0 | backend: drafts | {county} County Assistance Office, Pennsylvania Department of Human Services |
+| 11.9 | backend: script | TANF notice or Agreement of Mutual Responsibility showing your plan |
 | 11.1 | frontend/lib/intake.ts | QR code that opens CoverageKeeper at this location |
+| 10.7 | backend: script | Award letter for the benefit (Social Security, SSI, VA rating or pension) |
 | 10.7 | backend: interview | Do you look after a family member who has a disability or a serious illness? |
-| 10.5 | backend: rules | This exemption is only for veterans with a 100% (total) VA disability rating, so it does not fit. |
 | 10.2 | backend: script | I am a veteran with a total (100%) disability rating. |
 | 10.2 | backend: script | Esto se aplica a mí: "Getting (or applied for) Unemployment Compensation". |
 | 10.2 | backend: script | Doctor's statement that you can't work, or a disability award letter |
 | 10.2 | backend: script | This applies to me: "American Indian, Urban Indian or California Indian". |
 | 10.0 | frontend/lib/i18n.ts | U.S. Census American Community Survey 2023 public microdata (PUMS) for Pennsylvania. Every number is survey-weighted. The ± margins are 90% margins from the Census replicate weights. |
-| 9.8 | backend: rules | You did not tell us about a serious health problem or disability, so this exemption does not fit. |
-| 9.8 | backend: rules | You have a health problem or disability that makes it hard to work. People who are medically frail do not have to meet the work rule. This includes disability, blindness, substance use disorder, serious mental illness, and serious or complex medical conditions. |
 | 9.7 | frontend/lib/i18n.ts | An explainable logistic regression looks at which likely-eligible students live in households without SNAP. On held-out data it scores an AUC of {auc}, compared with {base} for guessing. |
 | 9.3 | backend: script | This applies to me: "Student exemption: physically or mentally unfit". |
-| 9.1 | backend: rules | You are between 19 and 64, so the Medicaid work rule can apply to you unless another exemption fits. |
-| 9.1 | backend: rules | You did not have a recent hospital or care facility stay, so this hardship exception does not fit. |
-| 9.1 | backend: rules | You are a veteran with a total disability rating from the VA, so you do not have to meet the work rule. |
+| 9.2 | backend: interview | Which program is it? For example Act 101, TRIO Upward Bound, TRIO Student Support Services, TRIO McNair, Kessler Scholars, GEAR UP, ELECT, Adult Basic Education, a Chafee grant or FosterEd. |
+| 9.2 | backend: interview | Do you get a disability benefit? These count: Social Security Disability. SSI. A VA disability rating of 10% or more. A disability pension from a job. |
 | 9.1 | backend: script | Esto se aplica a mí: "Physically or mentally unable to work". |
-| 8.9 | backend: rules | You are not in a DHS-approved employability program. |
 | 8.8 | backend: script | Doctor's statement that the person has a disability and needs your care |
-| 8.8 | backend: rules | You are not getting unemployment benefits, so this exemption does not fit. |
 | 8.8 | backend: script | This applies to me: "Getting (or applied for) Unemployment Compensation". |
 | 8.8 | backend: interview | Are you a veteran with a total (100%) disability rating from the VA? |
 | 8.8 | backend: interview | Has a doctor or an agency ever said you have a disability? |
 | 8.5 | backend: interview | Has a doctor or agency ever told you that you have a disability? |
 | 8.4 | backend: script | I give regular care to a person with a disability. |
-| 8.4 | backend: script | Doctor's statement about your condition and how it limits work |
+| 8.4 | backend: interview | About how many hours a month do you volunteer or do community service, if any? |
 | 8.2 | backend: script | Note from your doctor or clinic confirming pregnancy |
 
 ## es: strings over the single-string bar, hardest first
@@ -68,3 +64,5 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 | 55.1 | backend: interview | ¿Estudia en un colegio universitario o una universidad por lo menos medio tiempo? |
 | 55.6 | backend: drafts | Necesito un intérprete u otra ayuda de idioma. Idioma: {b} |
 | 56.2 | frontend/lib/intake.ts | Código QR que abre CoverageKeeper en este lugar |
+| 58.6 | backend: interview | ¿Tiene una condición de salud mental que le resulta incapacitante? |
+| 59.2 | backend: interview | ¿Su discapacidad le hace difícil una tarea diaria? Por ejemplo vestirse, bañarse, comer o moverse. |

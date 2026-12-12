@@ -1,0 +1,1795 @@
+{
+ "persona:james:base": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2027-01-03",
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": false,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": true,
+     "MA-EX-FOSTER": false,
+     "MA-EX-FRAIL": false,
+     "MA-EX-HARDSHIP-INPATIENT": false,
+     "MA-EX-INCARCERATION": false,
+     "MA-EX-PARENT": false,
+     "MA-EX-PREGNANT": false,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": false,
+     "MA-EX-TANF": false,
+     "MA-EX-TRIBAL": false,
+     "MA-EX-VETERAN": false,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "1a95d3fded22fdcdfe0b155cc9da02d05fef49b0fe57fd06f914acb4b9cb84a6"
+ },
+ "persona:james:merged": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2027-01-03",
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": false,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": true,
+     "MA-EX-FOSTER": false,
+     "MA-EX-FRAIL": false,
+     "MA-EX-HARDSHIP-INPATIENT": false,
+     "MA-EX-INCARCERATION": false,
+     "MA-EX-PARENT": false,
+     "MA-EX-PREGNANT": false,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": false,
+     "MA-EX-TANF": false,
+     "MA-EX-TRIBAL": false,
+     "MA-EX-VETERAN": false,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "exempt"
+   },
+   "snap": {
+    "deadline": "2026-12-14",
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": false,
+     "SNAP-EX-CAREGIVER": true,
+     "SNAP-EX-CHILD": false,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": false,
+     "SNAP-EX-PREGNANT": false,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": false,
+     "SNAP-EX-TANF": false,
+     "SNAP-EX-TRIBAL": false,
+     "SNAP-EX-UC": false,
+     "SNAP-EX-UNFIT": false,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "e9d727ba355d09d315ba7d7533631c4ecaa1848c5fef1a361088599d15be80a4"
+ },
+ "persona:jordan:base": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2027-06-30",
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": false,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": false,
+     "MA-EX-FOSTER": false,
+     "MA-EX-FRAIL": false,
+     "MA-EX-HARDSHIP-INPATIENT": false,
+     "MA-EX-INCARCERATION": false,
+     "MA-EX-PARENT": false,
+     "MA-EX-PREGNANT": false,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": false,
+     "MA-EX-TANF": false,
+     "MA-EX-TRIBAL": false,
+     "MA-EX-VETERAN": false,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": "2027-03-01",
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": false,
+     "SNAP-EX-CAREGIVER": false,
+     "SNAP-EX-CHILD": false,
+     "SNAP-EX-DISABILITY-BENEFIT": false,
+     "SNAP-EX-DV": false,
+     "SNAP-EX-HOMELESS": false,
+     "SNAP-EX-PREGNANT": false,
+     "SNAP-EX-RETURN-60": false,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": false,
+     "SNAP-EX-TANF": false,
+     "SNAP-EX-TRIBAL": false,
+     "SNAP-EX-UC": false,
+     "SNAP-EX-UNFIT": false,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": false,
+     "SNAP-STU-CHILD-UNDER-6": false,
+     "SNAP-STU-ET-PROGRAM": false,
+     "SNAP-STU-SINGLE-PARENT": false,
+     "SNAP-STU-TANF": false,
+     "SNAP-STU-UNFIT": false,
+     "SNAP-STU-WORK20": false,
+     "SNAP-STU-WORKSTUDY": true,
+     "SNAP-STUDENT-ELIG": true,
+     "SNAP-STUDENT-MEALPLAN": true
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "3ac68cdf44369f562a6303322da6a8c182993267bb4aded1e147f2667ab97b73"
+ },
+ "persona:jordan:merged": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2027-06-30",
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": false,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": false,
+     "MA-EX-FOSTER": false,
+     "MA-EX-FRAIL": false,
+     "MA-EX-HARDSHIP-INPATIENT": false,
+     "MA-EX-INCARCERATION": false,
+     "MA-EX-PARENT": false,
+     "MA-EX-PREGNANT": false,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": false,
+     "MA-EX-TANF": false,
+     "MA-EX-TRIBAL": false,
+     "MA-EX-VETERAN": false,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": "2027-03-01",
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": false,
+     "SNAP-EX-CAREGIVER": false,
+     "SNAP-EX-CHILD": false,
+     "SNAP-EX-DISABILITY-BENEFIT": false,
+     "SNAP-EX-DV": false,
+     "SNAP-EX-HOMELESS": false,
+     "SNAP-EX-PREGNANT": false,
+     "SNAP-EX-RETURN-60": false,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": false,
+     "SNAP-EX-TANF": false,
+     "SNAP-EX-TRIBAL": false,
+     "SNAP-EX-UC": false,
+     "SNAP-EX-UNFIT": false,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": false,
+     "SNAP-STU-CHILD-UNDER-6": false,
+     "SNAP-STU-ET-PROGRAM": false,
+     "SNAP-STU-SINGLE-PARENT": false,
+     "SNAP-STU-TANF": false,
+     "SNAP-STU-UNFIT": false,
+     "SNAP-STU-WORK20": false,
+     "SNAP-STU-WORKSTUDY": true,
+     "SNAP-STUDENT-ELIG": true,
+     "SNAP-STUDENT-MEALPLAN": true
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "3ac68cdf44369f562a6303322da6a8c182993267bb4aded1e147f2667ab97b73"
+ },
+ "persona:maria:base": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2026-12-31",
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": true,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": false,
+     "MA-EX-FOSTER": false,
+     "MA-EX-FRAIL": false,
+     "MA-EX-HARDSHIP-INPATIENT": false,
+     "MA-EX-INCARCERATION": false,
+     "MA-EX-PARENT": false,
+     "MA-EX-PREGNANT": false,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": false,
+     "MA-EX-TANF": false,
+     "MA-EX-TRIBAL": false,
+     "MA-EX-VETERAN": false,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   }
+  },
+  "sha256": "25eeee2e99d1919b60590d503f38303dc17e85f5bfb02bb1951cd2b34efa50ec"
+ },
+ "persona:maria:merged": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2026-12-31",
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": true,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": false,
+     "MA-EX-FOSTER": false,
+     "MA-EX-FRAIL": false,
+     "MA-EX-HARDSHIP-INPATIENT": false,
+     "MA-EX-INCARCERATION": false,
+     "MA-EX-PARENT": false,
+     "MA-EX-PREGNANT": false,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": false,
+     "MA-EX-TANF": false,
+     "MA-EX-TRIBAL": false,
+     "MA-EX-VETERAN": false,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": "2026-12-11",
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": false,
+     "SNAP-EX-CAREGIVER": false,
+     "SNAP-EX-CHILD": false,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": false,
+     "SNAP-EX-PREGNANT": false,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": false,
+     "SNAP-EX-TANF": false,
+     "SNAP-EX-TRIBAL": false,
+     "SNAP-EX-UC": false,
+     "SNAP-EX-UNFIT": false,
+     "SNAP-EX-WORK30": true,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "440e526580d9b45bd5963aa84616355a92e914afb74035ae24ecbd0f76ebd83e"
+ },
+ "persona:priya:base": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2027-01-06",
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": false,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": false,
+     "MA-EX-FOSTER": false,
+     "MA-EX-FRAIL": false,
+     "MA-EX-HARDSHIP-INPATIENT": false,
+     "MA-EX-INCARCERATION": false,
+     "MA-EX-PARENT": false,
+     "MA-EX-PREGNANT": false,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": false,
+     "MA-EX-TANF": false,
+     "MA-EX-TRIBAL": false,
+     "MA-EX-VETERAN": false,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": "2026-12-17",
+    "missing_facts": [
+     "work_study"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": false,
+     "SNAP-EX-CAREGIVER": false,
+     "SNAP-EX-CHILD": false,
+     "SNAP-EX-DISABILITY-BENEFIT": false,
+     "SNAP-EX-DV": false,
+     "SNAP-EX-HOMELESS": false,
+     "SNAP-EX-PREGNANT": false,
+     "SNAP-EX-RETURN-60": false,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": false,
+     "SNAP-EX-TANF": false,
+     "SNAP-EX-TRIBAL": false,
+     "SNAP-EX-UC": false,
+     "SNAP-EX-UNFIT": false,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": false,
+     "SNAP-STU-CHILD-UNDER-6": false,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": false,
+     "SNAP-STU-TANF": false,
+     "SNAP-STU-UNFIT": false,
+     "SNAP-STU-WORK20": false,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": null,
+     "SNAP-STUDENT-MEALPLAN": true
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "bc757e77b4018d6ae20b5eb1d407555984e7ceaef434e8d6949699333e8b0a91"
+ },
+ "persona:priya:merged": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2027-01-06",
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": false,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": false,
+     "MA-EX-FOSTER": false,
+     "MA-EX-FRAIL": false,
+     "MA-EX-HARDSHIP-INPATIENT": false,
+     "MA-EX-INCARCERATION": false,
+     "MA-EX-PARENT": false,
+     "MA-EX-PREGNANT": false,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": false,
+     "MA-EX-TANF": false,
+     "MA-EX-TRIBAL": false,
+     "MA-EX-VETERAN": false,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": "2026-12-17",
+    "missing_facts": [
+     "work_study"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": false,
+     "SNAP-EX-CAREGIVER": false,
+     "SNAP-EX-CHILD": false,
+     "SNAP-EX-DISABILITY-BENEFIT": false,
+     "SNAP-EX-DV": false,
+     "SNAP-EX-HOMELESS": false,
+     "SNAP-EX-PREGNANT": false,
+     "SNAP-EX-RETURN-60": false,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": false,
+     "SNAP-EX-TANF": false,
+     "SNAP-EX-TRIBAL": false,
+     "SNAP-EX-UC": false,
+     "SNAP-EX-UNFIT": false,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": false,
+     "SNAP-STU-CHILD-UNDER-6": false,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": false,
+     "SNAP-STU-TANF": false,
+     "SNAP-STU-UNFIT": false,
+     "SNAP-STU-WORK20": false,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": null,
+     "SNAP-STUDENT-MEALPLAN": true
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "eef5acc91a1a705454f1e91188bfde5cc745df7c5da89942d6ce05976504bbbf"
+ },
+ "probe:age-17": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": true
+    },
+    "status": "exempt"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": true,
+     "SNAP-STU-AGE": true,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": true,
+     "SNAP-STUDENT-MEALPLAN": null
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "eebb6253a3abe1d3e485616aa5683736e67aa101d0a760b321fb9b6e822e1b9d"
+ },
+ "probe:age-18": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": true
+    },
+    "status": "exempt"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "work_study",
+     "monthly_work_hours",
+     "medically_frail",
+     "has_disability",
+     "parent_of_child_under_14"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": null,
+     "SNAP-STUDENT-MEALPLAN": null
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "3fd19f9bfc616472602d9e26537d4e974843a3417a47976ea72487c26f798cec"
+ },
+ "probe:age-19": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "work_study",
+     "monthly_work_hours",
+     "medically_frail",
+     "has_disability",
+     "parent_of_child_under_14"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": null,
+     "SNAP-STUDENT-MEALPLAN": null
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "82a4a6e38b46700707340dc4af3b0c2711d5dbc6a2d6f77881f5cdc6bcbcce71"
+ },
+ "probe:age-49": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "work_study",
+     "monthly_work_hours",
+     "medically_frail",
+     "has_disability",
+     "parent_of_child_under_14"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": null,
+     "SNAP-STUDENT-MEALPLAN": null
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "82a4a6e38b46700707340dc4af3b0c2711d5dbc6a2d6f77881f5cdc6bcbcce71"
+ },
+ "probe:age-50": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": true,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": true,
+     "SNAP-STUDENT-MEALPLAN": null
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "be8dbd2a26095b5703562606bdd4f074707b749a7e33f4cc4be4dda0ee5df10d"
+ },
+ "probe:age-64": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": true,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": true,
+     "SNAP-STUDENT-MEALPLAN": null
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "be8dbd2a26095b5703562606bdd4f074707b749a7e33f4cc4be4dda0ee5df10d"
+ },
+ "probe:age-65": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": true
+    },
+    "status": "exempt"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": true,
+     "SNAP-STU-AGE": true,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": true,
+     "SNAP-STUDENT-MEALPLAN": null
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "53026c5d3aa36f2fa221eaa0743278d3261a7b31fd7a1e9d8481eb1ff1346b70"
+ },
+ "probe:dates": {
+  "programs": {
+   "medicaid": {
+    "deadline": "2027-03-31",
+    "missing_facts": [
+     "parent_of_child_under_14",
+     "caregiver_of_disabled_person",
+     "pregnant_or_postpartum",
+     "medically_frail",
+     "has_disability",
+     "in_sud_treatment",
+     "va_total_disability",
+     "tribal_member",
+     "recently_incarcerated",
+     "former_foster_youth_under_26",
+     "recent_hospital_or_inpatient",
+     "receiving_tanf",
+     "receives_snap",
+     "monthly_work_hours",
+     "monthly_volunteer_hours",
+     "monthly_job_training_hours",
+     "monthly_earned_income",
+     "enrolled_in_school",
+     "school_enrollment_level"
+    ],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": null,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "needs_info"
+   },
+   "snap": {
+    "deadline": "2027-03-11",
+    "missing_facts": [
+     "medically_frail",
+     "has_disability",
+     "receives_disability_benefits",
+     "homeless",
+     "domestic_violence_survivor",
+     "parent_of_child_under_14",
+     "pregnant",
+     "tribal_member",
+     "caregiver_of_disabled_person",
+     "receiving_unemployment",
+     "receiving_tanf",
+     "expects_return_to_work_60_days",
+     "in_sud_treatment",
+     "monthly_work_hours",
+     "monthly_earned_income",
+     "enrolled_in_school",
+     "school_enrollment_level",
+     "monthly_volunteer_hours",
+     "monthly_job_training_hours",
+     "higher_education_student",
+     "work_study"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": null,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": null,
+     "SNAP-STUDENT-MEALPLAN": null
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "c79a5fcee4dea6ae4e72e2b03ae6d9515753d4b93fec74e5cb4e10daca841c09"
+ },
+ "probe:hours-0": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [
+     "parent_of_child_under_14",
+     "caregiver_of_disabled_person",
+     "pregnant_or_postpartum",
+     "medically_frail",
+     "has_disability",
+     "in_sud_treatment",
+     "va_total_disability",
+     "tribal_member",
+     "recently_incarcerated",
+     "former_foster_youth_under_26",
+     "recent_hospital_or_inpatient",
+     "receiving_tanf",
+     "receives_snap",
+     "household_monthly_income"
+    ],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "needs_info"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "medically_frail",
+     "has_disability",
+     "receives_disability_benefits",
+     "homeless",
+     "domestic_violence_survivor",
+     "parent_of_child_under_14",
+     "pregnant",
+     "tribal_member",
+     "caregiver_of_disabled_person",
+     "receiving_unemployment",
+     "receiving_tanf",
+     "expects_return_to_work_60_days",
+     "in_sud_treatment"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": false,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "6920125d0c76c97426cb95c8422961e6a1aaf6745af6c5d5c587d9e7188a06a2"
+ },
+ "probe:hours-128": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": true,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": true,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "compliant"
+   }
+  },
+  "sha256": "0693a90491f42d6019b416e85050788194682d245efb1b6362e4e6f04b0515f5"
+ },
+ "probe:hours-129": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": true,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": true,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": true,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "a83c49a132c00b14a793bbc81bd3abb7805a8f65a7bc62ef31ea207413ea7b9b"
+ },
+ "probe:hours-130": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": true,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": true,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": true,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "a75fa2f40bcde9119901ced01954a41a870ab05f98a40f0f3dadd5801dc8c27a"
+ },
+ "probe:hours-79": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [
+     "parent_of_child_under_14",
+     "caregiver_of_disabled_person",
+     "pregnant_or_postpartum",
+     "medically_frail",
+     "has_disability",
+     "in_sud_treatment",
+     "va_total_disability",
+     "tribal_member",
+     "recently_incarcerated",
+     "former_foster_youth_under_26",
+     "recent_hospital_or_inpatient",
+     "receiving_tanf",
+     "receives_snap",
+     "household_monthly_income"
+    ],
+    "rules": {
+     "MA-CE-HOURS": false,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "needs_info"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "medically_frail",
+     "has_disability",
+     "receives_disability_benefits",
+     "homeless",
+     "domestic_violence_survivor",
+     "parent_of_child_under_14",
+     "pregnant",
+     "tribal_member",
+     "caregiver_of_disabled_person",
+     "receiving_unemployment",
+     "receiving_tanf",
+     "expects_return_to_work_60_days",
+     "in_sud_treatment"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": false,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "d446f99ed8c67234e31f51a966d71ac64def8588e9cdf801a27eac91971e49a6"
+ },
+ "probe:hours-80": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": true,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": true,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "compliant"
+   }
+  },
+  "sha256": "b38d14c9d192a6a2c7a5a053d0b4d22a18ec8a76a754b5a6420d905d5f1ebe2f"
+ },
+ "probe:income-579": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [
+     "parent_of_child_under_14",
+     "caregiver_of_disabled_person",
+     "pregnant_or_postpartum",
+     "medically_frail",
+     "has_disability",
+     "in_sud_treatment",
+     "va_total_disability",
+     "tribal_member",
+     "recently_incarcerated",
+     "former_foster_youth_under_26",
+     "recent_hospital_or_inpatient",
+     "receiving_tanf",
+     "receives_snap",
+     "monthly_volunteer_hours",
+     "monthly_job_training_hours",
+     "household_monthly_income"
+    ],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "needs_info"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "medically_frail",
+     "has_disability",
+     "receives_disability_benefits",
+     "homeless",
+     "domestic_violence_survivor",
+     "parent_of_child_under_14",
+     "pregnant",
+     "tribal_member",
+     "caregiver_of_disabled_person",
+     "receiving_unemployment",
+     "receiving_tanf",
+     "expects_return_to_work_60_days",
+     "in_sud_treatment",
+     "monthly_volunteer_hours",
+     "monthly_job_training_hours"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "b8ebd7be73806651780d15eec6e48d06f9a26ab56e24deb86e2cb631c9832011"
+ },
+ "probe:income-580": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": true,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "medically_frail",
+     "has_disability",
+     "receives_disability_benefits",
+     "homeless",
+     "domestic_violence_survivor",
+     "parent_of_child_under_14",
+     "pregnant",
+     "tribal_member",
+     "caregiver_of_disabled_person",
+     "receiving_unemployment",
+     "receiving_tanf",
+     "expects_return_to_work_60_days",
+     "in_sud_treatment",
+     "monthly_volunteer_hours",
+     "monthly_job_training_hours"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "48de3e8685c6ecb3597d87b3337d639ed41408a679950f18de01ee3b7bdf8b9f"
+ },
+ "probe:income-935": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": true,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "medically_frail",
+     "has_disability",
+     "receives_disability_benefits",
+     "homeless",
+     "domestic_violence_survivor",
+     "parent_of_child_under_14",
+     "pregnant",
+     "tribal_member",
+     "caregiver_of_disabled_person",
+     "receiving_unemployment",
+     "receiving_tanf",
+     "expects_return_to_work_60_days",
+     "in_sud_treatment",
+     "monthly_volunteer_hours",
+     "monthly_job_training_hours"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": false,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "01be93961255e68dad914b62ba4bea4cb7798375e3ad38267b30a01666ef5adb"
+ },
+ "probe:income-935.25": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": true,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": true,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "1af6a69e6a6cf1381476b1f66711080f507782a5164eef6ea913f9428309d812"
+ },
+ "probe:income-936": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": true,
+     "MA-CE-SCHOOL": false,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": false,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": false,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": true,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STUDENT-ELIG": true
+    },
+    "status": "exempt"
+   }
+  },
+  "sha256": "194418147649297480e4974e31ea9def8523fb5d463d95d94934fadab6a6ab84"
+ },
+ "probe:meals-10": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [
+     "work_study",
+     "monthly_work_hours",
+     "medically_frail",
+     "has_disability",
+     "parent_of_child_under_14"
+    ],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": null,
+     "SNAP-STUDENT-MEALPLAN": true
+    },
+    "status": "needs_info"
+   }
+  },
+  "sha256": "f60d903701e2b6d3f8fc4472f5a0370fed9bec448930fc08b340f54111e58658"
+ },
+ "probe:meals-11": {
+  "programs": {
+   "medicaid": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "MA-CE-HOURS": null,
+     "MA-CE-INCOME": null,
+     "MA-CE-SCHOOL": true,
+     "MA-EX-CAREGIVER": null,
+     "MA-EX-FOSTER": null,
+     "MA-EX-FRAIL": null,
+     "MA-EX-HARDSHIP-INPATIENT": null,
+     "MA-EX-INCARCERATION": null,
+     "MA-EX-PARENT": null,
+     "MA-EX-PREGNANT": null,
+     "MA-EX-SNAP": null,
+     "MA-EX-SUD-TREATMENT": null,
+     "MA-EX-TANF": null,
+     "MA-EX-TRIBAL": null,
+     "MA-EX-VETERAN": null,
+     "MA-SCOPE-AGE": false
+    },
+    "status": "compliant"
+   },
+   "snap": {
+    "deadline": null,
+    "missing_facts": [],
+    "rules": {
+     "SNAP-CE-HOURS": null,
+     "SNAP-EX-CAREGIVER": null,
+     "SNAP-EX-CHILD": null,
+     "SNAP-EX-DISABILITY-BENEFIT": null,
+     "SNAP-EX-DV": null,
+     "SNAP-EX-HOMELESS": null,
+     "SNAP-EX-PREGNANT": null,
+     "SNAP-EX-RETURN-60": null,
+     "SNAP-EX-STUDENT": true,
+     "SNAP-EX-SUD-TREATMENT": null,
+     "SNAP-EX-TANF": null,
+     "SNAP-EX-TRIBAL": null,
+     "SNAP-EX-UC": null,
+     "SNAP-EX-UNFIT": null,
+     "SNAP-EX-WORK30": null,
+     "SNAP-SCOPE-AGE": false,
+     "SNAP-STU-AGE": false,
+     "SNAP-STU-CHILD-6-11": null,
+     "SNAP-STU-CHILD-UNDER-6": null,
+     "SNAP-STU-ET-PROGRAM": null,
+     "SNAP-STU-SINGLE-PARENT": null,
+     "SNAP-STU-TANF": null,
+     "SNAP-STU-UNFIT": null,
+     "SNAP-STU-WORK20": null,
+     "SNAP-STU-WORKSTUDY": null,
+     "SNAP-STUDENT-ELIG": null,
+     "SNAP-STUDENT-MEALPLAN": false
+    },
+    "status": "at_risk"
+   }
+  },
+  "sha256": "905907016ad65e2f9f65c44b385665ad4e8d83d76a69881f1ef8abba007cf687"
+ }
+}

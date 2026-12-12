@@ -27,11 +27,21 @@ NO_MA_EXEMPTIONS = {
     "recently_incarcerated": False,
     "former_foster_youth_under_26": False,
     "recent_hospital_or_inpatient": False,
+    "receiving_tanf": False,  # no TANF, so no TANF work requirement to meet (MA-EX-TANF)
+    "receives_snap": False,  # MA-EX-SNAP
 }
-NO_SNAP_EXEMPTIONS = NO_MA_EXEMPTIONS | {"receiving_unemployment": False}
+NO_SNAP_EXEMPTIONS = NO_MA_EXEMPTIONS | {
+    "receiving_unemployment": False,
+    # SNAP Handbook 536.2 / 536 Appendix B exemptions added for issue #84
+    "homeless": False,
+    "domestic_violence_survivor": False,
+    "receives_disability_benefits": False,
+    "expects_return_to_work_60_days": False,
+}
 NOTHING = {
     "monthly_work_hours": 0,
     "monthly_earned_income": 0,
+    "household_monthly_income": 0,
     "monthly_volunteer_hours": 0,
     "monthly_job_training_hours": 0,
     "enrolled_in_school": False,
@@ -259,7 +269,7 @@ def test_less_than_half_time_school_not_enough():
         ("caregiver_of_disabled_person", "MA-EX-CAREGIVER"),
         ("pregnant_or_postpartum", "MA-EX-PREGNANT"),
         ("medically_frail", "MA-EX-FRAIL"),
-        ("has_disability", "MA-EX-FRAIL"),
+        ("adl_limiting_disability", "MA-EX-FRAIL"),
         ("in_sud_treatment", "MA-EX-SUD-TREATMENT"),
         ("tribal_member", "MA-EX-TRIBAL"),
         ("recently_incarcerated", "MA-EX-INCARCERATION"),
@@ -294,10 +304,17 @@ def test_va_total_disability_decides_veteran(rating, expected):
     assert "va_total_disability" not in res.missing_facts
 
 
-def test_homeless_is_not_a_medicaid_or_snap_exemption():
-    facts = Facts(age=30, programs=[MA, SNAP], homeless=True, **NO_SNAP_EXEMPTIONS, **NOTHING)
+def test_homeless_is_a_snap_exemption_but_not_a_medicaid_one():
+    # SNAP Handbook 536.2 (Qual Code 10) and Policy Clarification PFS-22526-536: "all homeless
+    # individuals are exempt from the PEER time limit regardless of how long they have been
+    # homeless." 42 CFR 435.554 has no homelessness exclusion for Medicaid.
+    facts = Facts(
+        age=30, programs=[MA, SNAP], **(NO_SNAP_EXEMPTIONS | {"homeless": True}), **NOTHING
+    )
     assert result(facts, MA).status == Status.at_risk
-    assert result(facts, SNAP).status == Status.at_risk
+    snap_res = result(facts, SNAP)
+    assert snap_res.status == Status.exempt
+    assert hit(snap_res, "SNAP-EX-HOMELESS").met is True
 
 
 @pytest.mark.parametrize(
@@ -309,6 +326,9 @@ def test_homeless_is_not_a_medicaid_or_snap_exemption():
         ("in_sud_treatment", "SNAP-EX-SUD-TREATMENT"),
         ("tribal_member", "SNAP-EX-TRIBAL"),
         ("receiving_unemployment", "SNAP-EX-UC"),
+        ("domestic_violence_survivor", "SNAP-EX-DV"),
+        ("receives_disability_benefits", "SNAP-EX-DISABILITY-BENEFIT"),
+        ("expects_return_to_work_60_days", "SNAP-EX-RETURN-60"),
     ],
 )
 def test_each_snap_exemption(flag, rule_id):
@@ -394,11 +414,13 @@ def test_snap_student_rule_not_applied_over_49():
     assert res.status == Status.exempt
 
 
-def test_medicaid_exempt_when_meeting_snap_work_rules():
+def test_medicaid_exempt_when_getting_snap_and_meeting_snap_work_rules():
+    # DHS FAQ 2: "SNAP recipients subject to a SNAP work requirement who also receive Medicaid
+    # are excluded from the Medicaid work requirement."
     facts = Facts(
         age=30,
         programs=[MA, SNAP],
-        **NO_SNAP_EXEMPTIONS,
+        **(NO_SNAP_EXEMPTIONS | {"receives_snap": True}),
         **(NOTHING | {"monthly_volunteer_hours": 80}),
     )
     assert result(facts, SNAP).status == Status.compliant
@@ -431,7 +453,8 @@ def test_rule_table_well_formed():
     assert len(ids) == len(set(ids))
     for rules in RULES.values():
         for r in rules:
-            assert r.citation_url.startswith("https://")
+            # The PA SNAP Handbook is served over http only (https times out).
+            assert r.citation_url.startswith(("https://", snap.HB_536_2[:35]))
             assert r.evidence_needed
             assert all(f in Facts.model_fields for f in r.facts + r.ask)
     assert RULES_VERSION.startswith("2026-")
