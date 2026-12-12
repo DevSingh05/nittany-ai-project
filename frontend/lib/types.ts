@@ -244,7 +244,11 @@ export interface RuleHit {
   explanation: string;
   citation_url: string;
   evidence_needed: string[];
+  source_status?: SourceStatus; // how settled the rule's source is (policy pack). Missing means "current".
 }
+
+// "contested": in court, can still change. "state-discretionary": Pennsylvania chose it and can change it.
+export type SourceStatus = "current" | "contested" | "state-discretionary";
 
 export interface ProgramResult {
   program: Program;
@@ -253,6 +257,8 @@ export interface ProgramResult {
   missing_facts: string[]; // Facts field names to ask about
   deadline?: string | null; // ISO date
   timeline?: Timeline | null; // dates and the months that count, each with its source
+  // Set only when an exempt or compliant status rests entirely on rules with an unsettled source.
+  caveats?: SourceStatus[];
 }
 
 export interface EvaluateRequest {
@@ -263,8 +269,8 @@ export interface EvaluateResponse {
   results: ProgramResult[];
   rules_version: string;
   disclaimer: string;
-  decided_by?: string; // always "rules-engine": what produced the result. DHS decides the case.
-  decision_note?: string; // "Checked by the CoverageKeeper rules engine vX (...), not by AI. DHS makes the decision."
+  decided_by?: string; // always "rules-engine": what produced the result. DHS makes the final decision.
+  decision_note?: string; // "Decided by the CoverageKeeper rules engine vX (...), not by AI. DHS makes the final decision."
   unverified_fields?: string[]; // policy-pack fields not verified yet; the verdict is held at needs_info
 }
 

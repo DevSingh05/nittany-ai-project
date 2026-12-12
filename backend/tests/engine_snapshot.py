@@ -16,7 +16,10 @@ counts as getting SNAP. Regenerated again for issue #86, which changed wording o
 `disclaimer`, `decision_note` (it now says "Checked by", and that DHS decides) and shorter
 sentences in some rule explanations. No rule result changed: with the old `disclaimer` and
 `decision_note` put back the engine reproduced all 29 old hashes, and after the explanation
-edits only the `sha256` lines of the golden file moved.
+edits only the `sha256` lines of the golden file moved. Regenerated once more for the definite
+verdict wording: `decision_note` text, one veteran explanation sentence, and two additive fields
+(`source_status` on each hit, `caveats` on each result). With the fields dropped and the old
+text put back the engine reproduced all 29 old hashes. Only the `sha256` lines moved.
 Issue #85 (time model) did not regenerate it: the new `timeline` field is left out of the hash,
 and every status, deadline, missing fact, rule result and hash matched unchanged.
 """

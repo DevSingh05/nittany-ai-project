@@ -1,5 +1,5 @@
 // Shapes for POST /api/explain and POST /api/whatif (see backend/app/rules/explain.py).
-import type { Program, Status } from "./types";
+import type { Program, SourceStatus, Status } from "./types";
 
 export type TraceResult = "met" | "not_met" | "unknown";
 export type TraceRole = "decided" | "supporting" | "needs_fact" | "not_applicable";
@@ -17,6 +17,7 @@ export interface TraceRule {
   citation_url: string;
   source_url: string;
   reason: string;
+  source_status?: SourceStatus; // how settled the rule's source is. Missing means "current".
 }
 
 export interface TraceProgram {
@@ -24,6 +25,7 @@ export interface TraceProgram {
   status: Status;
   deciding_rule_ids: string[];
   missing_facts: string[];
+  caveats?: SourceStatus[]; // see ProgramResult.caveats
 }
 
 export interface ExplainResponse {

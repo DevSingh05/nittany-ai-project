@@ -310,8 +310,8 @@ T: dict[str, dict[Lang, str]] = {
         Lang.es: 'Busque la fecha de "responder antes de" en su aviso de SNAP.',
     },
     "disclaimer": {
-        Lang.en: "This is a guide, not legal advice. DHS makes the decision.",
-        Lang.es: "Esto es una guía, no un consejo legal. El DHS toma la decisión.",
+        Lang.en: "This is a guide, not legal advice. DHS makes the final decision.",
+        Lang.es: "Esto es una guía, no un consejo legal. El DHS toma la decisión final.",
     },
 }
 

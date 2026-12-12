@@ -21,7 +21,11 @@ BOTH = [Program.medicaid, Program.snap]
 # only: `disclaimer`, `decision_note` and some rule explanations. With the old `disclaimer` and
 # `decision_note` put back the engine reproduced the old digest exactly. The explanation edits
 # came after that, and the snapshot test shows every status and rule result stayed the same.
-EVALUATE_DIGEST = "952f886dc147f863e7c6470290a5a075e2ce7e1e5ef1d8de14fbdf740127b6fb"
+# Taken again for the definite-wording change: `decision_note` says "Decided by" and "final
+# decision" again, and each hit and result carries a new additive field (`source_status`,
+# `caveats`). With those two fields dropped and the old `decision_note` put back, the engine
+# reproduced the old digest exactly, so no status and no rule result moved.
+EVALUATE_DIGEST = "bca4a15ed590265c4db2a0c2c68842474d2635d6cfe8c836466226d941ea63b6"
 
 
 def _facts_set() -> list[Facts]:

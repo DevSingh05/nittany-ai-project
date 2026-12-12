@@ -113,7 +113,7 @@ const en = {
 
   // Verdict
   resultsTitle: "Your result",
-  resultsIntro: "Here is what the rules check found for each program, and why.",
+  resultsIntro: "Here is where you stand for each program, and why.",
   checking: "Checking the rules…",
   resultsReady: "Your results are ready.",
   resultsError: "We couldn't check the rules right now.",
@@ -121,7 +121,7 @@ const en = {
   ruleMet: "Yes",
   ruleNotMet: "Does not apply",
   ruleUnknown: "Needs your answer",
-  decidedThis: "What this result is based on",
+  decidedThis: "What decided this",
   confirmedSoFar: "What we could confirm",
   holdingUp: "What's holding this up",
   otherRules: "{n} other rules we checked",
@@ -134,20 +134,20 @@ const en = {
   missingTitle: "We still need to know",
   answerMore: "Answer more questions",
   englishOnlyNote: "",
-  whyListNote: "Each line is a rule as we read it, checked against what you told us. DHS makes the decision.",
+  whyListNote: "Each line is a written rule, checked against what you told us.",
   whyPanelTitle: "Why this result",
-  whyIntro: "This is the path the rules check took. The rules that mattered most come first.",
+  whyIntro: "This is the path the rules took. The rules that decided come first.",
   whyEngineNote:
-    "The rules engine checks your answers against the written rules. The AI model only reads your documents and asks you questions. DHS makes the decision.",
+    "The rules engine decides your result from the written rules. The AI model only reads your documents and asks you questions. It never decides.",
   whyLoading: "Loading the rules check…",
   whyError: "We could not load the explanation.",
   whyOffline: "Sample explanation from offline demo rules, not from the real rules engine.",
   pathFacts: "What we know",
-  pathRule: "Main rule",
+  pathRule: "Deciding rule",
   pathVerdict: "Result",
-  pathNoRule: "No rule applies yet",
+  pathNoRule: "No rule decided yet",
   pathFactsCount: "{n} facts",
-  whyDeciding: "Rules behind this result",
+  whyDeciding: "Rules that decided this",
   whySupporting: "Other rules that also apply",
   whyNeedsFact: "Questions to finish",
   whyNotApply: "Rules that do not apply to you",
@@ -277,10 +277,10 @@ const en = {
   chatStarting: "Starting the conversation…",
 
   // Results
-  decidedBadge: "Checked by the rules engine, not AI",
+  decidedBadge: "Decided by the written rules, not AI",
   decidedWhat: "What does this mean?",
   decidedHelp:
-    "This result comes from fixed rules written from the law. The same answers always give the same result. AI only helps read your documents and ask questions. It does not choose your result. DHS makes the decision.",
+    "This result comes from fixed rules written from the law. The same answers always give the same result. AI only helps read your documents and ask questions. It never decides your result.",
   decidedSource: "Source: {v}",
 
   // Feedback
@@ -356,7 +356,7 @@ const en = {
   calendarAlarm: "{program} deadline in 7 days",
   calendarDone: "Calendar file downloaded.",
   scriptTitle: "What to tell DHS",
-  scriptIntro: "Short lines you can say or select when DHS asks. Each one comes from a rule that appears to apply to you.",
+  scriptIntro: "Short lines you can say or select when DHS asks. Each one comes from a rule you meet.",
   scriptNoAi: "Written from fixed templates, not by AI",
   scriptRule: "Rule {id}",
   scriptCopy: "Copy",
@@ -366,12 +366,18 @@ const en = {
   scriptSourceDhs: "Source: PA DHS Medicaid changes FAQ",
 
   // Simple results, footer and legal pages
-  // The sentence under each status. It ties the result to the person's answers and says who decides.
-  verdictExempt: "Based on what you told us, this exemption appears to apply: {reason}. DHS makes the decision.",
+  // The sentence under each status: what, then why. The rule's own reason follows it on the page.
+  // That DHS has the final say is said once per screen (goodToKnowBody), not on every line.
+  verdictExempt: "You are exempt from the {program} work rule.",
   verdictCompliant:
-    "Based on what you told us, you appear to meet the work rule this way: {reason}. DHS makes the decision.",
-  verdictAtRisk: "Based on what you told us, you may not meet this yet: {reason}. DHS makes the decision.",
+    "You meet the {program} work rule.",
+  verdictAtRisk: "You are at risk. We found no exemption and no way you meet the rule yet. Here is what would change that: {reason}.",
   verdictNeeds: "We can't tell yet. This is holding it up: {reason}.",
+  verdictAtRiskGate: "You are at risk.",
+  // Shown under a result only when the rule behind it has an unsettled source (policy pack status).
+  caveatContested:
+    "This rule is being challenged in court. Check with legal aid before you rely on it. Call the PHLP Helpline at 1-800-274-3258.",
+  caveatState: "Pennsylvania chooses to allow this. It can change.",
   ctaAnswer: "Answer {n} more questions",
   ctaAnswerOne: "Answer 1 more question",
   discWhy: "Why this result",
@@ -383,11 +389,11 @@ const en = {
   showMore: "Show {n} more",
   showLess: "Show less",
   goodToKnow: "Good to know",
-  goodToKnowBody: "Not legal advice. DHS makes the decision. Check every number before you share it.",
+  goodToKnowBody: "This answer follows the written rules and what you told us. DHS makes the final decision, so keep your proof.",
   overTimeBody: "Add the date to your calendar or hear this summary.",
   overTimeEnforce: "Full enforcement of the Medicaid work rule starts {date}.",
   footerTagline: "Check the Medicaid and SNAP work rules and build your proof.",
-  footerProto: "Prototype for learning. Not legal advice. DHS makes the decision.",
+  footerProto: "Prototype for learning. Not legal advice.",
   footerTerms: "Terms and conditions",
   footerPrivacy: "Privacy policy",
   footerHow: "How it works",
@@ -560,7 +566,7 @@ const es: Record<MessageKey, string> = {
   no: "No",
 
   resultsTitle: "Su resultado",
-  resultsIntro: "Esto es lo que encontró la revisión de reglas en cada programa y por qué.",
+  resultsIntro: "Esta es su situación en cada programa y por qué.",
   checking: "Revisando las reglas…",
   resultsReady: "Sus resultados están listos.",
   resultsError: "No pudimos revisar las reglas en este momento.",
@@ -568,7 +574,7 @@ const es: Record<MessageKey, string> = {
   ruleMet: "Sí",
   ruleNotMet: "No se aplica",
   ruleUnknown: "Necesita su respuesta",
-  decidedThis: "En qué se basa este resultado",
+  decidedThis: "Lo que decidió esto",
   confirmedSoFar: "Lo que pudimos confirmar",
   holdingUp: "Lo que falta para cumplir",
   otherRules: "Otras {n} reglas que revisamos",
@@ -580,20 +586,20 @@ const es: Record<MessageKey, string> = {
   proofNeeded: "Pruebas que debe guardar",
   missingTitle: "Todavía necesitamos saber",
   answerMore: "Contestar más preguntas",
-  whyListNote: "Cada línea es una regla como la leemos, comparada con lo que usted nos dijo. El DHS toma la decisión.",
+  whyListNote: "Cada línea es una regla escrita, comparada con lo que usted nos dijo.",
   whyPanelTitle: "Por qué este resultado",
-  whyIntro: "Este es el camino que siguió la revisión de reglas. Primero van las reglas que más pesaron.",
+  whyIntro: "Este es el camino que siguieron las reglas. Primero van las reglas que decidieron.",
   whyEngineNote:
-    "El motor de reglas compara sus respuestas con las reglas escritas. El modelo de IA solo lee sus documentos y le hace preguntas. El DHS toma la decisión.",
+    "El motor de reglas decide su resultado con las reglas escritas. El modelo de IA solo lee sus documentos y le hace preguntas. Nunca decide.",
   whyLoading: "Cargando la revisión de reglas…",
   whyError: "No pudimos cargar la explicación.",
   whyOffline: "Explicación de muestra con reglas de demostración sin conexión, no del motor de reglas real.",
   pathFacts: "Lo que sabemos",
-  pathRule: "Regla principal",
+  pathRule: "Regla que decidió",
   pathVerdict: "Resultado",
-  pathNoRule: "Ninguna regla se aplica todavía",
+  pathNoRule: "Ninguna regla ha decidido todavía",
   pathFactsCount: "{n} datos",
-  whyDeciding: "Reglas detrás de este resultado",
+  whyDeciding: "Reglas que decidieron esto",
   whySupporting: "Otras reglas que también se aplican",
   whyNeedsFact: "Preguntas por terminar",
   whyNotApply: "Reglas que no se aplican a usted",
@@ -719,10 +725,10 @@ const es: Record<MessageKey, string> = {
   pendingRemoved: "Quitado: {fact}.",
   chatStarting: "Empezando la conversación…",
 
-  decidedBadge: "Revisado por el motor de reglas, no por la IA",
+  decidedBadge: "Lo decidieron las reglas escritas, no la IA",
   decidedWhat: "¿Qué significa esto?",
   decidedHelp:
-    "Este resultado viene de reglas fijas escritas a partir de la ley. Las mismas respuestas siempre dan el mismo resultado. La IA solo ayuda a leer sus documentos y hacer preguntas. No elige su resultado. El DHS toma la decisión.",
+    "Este resultado viene de reglas fijas escritas a partir de la ley. Las mismas respuestas siempre dan el mismo resultado. La IA solo ayuda a leer sus documentos y hacer preguntas. Nunca decide su resultado.",
   decidedSource: "Fuente: {v}",
 
   feedbackTitle: "¿Fue correcto?",
@@ -796,7 +802,7 @@ const es: Record<MessageKey, string> = {
   calendarAlarm: "Fecha límite de {program} en 7 días",
   calendarDone: "Se descargó el archivo de calendario.",
   scriptTitle: "Qué decirle al DHS",
-  scriptIntro: "Frases cortas que puede decir o marcar cuando el DHS le pregunte. Cada una viene de una regla que parece aplicarse a usted.",
+  scriptIntro: "Frases cortas que puede decir o marcar cuando el DHS le pregunte. Cada una viene de una regla que usted cumple.",
   scriptNoAi: "Escrito con plantillas fijas, no por IA",
   scriptRule: "Regla {id}",
   scriptCopy: "Copiar",
@@ -806,11 +812,15 @@ const es: Record<MessageKey, string> = {
   scriptSourceDhs: "Fuente: preguntas frecuentes del DHS de Pensilvania sobre los cambios de Medicaid",
 
   // Simple results, footer and legal pages
-  verdictExempt: "Según lo que nos dijo, parece que se aplica esta exención: {reason}. El DHS toma la decisión.",
+  verdictExempt: "Usted tiene una exención de la regla de trabajo de {program}.",
   verdictCompliant:
-    "Según lo que nos dijo, parece que cumple la regla de trabajo de esta forma: {reason}. El DHS toma la decisión.",
-  verdictAtRisk: "Según lo que nos dijo, puede que todavía no cumpla esto: {reason}. El DHS toma la decisión.",
+    "Usted cumple la regla de trabajo de {program}.",
+  verdictAtRisk: "Usted está en riesgo. No vimos una exención ni una forma en que cumpla la regla todavía. Esto lo cambiaría: {reason}.",
   verdictNeeds: "Todavía no podemos saberlo. Esto es lo que falta: {reason}.",
+  verdictAtRiskGate: "Usted está en riesgo.",
+  caveatContested:
+    "Esta regla está en disputa en un tribunal. Hable con ayuda legal antes de confiar en ella. Llame a la línea de ayuda de PHLP al 1-800-274-3258.",
+  caveatState: "Pensilvania decide permitir esto. Puede cambiar.",
   ctaAnswer: "Conteste {n} preguntas más",
   ctaAnswerOne: "Conteste 1 pregunta más",
   discWhy: "Por qué este resultado",
@@ -822,11 +832,11 @@ const es: Record<MessageKey, string> = {
   showMore: "Ver {n} más",
   showLess: "Ver menos",
   goodToKnow: "Es bueno saber",
-  goodToKnowBody: "No es asesoría legal. El DHS toma la decisión. Revise cada número antes de compartir.",
+  goodToKnowBody: "Esta respuesta sigue las reglas escritas y lo que usted nos dijo. El DHS toma la decisión final, así que guarde sus pruebas.",
   overTimeBody: "Agregue la fecha a su calendario o escuche este resumen.",
   overTimeEnforce: "La aplicación completa de la regla de trabajo de Medicaid empieza el {date}.",
   footerTagline: "Revise las reglas de trabajo de Medicaid y SNAP y arme sus pruebas.",
-  footerProto: "Prototipo para aprender. No es asesoría legal. El DHS toma la decisión.",
+  footerProto: "Prototipo para aprender. No es asesoría legal.",
   footerTerms: "Términos y condiciones",
   footerPrivacy: "Política de privacidad",
   footerHow: "Cómo funciona",
@@ -916,36 +926,25 @@ export const programLabels: Record<Lang, Record<Program, string>> = {
   es: { medicaid: "Medicaid", snap: "SNAP (ayuda para comida)" },
 };
 
-// `label` is the short chip. It says what the check found, not what DHS will decide.
-// `help` is the sentence that goes with it: tied to what the person told us, and it says who decides.
+// `label` is the short chip. The engine answers "need more info" when it lacks a fact, so when it
+// does answer, the chip says the answer plainly. `help` is the short sentence that goes with it
+// (read aloud, and shown when no single rule explains the result).
 export const statusLabels: Record<Lang, Record<Status, { label: string; help: string }>> = {
   en: {
-    exempt: {
-      label: "Looks exempt",
-      help: "Based on what you told us, an exemption appears to apply. DHS makes the decision.",
-    },
-    compliant: {
-      label: "Looks like you meet the rule",
-      help: "Based on what you told us, you appear to meet the work rule. Keep your proof. DHS makes the decision.",
-    },
+    exempt: { label: "Exempt", help: "You do not have to meet the work rule." },
+    compliant: { label: "Meets the rule", help: "You meet the work rule. Keep your proof." },
     at_risk: {
       label: "At risk",
-      help: "Based on what you told us, you may not meet the work rule yet. You could lose benefits if nothing changes. DHS makes the decision.",
+      help: "We found no exemption and no way you meet the rule yet. You could lose benefits if nothing changes.",
     },
-    needs_info: { label: "We need more info", help: "We need a few more answers before we can check this." },
+    needs_info: { label: "Need more info", help: "We need a few more answers before we can check this." },
   },
   es: {
-    exempt: {
-      label: "Posible exención",
-      help: "Según lo que nos dijo, parece que una exención se aplica. El DHS toma la decisión.",
-    },
-    compliant: {
-      label: "Parece que cumple la regla",
-      help: "Según lo que nos dijo, parece que cumple la regla de trabajo. Guarde sus pruebas. El DHS toma la decisión.",
-    },
+    exempt: { label: "Exento/a", help: "No tiene que cumplir la regla de trabajo." },
+    compliant: { label: "Cumple la regla", help: "Usted cumple la regla de trabajo. Guarde sus pruebas." },
     at_risk: {
       label: "En riesgo",
-      help: "Según lo que nos dijo, puede que todavía no cumpla la regla de trabajo. Podría perder beneficios si nada cambia. El DHS toma la decisión.",
+      help: "No vimos una exención ni una forma en que cumpla la regla todavía. Podría perder beneficios si nada cambia.",
     },
     needs_info: { label: "Falta información", help: "Nos faltan unas respuestas para poder revisar esto." },
   },

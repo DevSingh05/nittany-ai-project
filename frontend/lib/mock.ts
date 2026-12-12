@@ -21,6 +21,7 @@ import type {
   Persona,
   ProgramResult,
   RuleHit,
+  SourceStatus,
   Status,
 } from "./types";
 import { scriptedTurn } from "./mock-interview";
@@ -635,8 +636,9 @@ function hit(
   explanation: string,
   citation_url: string,
   evidence_needed: string[] = [],
+  source_status: SourceStatus = "current",
 ): RuleHit {
-  return { rule_id, title, met, explanation, citation_url, evidence_needed };
+  return { rule_id, title, met, explanation, citation_url, evidence_needed, source_status };
 }
 
 function activityHours(f: Facts): number | null {
@@ -709,6 +711,7 @@ export function evaluateMedicaid(f: Facts): ProgramResult {
         : "If a health problem makes it hard to work, tell us. It may count as an exemption.",
       CITE.medicaidLaw,
       health ? ["A doctor's note about your condition"] : [],
+      "contested", // like MA-EX-FRAIL in the real rules: the medically frail rule is in court
     ),
     hit(
       "MA-EX-PARENT",
@@ -744,12 +747,18 @@ export function evaluateMedicaid(f: Facts): ProgramResult {
     if (f.caregiver_of_disabled_person == null) missing.push("caregiver_of_disabled_person");
     if (f.medically_frail == null) missing.push("medically_frail");
   }
+  // Flag the result only when the contested health rule is the one exemption behind it.
+  const healthOnly =
+    status === "exempt" &&
+    health === true &&
+    !(ageExempt || f.caregiver_of_disabled_person || f.parent_of_child_under_14 || f.pregnant_or_postpartum);
   return {
     program: "medicaid",
     status,
     hits,
     missing_facts: missing,
     deadline: f.renewal_date ?? "2027-07-01",
+    caveats: healthOnly ? ["contested"] : [],
   };
 }
 
@@ -851,10 +860,10 @@ export async function mockEvaluate(req: EvaluateRequest): Promise<EvaluateRespon
     results,
     decided_by: "rules-engine",
     decision_note:
-      "Checked by the CoverageKeeper demo rules vdemo-2026.12, not by AI. These are sample results. DHS makes the decision.",
+      "Decided by the CoverageKeeper demo rules vdemo-2026.12, not by AI. These are sample results. DHS makes the final decision.",
     rules_version: "demo-2026.12",
     disclaimer:
-      "This site gives information. It is not legal advice. Only Pennsylvania DHS can decide your benefits. These are sample results.",
+      "This site gives information. It is not legal advice. These are sample results from demo rules.",
   };
 }
 
@@ -1008,11 +1017,13 @@ const PACKET_COPY = {
     date: "Date",
     summary: "Summary",
     status: {
-      exempt: "Looks exempt from the work rule",
-      compliant: "Looks like you meet the work rule",
-      at_risk: "At risk of losing benefits",
-      needs_info: "We need more information",
+      exempt: "Exempt",
+      compliant: "Meets the rule",
+      at_risk: "At risk",
+      needs_info: "Need more info",
     },
+    standing:
+      "This answer follows the written rules and what you told us. DHS makes the final decision, so keep your proof.",
     sendBy: "Send proof by",
     told: "What you told us",
     say: "What to say to DHS",
@@ -1036,7 +1047,7 @@ const PACKET_COPY = {
     clinTitle: "Attachment: Letter for your clinician to sign",
     met: { true: "Met", false: "Not met", null: "Need info" },
     disclaimer:
-      "This packet gives information. It is not legal advice. It shows what the sample rules found from what you told us. Only Pennsylvania DHS can decide your benefits. CoverageKeeper is not a government website.",
+      "This packet gives information. It is not legal advice. It is built from sample rules. If DHS does not agree with it, you can appeal. Legal aid can help. CoverageKeeper is not a government website.",
   },
   es: {
     title: "Paquete de pruebas",
@@ -1051,11 +1062,13 @@ const PACKET_COPY = {
     date: "Fecha",
     summary: "Resumen",
     status: {
-      exempt: "Parece que hay una exención",
-      compliant: "Parece que cumple la regla de trabajo",
-      at_risk: "En riesgo de perder beneficios",
-      needs_info: "Necesitamos más información",
+      exempt: "Exento/a",
+      compliant: "Cumple la regla",
+      at_risk: "En riesgo",
+      needs_info: "Falta información",
     },
+    standing:
+      "Esta respuesta sigue las reglas escritas y lo que usted nos dijo. El DHS toma la decisión final, así que guarde sus pruebas.",
     sendBy: "Envíe las pruebas antes del",
     told: "Lo que usted nos dijo",
     say: "Qué decir al DHS",
@@ -1080,7 +1093,7 @@ const PACKET_COPY = {
     clinTitle: "Anexo: Carta para que la firme su médico",
     met: { true: "Cumple", false: "No cumple", null: "Falta información" },
     disclaimer:
-      "Este paquete da información. No es asesoría legal. Muestra lo que encontraron las reglas de muestra con lo que usted nos dijo. Solo el DHS de Pensilvania puede decidir sus beneficios. CoverageKeeper no es un sitio del gobierno.",
+      "Este paquete da información. No es asesoría legal. Está hecho con reglas de muestra. Si el DHS no está de acuerdo, usted puede apelar. La ayuda legal puede ayudarle. CoverageKeeper no es un sitio del gobierno.",
   },
 };
 
@@ -1139,6 +1152,7 @@ export async function mockPacket(req: PacketRequest): Promise<Blob> {
     if (r.deadline) L.push({ text: `${c.sendBy} ${fmtDate(r.deadline, lang)}`, indent: 12 });
   }
   if (!req.results.length) L.push({ text: c.stillNone });
+  else L.push({ text: c.standing, size: 9 });
   gap();
 
   h2(c.told);

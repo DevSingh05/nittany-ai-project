@@ -30,16 +30,16 @@ Persona answers come from their persona facts.
 
 | Mode | Conversations | Turns | Quantities checked | Verified in sent replies | Turns with a rejection | Items rejected | Repaired | Template fallback |
 |---|---|---|---|---|---|---|---|---|
-| Normal | 160 | 300 | 0 | 0 | 0 (0%) | 0 | 0 | 0 (0%) |
-| Tamper on | 160 | 300 | 600 | 0 | 300 (100%) | 300 | 0 | 300 (100%) |
+| Normal | 160 | 340 | 0 | 0 | 0 (0%) | 0 | 0 | 0 (0%) |
+| Tamper on | 160 | 340 | 680 | 0 | 340 (100%) | 340 | 0 | 340 (100%) |
 
-**Result.** Normal mode: 0 of 300 turns had a rejected quantity (false alarms on grounded numbers). Tamper mode: 300 of 300 turns caught the corrupted number and 300 fell back to a template. Rejected items found in a sent reply: 0.
+**Result.** Normal mode: 0 of 340 turns had a rejected quantity (false alarms on grounded numbers). Tamper mode: 340 of 340 turns caught the corrupted number and 340 fell back to a template. Rejected items found in a sent reply: 0.
 
 Sample tamper catches:
 
 - maria: rejected ['Aug 17, 2027'] -> sent: "Thank you! That's everything I need for now. Next, we'll check your answers against the rules."
+- maria: rejected ['Aug 17, 2027'] -> sent: "Hi! A few quick questions, one at a time. You can answer "I do not know". What month is your next Medicaid renewal due? You can find it on COMPASS or on your renewal letter."
 - maria: rejected ['Aug 17, 2027'] -> sent: "Thank you! That's everything I need for now. Next, we'll check your answers against the rules."
-- james: rejected ['Aug 17, 2027'] -> sent: "Thank you! That's everything I need for now. Next, we'll check your answers against the rules."
 
 **Limits.** The guard checks quantities only: it does not check yes/no claims ("you care for your
 mother") or wording. Bare numbers with no unit ("13 or younger", "7 credits") are not checked. A

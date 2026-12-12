@@ -15,8 +15,10 @@ import {
   MessageSquareQuote,
   RefreshCw,
   Scale,
+  ShieldCheck,
   ThumbsDown,
   ThumbsUp,
+  TriangleAlert,
 } from "lucide-react";
 import { useId, useState } from "react";
 import { formatDate, formatMonth, programLabels, statusLabels, t, type MessageKey } from "@/lib/i18n";
@@ -29,9 +31,11 @@ import type {
   Lang,
   ProgramResult,
   RuleHit,
+  SourceStatus,
   Status,
   Timeline,
 } from "@/lib/types";
+import { PROGRAM_SHORT, caveatKey, verdictCaveats, verdictView } from "@/lib/verdict";
 import { CalendarLink, ListenMore, ScriptCard, useScript } from "@/components/results/ActOnIt";
 import { OverTime } from "@/components/results/OverTime";
 import { InsightsCard } from "@/components/landing/InsightsPanel";
@@ -161,6 +165,9 @@ function ResultBody({
       <section className="grid animate-rise gap-6 rounded-2xl border border-line p-6 sm:grid-cols-[auto_1fr] sm:gap-8 sm:p-8">
         <VerdictDoodle status={worst} />
         <div className="flex flex-col gap-6">
+          <Tag icon={ShieldCheck} tone="brand" className="self-start">
+            {t(lang, "decidedBadge")}
+          </Tag>
           <ul className={`grid gap-6 ${result.results.length > 1 ? "md:grid-cols-2" : ""}`}>
             {result.results.map((r) => (
               <li key={r.program}>
@@ -313,24 +320,44 @@ function VerdictDoodle({ status }: { status: Status }) {
   return <StampDoodle className={cls} />;
 }
 
+/** One plain line for a rule whose source is not settled: in court, or a choice Pennsylvania can change. */
+function Caveat({ status, lang }: { status: SourceStatus | undefined; lang: Lang }) {
+  const key = caveatKey(status);
+  if (!key) return null;
+  return (
+    <p className="flex items-start gap-2 text-base leading-snug font-medium text-ink">
+      <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-warn" />
+      {t(lang, key)}
+    </p>
+  );
+}
+
 /**
- * Program name, a short label for what the check found, and one sentence under it.
- * The sentence ties the result to what the person told us and says that DHS decides (issue #86).
+ * Program name, a short definite chip, and the sentence under it: what, then why.
+ * The why is the deciding rule's own reason (engine text, in English), with the link to its source.
+ * A caveat shows only when that rule's source is not settled. That DHS has the final say is said once
+ * on the page ("Good to know"), not here.
  */
 function Verdict({ result, lang }: { result: ProgramResult; lang: Lang }) {
   const style = STATUS_STYLE[result.status] ?? STATUS_STYLE.needs_info;
   const label = statusLabels[lang][result.status] ?? statusLabels[lang].needs_info;
   const Icon = style.icon;
-  const unsettled = result.status === "at_risk" || result.status === "needs_info";
-  // The rule to name: an exemption (or the age scope rule) for "exempt", a way of meeting the rule for "compliant".
-  const kind = result.status === "exempt" ? /-(EX|SCOPE)-/ : /-CE-/;
-  const decisive = unsettled ? undefined : result.hits.find((h) => h.met === true && kind.test(h.rule_id));
-  const blocking = unsettled ? result.hits.find((h) => h.met !== true && h.rule_id.includes("-CE-")) : undefined;
-  const reason = blocking
-    ? t(lang, result.status === "at_risk" ? "verdictAtRisk" : "verdictNeeds", { reason: blocking.title })
-    : decisive
-      ? t(lang, result.status === "exempt" ? "verdictExempt" : "verdictCompliant", { reason: decisive.title })
-      : label.help;
+  const view = verdictView(result);
+  const program = PROGRAM_SHORT[result.program] ?? result.program;
+  const lead =
+    view.kind === "exempt"
+      ? t(lang, "verdictExempt", { program })
+      : view.kind === "compliant"
+        ? t(lang, "verdictCompliant", { program })
+        : view.kind === "at_risk_gate"
+          ? t(lang, "verdictAtRiskGate")
+          : view.kind === "at_risk"
+            ? t(lang, "verdictAtRisk", { reason: view.hit.title })
+            : view.kind === "needs_info"
+              ? t(lang, "verdictNeeds", { reason: view.hit.title })
+              : label.help;
+  const reason = "reason" in view ? view.reason : null;
+  const source = "reason" in view ? view.hit : null;
   return (
     <div className="flex flex-col gap-2">
       <h2 className="text-sm font-medium tracking-wide text-muted uppercase">
@@ -340,7 +367,26 @@ function Verdict({ result, lang }: { result: ProgramResult; lang: Lang }) {
         <Icon aria-hidden className="size-8 shrink-0 sm:size-10" strokeWidth={1.5} />
         {label.label}
       </p>
-      <p className="text-lg leading-snug text-ink">{reason}</p>
+      <p className="text-lg leading-snug text-ink">
+        {lead}
+        {reason && <span lang="en"> {reason}</span>}
+      </p>
+      {source?.citation_url && (
+        <a
+          href={source.citation_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-6 items-center gap-1 self-start text-sm font-semibold text-brand underline underline-offset-2"
+        >
+          {t(lang, "readRule")}
+          <span className="sr-only">: {source.title}</span>
+          <ExternalLink aria-hidden className="size-4" />
+          <span className="sr-only">{t(lang, "opensNewTab")}</span>
+        </a>
+      )}
+      {verdictCaveats(result).map((c) => (
+        <Caveat key={c} status={c} lang={lang} />
+      ))}
     </div>
   );
 }
@@ -536,6 +582,7 @@ function RuleRow({ hit, lang, emphasis = false }: { hit: RuleHit; lang: Lang; em
       </summary>
       <div className="flex flex-col gap-3 border-t border-line px-3 py-3 text-ink">
         <p className="leading-relaxed">{hit.explanation}</p>
+        {hit.met !== false && <Caveat status={hit.source_status} lang={lang} />}
         {hit.met !== false && hit.evidence_needed.length > 0 && (
           <div>
             <p className="text-sm font-semibold">{t(lang, hit.met ? "proofNeeded" : "proofWouldHelp")}</p>

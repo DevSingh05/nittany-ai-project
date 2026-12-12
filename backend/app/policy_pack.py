@@ -147,6 +147,14 @@ class PolicyPack(BaseModel):
             out += [(f"{prog}.exemptions.{e.rule_id}", e.source, e.verified) for e in pp.exemptions]
         return out
 
+    def rule_status(self, rule_id: str) -> SourceStatus:
+        """How settled the source behind one rule is. A rule the pack does not list is current."""
+        for pp in self.programs.values():
+            for e in pp.exemptions:
+                if e.rule_id == rule_id:
+                    return e.status
+        return "current"
+
     def unverified_fields(self, program: str | None = None) -> list[str]:
         """Dotted paths of fields not yet verified. With `program`, that program plus shared."""
         keep = ("shared.", f"{program}.") if program else ("",)

@@ -388,8 +388,8 @@ RULES: list[Rule] = [
         # Also reads veteran and has_disability as fallbacks; only the rating is asked about.
         facts=("va_total_disability",),
         predicate=_veteran,
-        yes="You are a veteran. The VA gave you a total disability rating. So you do not "
-        "have to meet the work rule.",
+        yes="You are a veteran with a total VA disability rating. So you do not have to meet the "
+        "work rule.",
         no="This exemption is only for veterans with a total VA disability rating. That "
         "means 100%. So it does not fit.",
         unknown="Are you a veteran with a 100% (total) disability rating from the VA? If "

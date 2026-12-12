@@ -84,6 +84,7 @@ _KIND_ORDER = {
     Kind.exemption: 3,
     Kind.student_exemption: 4,
 }
+_GATES = (Kind.gate.value, Kind.soft_gate.value)
 _RISK_ORDER = (Status.at_risk, Status.needs_info, Status.compliant, Status.exempt)
 _NAMES = {Program.medicaid: "Medicaid", Program.snap: "SNAP"}
 
@@ -104,6 +105,7 @@ class TraceRule(BaseModel):
     citation_url: str
     source_url: str  # same link as citation_url, named for the UI
     reason: str  # plain language, from the engine's own explanation
+    source_status: str = "current"  # "current" | "contested" | "state-discretionary"
 
 
 class TraceProgram(BaseModel):
@@ -111,6 +113,7 @@ class TraceProgram(BaseModel):
     status: Status
     deciding_rule_ids: list[str]
     missing_facts: list[str]
+    caveats: list[str] = Field(default_factory=list)  # see ProgramResult.caveats
 
 
 class ExplainRequest(BaseModel):
@@ -125,8 +128,8 @@ class ExplainResponse(BaseModel):
     rules_version: str
     decided_by: str = "rules-engine"
     note: str = (
-        "The rules engine checked this, not AI. The AI model only reads documents and asks "
-        "questions. DHS makes the decision."
+        "The rules engine decided this, not AI. The AI model only reads documents and asks "
+        "questions."
     )
 
 
@@ -219,25 +222,19 @@ def _summary(programs: list[TraceProgram], by_id: dict[str, TraceRule]) -> str:
         name = _NAMES[p.program]
         titles = [by_id[i].title for i in p.deciding_rule_ids[:2]]
         if p.status == Status.exempt:
-            parts.append(
-                f"{name}: based on what you told us, this exemption appears to apply: "
-                f"{titles[0]}."
-            )
+            parts.append(f"{name}: you are exempt from the work rule. The reason: {titles[0]}.")
         elif p.status == Status.compliant:
-            parts.append(
-                f"{name}: based on what you told us, you appear to meet the work rule this "
-                f"way: {titles[0]}."
-            )
+            parts.append(f"{name}: you meet the work rule. The way you meet it: {titles[0]}.")
         elif p.status == Status.needs_info:
             need = ", ".join(f.replace("_", " ") for f in p.missing_facts[:3]) or "a few more facts"
             parts.append(f"{name}: we can't tell yet. We still need to know this: {need}.")
+        elif titles and by_id[p.deciding_rule_ids[0]].kind in _GATES:
+            parts.append(f"{name}: you are at risk. You do not pass this rule: {titles[0]}.")
         else:
             parts.append(
-                f"{name}: based on what you told us, we did not find an exemption or a way "
-                "you meet the work rule yet."
+                f"{name}: you are at risk. We found no exemption and no way you meet the "
+                "work rule yet."
             )
-    if parts:
-        parts.append("DHS makes the decision.")
     return " ".join(parts)
 
 
@@ -261,6 +258,7 @@ def explain(facts: Facts) -> ExplainResponse:
                 status=res.status,
                 deciding_rule_ids=deciding,
                 missing_facts=res.missing_facts,
+                caveats=res.caveats,
             )
         )
         for idx, hit in enumerate(res.hits):
@@ -299,6 +297,7 @@ def explain(facts: Facts) -> ExplainResponse:
                         citation_url=hit.citation_url,
                         source_url=hit.citation_url,
                         reason=hit.explanation,
+                        source_status=hit.source_status,
                     ),
                 )
             )
