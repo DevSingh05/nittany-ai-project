@@ -6,13 +6,14 @@ import { explain, whatIf } from "@/lib/api";
 import type { ExplainResponse, TraceProgram, TraceResult, TraceRule, WhatIfResponse } from "@/lib/explain-types";
 import { factLabels, humanizeKey, programLabels, statusLabels, t } from "@/lib/i18n";
 import type { FactKey, Facts, Lang, Status } from "@/lib/types";
-import { Button, Spinner, STATUS_STYLE, Tag } from "@/components/shared/ui";
+import { Button, ErrorNotice, Spinner, STATUS_STYLE, Tag } from "@/components/shared/ui";
 
 type Loaded = { key: string; data?: ExplainResponse; mocked?: boolean; failed?: boolean };
 
 /** "Why this verdict": the decision path from the rules engine, plus a what-if tool. */
 export function WhyPanel({ lang, facts }: { lang: Lang; facts: Facts }) {
-  const key = JSON.stringify(facts);
+  const [attempt, setAttempt] = useState(0);
+  const key = `${attempt}|${JSON.stringify(facts)}`;
   const [state, setState] = useState<Loaded | null>(null);
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export function WhyPanel({ lang, facts }: { lang: Lang; facts: Facts }) {
     return () => {
       live = false;
     };
-    // `key` is the serialized `facts`, so this re-runs exactly when the facts change.
+    // `key` is the serialized `facts` plus the retry count, so this re-runs when the facts change or on "Try again".
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -49,9 +50,11 @@ export function WhyPanel({ lang, facts }: { lang: Lang; facts: Facts }) {
         </p>
       )}
       {current?.failed && (
-        <p role="alert" className="rounded-xl bg-danger-soft p-3 text-danger">
-          {t(lang, "whyError")}
-        </p>
+        <ErrorNotice
+          message={t(lang, "whyError")}
+          retryLabel={t(lang, "tryAgain")}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       )}
       {current?.data && (
         <>
@@ -308,6 +311,8 @@ function WhatIf({ lang, facts, mocked }: { lang: Lang; facts: Facts; mocked: boo
       })
       .catch(() => {
         if (id !== seq.current) return;
+        // Drop the last outcome: it answered a different change, so it must not sit beside this error.
+        setOutcome(null);
         setFailed(true);
         setBusy(false);
       });
@@ -382,9 +387,7 @@ function WhatIf({ lang, facts, mocked }: { lang: Lang; facts: Facts; mocked: boo
 
       <div aria-live="polite" className="flex flex-col gap-3">
         {failed && (
-          <p role="alert" className="rounded-xl bg-danger-soft p-3 text-danger">
-            {t(lang, "whatIfError")}
-          </p>
+          <ErrorNotice message={t(lang, "whatIfError")} retryLabel={t(lang, "tryAgain")} onRetry={() => run(draft)} />
         )}
         {outcome && Object.keys(draft).length > 0 && <Outcome lang={lang} outcome={outcome} />}
       </div>
