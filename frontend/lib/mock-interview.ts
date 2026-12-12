@@ -1,3 +1,4 @@
+// OFFLINE DEMO ONLY (see lib/mock.ts). Reached only through lib/offline-demo.ts when NEXT_PUBLIC_USE_MOCKS=true.
 // The offline interview. It does what the demo backend does (backend/app/ai/interview.py):
 // one plain question at a time, picked from the facts the rules engine still lists as missing,
 // quick replies, an "I do not know" answer that leaves the fact unknown, and a progress hint.

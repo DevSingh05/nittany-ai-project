@@ -1,7 +1,11 @@
-// Fixture responses for all five CoverageKeeper endpoints.
-// Used when NEXT_PUBLIC_USE_MOCKS=true, or when the API returns 501 / 404 or can't be reached.
-// Shapes follow backend/app/schemas.py. The real rules engine (backend/app/rules) is the source of truth;
-// the small evaluator below only exists so the demo makes sense without a backend.
+// OFFLINE DEMO ONLY. This file must never be used for a real person.
+//
+// It holds made-up people and documents and a small stand-in for the rules engine. The stand-in disagrees with
+// the real engine (backend/app/rules) on many cases, including some where it says "safe" and the real engine
+// does not. The only way in is lib/offline-demo.ts, which lib/api.ts loads when the build sets
+// NEXT_PUBLIC_USE_MOCKS=true. A normal build never loads it: a failed request shows an error and a retry (issue #81).
+//
+// Shapes follow backend/app/schemas.py.
 
 import type {
   DocType,

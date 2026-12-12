@@ -1,6 +1,15 @@
 "use client";
 
-import { ChevronDown, CircleCheck, CircleHelp, LoaderCircle, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
+import {
+  ChevronDown,
+  CircleCheck,
+  CircleHelp,
+  LoaderCircle,
+  RefreshCw,
+  ShieldCheck,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Status } from "@/lib/types";
 
@@ -36,6 +45,43 @@ export function Button({
 
 export function Spinner({ className = "size-5" }: { className?: string }) {
   return <LoaderCircle aria-hidden className={`animate-spin motion-reduce:animate-none ${className}`} />;
+}
+
+/**
+ * A failed request: one plain sentence and a "Try again" button. Used wherever a request can fail,
+ * so no screen fills the gap with made-up data.
+ */
+export function ErrorNotice({
+  message,
+  detail,
+  retryLabel,
+  onRetry,
+  className = "",
+}: {
+  message: string;
+  detail?: string | null;
+  retryLabel: string;
+  onRetry?: () => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="alert"
+      className={`flex flex-col items-start gap-3 rounded-xl border border-danger bg-danger-soft p-4 text-danger ${className}`}
+    >
+      <p className="flex items-start gap-2 font-semibold">
+        <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+        {message}
+      </p>
+      {detail && <p className="text-sm">{detail}</p>}
+      {onRetry && (
+        <Button variant="secondary" size="sm" onClick={onRetry}>
+          <RefreshCw aria-hidden className="size-4" />
+          {retryLabel}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 /** Page title block shared by every step: small eyebrow, display heading, one-line intro. */

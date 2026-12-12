@@ -1,13 +1,15 @@
 "use client";
 
-import { ArrowLeft, Check, FlaskConical, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, RotateCcw, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
 import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
 import { humanizeKey, t, type MessageKey } from "@/lib/i18n";
 import { useLang } from "@/lib/lang";
 import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
 import { prepareUpload, type PrepError } from "@/lib/upload-prep";
+import { OfflineDemoBanner } from "@/components/shared/OfflineDemoBanner";
 import { Button, useTamper } from "@/components/shared/ui";
 import { InterviewStep } from "@/components/steps/InterviewStep";
 import { Landing } from "@/components/landing/Landing";
@@ -50,7 +52,6 @@ export function CoverageApp({
 } = {}) {
   const [lang, setLang] = useLang();
   const [step, setStep] = useState<Step>(initialStep);
-  const [usedMocks, setUsedMocks] = useState(api.MOCKS_FORCED);
   const [announce, setAnnounce] = useState("");
 
   // Facts are derived: persona/base facts ← each document's facts_update ← interview updates.
@@ -81,7 +82,8 @@ export function CoverageApp({
   const [packetState, setPacketState] = useState<"idle" | "building" | "done" | "error">("idle");
 
   const [loadingPersona, setLoadingPersona] = useState<string | null>(null);
-  const [personaError, setPersonaError] = useState<string | null>(null);
+  // Which demo person failed to load, so "Try again" can ask for the same one.
+  const [personaError, setPersonaError] = useState<{ id: string; message: string } | null>(null);
 
   // "Use my own documents" path, and whether the server answered it in demo mode (no model).
   const [ownPath, setOwnPath] = useState(false);
@@ -117,29 +119,21 @@ export function CoverageApp({
     document.getElementById("step-heading")?.focus();
   }, [step]);
 
-  function track<T>(r: api.ApiResult<T>): T {
-    if (r.mocked) setUsedMocks(true);
-    return r.data;
-  }
-
-  function errorText(e: unknown): string {
-    if (e instanceof api.ApiError) return `${t(lang, "genericError")} (${e.message})`;
-    return t(lang, "networkError");
-  }
-
   // ---------- Documents ----------
 
   async function extractInto(id: string, file: File) {
     const s = session.current;
     try {
-      const doc = track(await api.extractDocument(file));
+      const { data: doc } = await api.extractDocument(file);
       if (s !== session.current) return;
       if (doc.demo) setDemoSeen(true);
       setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "done", doc, error: undefined } : d)));
       setAnnounce(t(lang, "readingDone", { file: file.name }));
     } catch (e) {
       if (s !== session.current) return;
-      setDocs((list) => list.map((d) => (d.id === id ? { ...d, status: "error", error: errorText(e) } : d)));
+      setDocs((list) =>
+        list.map((d) => (d.id === id ? { ...d, status: "error", error: errorMessage(lang, e, "upload") } : d)),
+      );
       setAnnounce(t(lang, "readFailed"));
     }
   }
@@ -210,7 +204,7 @@ export function CoverageApp({
     setLoadingPersona(id);
     setPersonaError(null);
     try {
-      const personas = track(await api.getPersonas());
+      const { data: personas } = await api.getPersonas();
       const p =
         personas.find((x) => x.id === id) ?? personas.find((x) => x.name.toLowerCase().startsWith(id.toLowerCase()));
       if (!p) throw new Error("persona not found");
@@ -250,7 +244,7 @@ export function CoverageApp({
         setAnnounce(t(lang, "readingDone", { file: items[i].name }));
       }
     } catch (e) {
-      setPersonaError(e instanceof api.ApiError || e instanceof TypeError ? errorText(e) : t(lang, "genericError"));
+      setPersonaError({ id, message: errorMessage(lang, e) });
     } finally {
       setLoadingPersona(null);
     }
@@ -264,17 +258,15 @@ export function CoverageApp({
     setChatError(null);
     setAnnounce(t(lang, "thinking"));
     try {
-      const res = track(
-        await api.interview({
-          messages: history,
-          facts: currentFacts,
-          lang,
-          missing_facts: missingFacts,
-          // The guard accepts numbers that trace back to these documents.
-          documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
-          ...(tamper ? { tamper: true } : {}),
-        }),
-      );
+      const { data: res } = await api.interview({
+        messages: history,
+        facts: currentFacts,
+        lang,
+        missing_facts: missingFacts,
+        // The guard accepts numbers that trace back to these documents.
+        documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
+        ...(tamper ? { tamper: true } : {}),
+      });
       if (s !== session.current) return;
       if (res.demo) setDemoSeen(true);
       setMessages([...history, { role: "assistant", content: res.reply }]);
@@ -285,7 +277,7 @@ export function CoverageApp({
       setChatMeta({ choices: res.done ? [] : (res.choices ?? []), progress: res.done ? null : (res.progress ?? null) });
     } catch (e) {
       if (s !== session.current) return;
-      setChatError(errorText(e));
+      setChatError(errorMessage(lang, e));
     } finally {
       if (s === session.current) setChatPending(false);
     }
@@ -325,15 +317,17 @@ export function CoverageApp({
     const s = session.current;
     setEvalLoading(true);
     setEvalError(null);
+    // Drop the last result first. If this check fails, the screen must not keep showing a result for older answers.
+    setEvalResult(null);
     setAnnounce(t(lang, "checking"));
     try {
-      const res = track(await api.evaluate({ facts: currentFacts }));
+      const { data: res } = await api.evaluate({ facts: currentFacts });
       if (s !== session.current) return;
       setEvalResult(res);
       setAnnounce(t(lang, "resultsReady"));
     } catch (e) {
       if (s !== session.current) return;
-      setEvalError(errorText(e));
+      setEvalError(errorMessage(lang, e));
       setAnnounce(t(lang, "resultsError"));
     } finally {
       if (s === session.current) setEvalLoading(false);
@@ -351,15 +345,13 @@ export function CoverageApp({
     setPacketState("building");
     setAnnounce(t(lang, "packetBuilding"));
     try {
-      const blob = track(
-        await api.buildPacket({
-          facts,
-          results: evalResult.results,
-          documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
-          lang,
-          name: packetName.trim() || null,
-        }),
-      );
+      const { data: blob } = await api.buildPacket({
+        facts,
+        results: evalResult.results,
+        documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
+        lang,
+        name: packetName.trim() || null,
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -433,6 +425,7 @@ export function CoverageApp({
       </a>
 
       <header className="sticky top-0 z-40 border-b border-line bg-background/95">
+        <OfflineDemoBanner lang={lang} />
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2 sm:px-6">
           <button
             type="button"
@@ -444,18 +437,6 @@ export function CoverageApp({
             <img src="/brand/logo-128.png" alt="" aria-hidden width={48} height={48} className="size-11 rounded-xl sm:size-12" />
             <span className="font-display text-2xl tracking-tight">{t(lang, "appName")}</span>
           </button>
-
-          {usedMocks && (
-            <span
-              title={t(lang, "demoBadgeHelp")}
-              className="inline-flex items-center gap-1 rounded-md border border-warn px-2 py-0.5 text-xs font-medium text-warn"
-            >
-              <FlaskConical aria-hidden className="size-3.5" />
-              <span className="sm:hidden">{t(lang, "demoBadgeShort")}</span>
-              <span className="hidden whitespace-nowrap sm:inline">{t(lang, "demoBadge")}</span>
-              <span className="sr-only">: {t(lang, "demoBadgeHelp")}</span>
-            </span>
-          )}
 
           <div
             role="group"
@@ -579,7 +560,8 @@ export function CoverageApp({
             onStart={startOwn}
             onPersona={startPersona}
             loadingPersona={loadingPersona}
-            personaError={personaError}
+            personaError={personaError?.message ?? null}
+            onRetryPersona={() => personaError && void startPersona(personaError.id)}
           />
         )}
         {step === "upload" && (

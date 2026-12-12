@@ -1,5 +1,6 @@
 "use client";
 
+import { OfflineDemoBanner } from "@/components/shared/OfflineDemoBanner";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { LEGAL, LEGAL_UPDATED } from "@/lib/legal";
@@ -16,6 +17,7 @@ export function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
   return (
     <>
       <header className="border-b border-line">
+        <OfflineDemoBanner lang={lang} />
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href={withLang("/", lang)}

@@ -2,31 +2,34 @@
 
 import { CircleCheck, CircleHelp, ExternalLink, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { formatDate } from "@/lib/i18n";
+import { formatDate, t } from "@/lib/i18n";
 import { getPolicyPack, pt, type PackMetadata } from "@/lib/policyPack";
 import type { Lang } from "@/lib/types";
-import { Tag } from "@/components/shared/ui";
+import { ErrorNotice, Tag } from "@/components/shared/ui";
 
-function usePolicyPack(): { pack: PackMetadata | null; loaded: boolean } {
-  const [state, setState] = useState<{ pack: PackMetadata | null; loaded: boolean }>({ pack: null, loaded: false });
+function usePolicyPack(): { pack: PackMetadata | null; failed: boolean; retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<{ attempt: number; pack: PackMetadata | null; failed: boolean } | null>(null);
   useEffect(() => {
     let live = true;
-    getPolicyPack().then((pack) => {
-      if (live) setState({ pack, loaded: true });
-    });
+    getPolicyPack()
+      .then((pack) => live && setState({ attempt, pack, failed: false }))
+      .catch(() => live && setState({ attempt, pack: null, failed: true }));
     return () => {
       live = false;
     };
-  }, []);
-  return state;
+  }, [attempt]);
+  const current = state?.attempt === attempt ? state : null;
+  return { pack: current?.pack ?? null, failed: !!current?.failed, retry: () => setAttempt((n) => n + 1) };
 }
 
 /** Fields look like "medicaid.parameters.age_max". Show them with spaces so they read as words. */
 const readable = (path: string) => path.replace(/[._]/g, " ");
 
-/** Rules we use: which state pack is active, how fresh, what is verified, and its sources. Renders nothing if the pack did not load. */
+/** Rules we use: which state pack is active, how fresh, what is verified, and its sources. Shows an error with a retry if the pack did not load. */
 export function PolicyPackDetails({ lang }: { lang: Lang }) {
-  const { pack } = usePolicyPack();
+  const { pack, failed, retry } = usePolicyPack();
+  if (failed) return <ErrorNotice message={t(lang, "packError")} retryLabel={t(lang, "tryAgain")} onRetry={retry} />;
   if (!pack) return null;
   const byProgram = new Map<string, PackMetadata["fields"]>();
   for (const f of pack.fields) {
