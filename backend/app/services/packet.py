@@ -8,6 +8,7 @@ Look and layout live in app/services/pdf_style.py (fonts, colors, header and foo
 checkboxes). This file decides what goes in the packet and in what order.
 """
 
+import re
 from datetime import date
 from typing import Any
 
@@ -15,7 +16,7 @@ from fastapi.responses import Response
 
 from app.ai import guard
 from app.rules import snap as snap_rules
-from app.rules.engine import decision_note, fair_hearing_deadline
+from app.rules.engine import decision_note, fair_hearing_deadline, result_caveats
 from app.schemas import (
     DocType,
     ExtractedDocument,
@@ -69,11 +70,30 @@ S: dict[str, dict[Lang, str]] = {
         "comprobar en el documento. Revise el documento.",
     },
     "summary": {Lang.en: "Summary", Lang.es: "Resumen"},
-    "summary_intro": {
-        Lang.en: "This is what the rules check found, based on the facts and documents you gave "
-        "us. Your County Assistance Office makes the final decision.",
-        Lang.es: "Esto es lo que encontró la revisión de reglas, según los datos y documentos "
-        "que usted nos dio. Su Oficina de Asistencia del Condado toma la decisión final.",
+    # The one standing line. It goes once in each document, under the result.
+    "standing": {
+        Lang.en: "This answer follows the written rules and what you told us. DHS makes the "
+        "final decision, so keep your proof.",
+        Lang.es: "Esta respuesta sigue las reglas escritas y lo que usted nos dijo. El DHS toma "
+        "la decisión final, así que guarde sus pruebas.",
+    },
+    # Shown under a result only when the rule behind it has an unsettled source (policy pack).
+    "caveat_contested": {
+        Lang.en: "This rule is being challenged in court. Check with legal aid before you rely "
+        f"on it. Call the PHLP Helpline at {PHLP_HELPLINE}.",
+        Lang.es: "Esta regla está en disputa en un tribunal. Hable con ayuda legal antes de "
+        f"confiar en ella. Llame a la línea de ayuda de PHLP al {PHLP_HELPLINE}.",
+    },
+    "caveat_state-discretionary": {
+        Lang.en: "Pennsylvania chooses to allow this. It can change.",
+        Lang.es: "Pennsylvania decide permitir esto. Puede cambiar.",
+    },
+    # At risk because a rule that must pass did not (the SNAP college student rules).
+    "at_risk_gate": {
+        Lang.en: "You are at risk. {why}You could lose benefits if nothing changes. Look at the "
+        "rules below. Call for help if anything is wrong.",
+        Lang.es: "Usted está en riesgo. {why}Podría perder beneficios si nada cambia. Revise "
+        "las reglas abajo. Llame para pedir ayuda si algo está mal.",
     },
     "deadline": {Lang.en: "Deadline", Lang.es: "Fecha límite"},
     "no_results": {
@@ -82,10 +102,8 @@ S: dict[str, dict[Lang, str]] = {
     },
     "reasons": {Lang.en: "Why this result", Lang.es: "Por qué este resultado"},
     "reasons_note": {
-        Lang.en: "Each line is a rule as we read it, checked against what you told us. DHS makes "
-        "the decision.",
-        Lang.es: "Cada línea es una regla como la leemos, comparada con lo que usted nos dijo. El "
-        "DHS toma la decisión.",
+        Lang.en: "Each line is a written rule, checked against what you told us.",
+        Lang.es: "Cada línea es una regla escrita, comparada con lo que usted nos dijo.",
     },
     "reasons_note_es": {
         Lang.en: "",
@@ -140,20 +158,17 @@ S: dict[str, dict[Lang, str]] = {
         Lang.es: "Qué hacer: volver a solicitar o pedir una audiencia imparcial",
     },
     "appeal_why_denied": {
-        Lang.en: "Your SNAP notice says your SNAP was denied. Based on what you told us, a "
-        "college student exemption appears to apply ({rules}). If you were denied for being a "
-        "student, the denial may be wrong.",
-        Lang.es: "Su aviso de SNAP dice que le negaron SNAP. Según lo que nos dijo, parece que "
-        "se aplica una exención para estudiantes universitarios ({rules}). Si le negaron SNAP "
-        "por ser estudiante, la decisión puede estar equivocada.",
+        Lang.en: "Your SNAP notice says your SNAP was denied. You meet a college student "
+        "exemption ({rules}). If you were denied for being a student, the denial may be wrong.",
+        Lang.es: "Su aviso de SNAP dice que le negaron SNAP. Usted cumple una exención para "
+        "estudiantes universitarios ({rules}). Si le negaron SNAP por ser estudiante, la "
+        "decisión puede estar equivocada.",
     },
     "appeal_why_risk": {
-        Lang.en: "Based on what you told us, a college student exemption appears to apply "
-        "({rules}). If DHS denies or stops your SNAP because you are a student, you can ask "
-        "again or appeal.",
-        Lang.es: "Según lo que nos dijo, parece que se aplica una exención para estudiantes "
-        "universitarios ({rules}). Si el DHS le niega o le quita SNAP por ser estudiante, puede "
-        "volver a solicitar o apelar.",
+        Lang.en: "You meet a college student exemption ({rules}). If DHS denies or stops your "
+        "SNAP because you are a student, you can ask again or appeal.",
+        Lang.es: "Usted cumple una exención para estudiantes universitarios ({rules}). Si el "
+        "DHS le niega o le quita SNAP por ser estudiante, puede volver a solicitar o apelar.",
     },
     "appeal_hearing_by": {
         Lang.en: "Ask for a fair hearing by {d}. That is 90 days from the date of the action on "
@@ -240,19 +255,17 @@ S: dict[str, dict[Lang, str]] = {
     },
     "disclaimer_h": {Lang.en: "Important", Lang.es: "Importante"},
     "disclaimer": {
-        Lang.en: "CoverageKeeper is a student prototype. It is not legal advice. It is not a "
-        "decision by the Pennsylvania Department of Human Services (DHS). Rules can change. This "
-        "packet shows what the rules check found from what you told us. Only your County "
-        "Assistance Office can decide if you meet the work rule or have an exemption. If you "
-        "get a notice that your coverage will end, call the PHLP Helpline "
+        Lang.en: "CoverageKeeper is a student prototype. It gives information, not legal "
+        "advice. It is not a decision by the Pennsylvania Department of Human Services (DHS). "
+        "Rules can change. If DHS does not agree with this packet, you can appeal. Legal aid "
+        "can help. If you get a notice that your coverage will end, call the PHLP Helpline "
         f"({PHLP_HELPLINE}) or your local legal aid office right away.",
-        Lang.es: "CoverageKeeper es un prototipo de estudiantes. No es asesoría legal. No es una "
-        "decisión del Departamento de Servicios Humanos de Pennsylvania (DHS). Las reglas "
-        "pueden cambiar. Este paquete muestra lo que encontró la revisión de reglas con lo que "
-        "usted nos dijo. Solo su Oficina de Asistencia del Condado puede decidir si usted "
-        "cumple la regla de trabajo o si tiene una exención. Si recibe un aviso de que su "
-        f"cobertura terminará, llame enseguida a la línea de ayuda de PHLP ({PHLP_HELPLINE}) o "
-        "a su oficina local de ayuda legal.",
+        Lang.es: "CoverageKeeper es un prototipo de estudiantes. Da información, no asesoría "
+        "legal. No es una decisión del Departamento de Servicios Humanos de Pennsylvania (DHS). "
+        "Las reglas pueden cambiar. Si el DHS no está de acuerdo con este paquete, usted puede "
+        "apelar. La ayuda legal puede ayudarle. Si recibe un aviso de que su cobertura "
+        f"terminará, llame enseguida a la línea de ayuda de PHLP ({PHLP_HELPLINE}) o a su "
+        "oficina local de ayuda legal.",
     },
     "footer": {
         Lang.en: "CoverageKeeper (student prototype). Not legal advice. Page {p}",
@@ -301,22 +314,13 @@ PROGRAM_NAME = {
     Program.snap: {Lang.en: "SNAP (food assistance)", Lang.es: "SNAP (ayuda para comida)"},
 }
 
-# One short line per status. It says what the check found, not what DHS will decide. The
-# sentence under it (STATUS_ADVICE) ties it to what the person told us and says who decides.
+# The chip: one short, definite word or two per status. The engine holds a result at "need more
+# info" when it lacks a fact, so when it does answer, the chip says the answer plainly.
 STATUS_LABEL = {
-    Status.exempt: {
-        Lang.en: "Looks exempt from the work rule",
-        Lang.es: "Parece que hay una exención",
-    },
-    Status.compliant: {
-        Lang.en: "Looks like you meet the work rule",
-        Lang.es: "Parece que cumple la regla de trabajo",
-    },
-    Status.at_risk: {
-        Lang.en: "At risk of losing benefits",
-        Lang.es: "En riesgo de perder beneficios",
-    },
-    Status.needs_info: {Lang.en: "We need more information", Lang.es: "Falta información"},
+    Status.exempt: {Lang.en: "Exempt", Lang.es: "Exento/a"},
+    Status.compliant: {Lang.en: "Meets the rule", Lang.es: "Cumple la regla"},
+    Status.at_risk: {Lang.en: "At risk", Lang.es: "En riesgo"},
+    Status.needs_info: {Lang.en: "Need more info", Lang.es: "Falta información"},
 }
 
 STATUS_COLOR = {
@@ -326,34 +330,75 @@ STATUS_COLOR = {
     Status.needs_info: ps.ACCENT,
 }
 
+# The sentence under the chip: what, then why ({why} is the deciding rule's own reason, see
+# status_text), then what to do. That DHS has the final say is said once per document
+# (S["standing"]), not here.
 STATUS_ADVICE = {
     Status.exempt: {
-        Lang.en: "Based on what you told us, an exemption appears to apply. DHS makes the "
-        "decision. You still need to send proof of the exemption. See the checklist.",
-        Lang.es: "Según lo que nos dijo, parece que una exención se aplica. El DHS toma la "
-        "decisión. Todavía tiene que enviar pruebas de la exención. Vea la lista.",
+        Lang.en: "You are exempt from the work rule. {why}You still need to send proof of the "
+        "exemption. See the checklist.",
+        Lang.es: "Usted tiene una exención de la regla de trabajo. {why}Todavía tiene que "
+        "enviar pruebas de la exención. Vea la lista.",
     },
     Status.compliant: {
-        Lang.en: "Based on what you told us, you appear to meet the work rule. DHS makes the "
-        "decision. Send proof of your hours, pay or school. See the checklist.",
-        Lang.es: "Según lo que nos dijo, parece que cumple la regla de trabajo. El DHS toma la "
-        "decisión. Envíe pruebas de sus horas, pago o estudios. Vea la lista.",
+        Lang.en: "You meet the work rule. {why}Send proof of your hours, pay or school. See "
+        "the checklist.",
+        Lang.es: "Usted cumple la regla de trabajo. {why}Envíe pruebas de sus horas, pago o "
+        "estudios. Vea la lista.",
     },
     Status.at_risk: {
-        Lang.en: "Based on what you told us, we did not find an exemption or a way you meet the "
-        "work rule. DHS makes the decision. Act now: look at the rules below, and call for help "
-        "if anything is wrong.",
-        Lang.es: "Según lo que nos dijo, no vimos una exención ni una forma en que cumpla la "
-        "regla de trabajo. El DHS toma la decisión. Actúe ahora: revise las reglas abajo y "
-        "llame para pedir ayuda si algo está mal.",
+        Lang.en: "You are at risk. We found no exemption and no way you meet the work rule "
+        "yet. {why}You could lose benefits if nothing changes. Look at the rules below. Call "
+        "for help if anything is wrong.",
+        Lang.es: "Usted está en riesgo. No vimos una exención ni una forma en que cumpla la "
+        "regla de trabajo todavía. {why}Podría perder beneficios si nada cambia. Revise las "
+        "reglas abajo. Llame para pedir ayuda si algo está mal.",
     },
     Status.needs_info: {
         Lang.en: "We can't tell yet. Answer the open questions in CoverageKeeper. Then make a "
-        "new packet.",
+        "new packet.{why}",
         Lang.es: "Todavía no podemos saberlo. Conteste las preguntas que faltan en la "
-        "aplicación. Luego haga un paquete nuevo.",
+        "aplicación. Luego haga un paquete nuevo.{why}",
     },
 }
+
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+
+
+def lead_sentences(text: str, n: int = 1) -> str:
+    """The first `n` sentences of a rule explanation."""
+    return " ".join(_SENTENCE_BREAK.split(text.strip())[:n])
+
+
+def deciding_hit(r: ProgramResult) -> RuleHit | None:
+    """The rule to name under the result: the first exemption met for "exempt", the first way of
+    meeting the rule for "compliant", the rule that did not pass when an "at risk" comes from
+    the SNAP college student rules. None when no single rule explains the status."""
+    met = [h for h in r.hits if h.met is True]
+    if r.status == Status.exempt:
+        return next((h for h in met if "-EX-" in h.rule_id or "-SCOPE-" in h.rule_id), None)
+    if r.status == Status.compliant:
+        return next((h for h in met if "-CE-" in h.rule_id), None)
+    if r.status == Status.at_risk:
+        return next(
+            (h for h in r.hits if h.met is False and h.rule_id.startswith("SNAP-STUDENT-")), None
+        )
+    return None
+
+
+def status_text(r: ProgramResult, lang: Lang) -> str:
+    """The sentence under the chip, with the deciding rule's own reason in it."""
+    hit = deciding_hit(r)
+    if r.status == Status.at_risk and hit is not None:
+        return S["at_risk_gate"][lang].format(why=lead_sentences(hit.explanation, 2) + " ")
+    why = lead_sentences(hit.explanation) + " " if hit is not None else ""
+    return STATUS_ADVICE[r.status][lang].format(why=why)
+
+
+def caveat_lines(r: ProgramResult, lang: Lang) -> list[str]:
+    """One line for each unsettled source the result rests on (see engine.result_caveats)."""
+    return [S[f"caveat_{c}"][lang] for c in result_caveats(r)]
+
 
 DOC_LABEL = {
     DocType.dhs_notice: {Lang.en: "DHS notice", Lang.es: "Aviso del DHS"},
@@ -697,7 +742,13 @@ def summary_panel(pdf: ps.StyledPDF, results: list[ProgramResult], lang: Lang) -
     for n, r in enumerate(results):
         items.append((PROGRAM_NAME[r.program][lang], ps.SIZE_SMALL, "B", "muted", 0.6))
         items.append((STATUS_LABEL[r.status][lang], 15, "B", STATUS_COLOR[r.status], 1.2))
-        items.append((STATUS_ADVICE[r.status][lang], ps.SIZE_BODY, "", "ink", 1.4))
+        items.append((status_text(r, lang), ps.SIZE_BODY, "", "ink", 1.4))
+        hit = deciding_hit(r)
+        if hit is not None:
+            line = f"{S['source'][lang]}: {hit.citation_url}"
+            items.append((line, ps.SIZE_SMALL, "", "muted", 1.4))
+        for line in caveat_lines(r, lang):
+            items.append((line, ps.SIZE_BODY, "B", "ink", 1.4))
         if r.deadline:
             items.append(
                 (
@@ -833,7 +884,8 @@ def draw_main(pdf: ps.StyledPDF, req: PacketRequest, today: date, name: str) -> 
     pdf.h2(S["summary"][lang], follow=40)
     summary_panel(pdf, req.results, lang)
     if req.results:
-        pdf.para(decision_note(req.results, lang), size=ps.SIZE_SMALL, color="muted")
+        pdf.para(S["standing"][lang], size=ps.SIZE_SMALL, after=1)
+        pdf.para(decision_note(req.results, lang, final=False), size=ps.SIZE_SMALL, color="muted")
     else:
         _still_need(pdf, questions_for(facts, lang), lang)
 

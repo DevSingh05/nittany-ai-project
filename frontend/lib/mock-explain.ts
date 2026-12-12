@@ -91,7 +91,13 @@ function buildTrace(f: Facts): ExplainResponse {
   programs.forEach((program, prog) => {
     const res = evalProgram(f, program);
     const decidingIds = deciding(res);
-    progs.push({ program, status: res.status, deciding_rule_ids: decidingIds, missing_facts: res.missing_facts });
+    progs.push({
+      program,
+      status: res.status,
+      deciding_rule_ids: decidingIds,
+      missing_facts: res.missing_facts,
+      caveats: res.caveats ?? [],
+    });
     res.hits.forEach((h, idx) => {
       const info = RULE_INFO[h.rule_id] ?? { kind: "exemption" as Kind, reads: [] };
       const fired = decidingIds.includes(h.rule_id) && h.met !== null;
@@ -116,6 +122,7 @@ function buildTrace(f: Facts): ExplainResponse {
           citation_url: h.citation_url,
           source_url: h.citation_url,
           reason: h.explanation,
+          source_status: h.source_status,
         },
       });
     });
@@ -129,13 +136,12 @@ function buildTrace(f: Facts): ExplainResponse {
     .map((p) => {
       const first = rules.find((r) => r.rule_id === p.deciding_rule_ids[0] && r.program === p.program);
       if (p.status === "exempt")
-        return `${names[p.program]}: based on what you told us, this exemption appears to apply: ${first?.title ?? "an exemption"}.`;
+        return `${names[p.program]}: you are exempt from the work rule. The reason: ${first?.title ?? "an exemption"}.`;
       if (p.status === "compliant")
-        return `${names[p.program]}: based on what you told us, you appear to meet the work rule this way: ${first?.title ?? "a way to comply"}.`;
+        return `${names[p.program]}: you meet the work rule. The way you meet it: ${first?.title ?? "a way to comply"}.`;
       if (p.status === "needs_info") return `${names[p.program]}: we can't tell yet. The demo rules still need a few more facts.`;
-      return `${names[p.program]}: based on what you told us, we did not find an exemption or a way you meet the work rule yet.`;
+      return `${names[p.program]}: you are at risk. We found no exemption and no way you meet the work rule yet.`;
     })
-    .concat(progs.length ? ["DHS makes the decision."] : [])
     .join(" ");
   return {
     verdict,
@@ -144,7 +150,7 @@ function buildTrace(f: Facts): ExplainResponse {
     rules,
     rules_version: "demo-2026.12",
     decided_by: "rules-engine",
-    note: "The demo rules checked this, not AI. The AI model only reads documents and asks questions. DHS makes the decision.",
+    note: "The demo rules decided this, not AI. The AI model only reads documents and asks questions.",
   };
 }
 

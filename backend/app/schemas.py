@@ -166,6 +166,9 @@ class RuleHit(BaseModel):
     explanation: str
     citation_url: str
     evidence_needed: list[str] = Field(default_factory=list)  # documents that prove it
+    # How settled the rule's source is, from the policy pack: "current", "contested" (in court,
+    # can still change) or "state-discretionary" (Pennsylvania chose it and can change it).
+    source_status: str = "current"
 
 
 class ProgramResult(BaseModel):
@@ -174,6 +177,9 @@ class ProgramResult(BaseModel):
     hits: list[RuleHit]
     missing_facts: list[str] = Field(default_factory=list)  # Facts field names to ask about
     deadline: date | None = None
+    # Set only when an exempt or compliant status rests entirely on rules whose source is not
+    # settled: "contested" and/or "state-discretionary". Empty for every other result.
+    caveats: list[str] = Field(default_factory=list)
 
 
 class EvaluateRequest(BaseModel):
@@ -185,10 +191,10 @@ class EvaluateResponse(BaseModel):
     rules_version: str
     disclaimer: str
     # What produced the result: always the deterministic rules engine, never the model. DHS
-    # decides the case. The field name is part of the API and stays.
+    # makes the final decision on the case. The field name is part of the API and stays.
     decided_by: str = "rules-engine"
-    # e.g. "Checked by the CoverageKeeper rules engine v2026-12-10 (MA-EX-CAREGIVER), not by AI.
-    # DHS makes the decision."
+    # e.g. "Decided by the CoverageKeeper rules engine v2026-12-12 (MA-EX-CAREGIVER), not by AI.
+    # DHS makes the final decision."
     decision_note: str = ""
     # Policy-pack fields that are not verified yet. Empty means every number is verified.
     unverified_fields: list[str] = Field(default_factory=list)

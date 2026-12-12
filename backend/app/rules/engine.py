@@ -12,7 +12,7 @@ needs_info (gate unknown) or at_risk (gate failed).
 from datetime import date, timedelta
 
 from app.rules import medicaid, snap
-from app.rules.base import Context, Kind, Rule, Tri
+from app.rules.base import PACK, Context, Kind, Rule, Tri
 from app.rules.pack_guard import hold_unverified, note
 from app.schemas import EvaluateResponse, Facts, Lang, Program, ProgramResult, RuleHit, Status
 
@@ -87,6 +87,31 @@ def _status(results: list[tuple[Rule, Tri]]) -> tuple[Status, bool]:
     return status, False
 
 
+# Source statuses that get one plain line under a verdict, most serious first.
+UNSETTLED = ("contested", "state-discretionary")
+
+
+def result_caveats(result: ProgramResult) -> list[str]:
+    """Which unsettled source statuses an exempt or compliant verdict rests on.
+
+    Empty unless every rule that decided the verdict has an unsettled source. If one settled
+    rule also decides it, the verdict stands without the others, so nothing is flagged. Reads
+    the policy pack by rule id, so it gives the same answer for results a client sends back.
+    """
+    kind = {Status.exempt: Kind.exemption, Status.compliant: Kind.compliance}.get(result.status)
+    if kind is None:
+        return []
+    kinds = {r.rule_id: r.kind for r in RULES[result.program]}
+    deciding = [
+        PACK.rule_status(h.rule_id)
+        for h in result.hits
+        if h.met is True and kinds.get(h.rule_id) == kind
+    ]
+    if not deciding or "current" in deciding:
+        return []
+    return [s for s in UNSETTLED if s in deciding]
+
+
 def evaluate_program(facts: Facts, program: Program, ctx: Context) -> ProgramResult:
     results = [(rule, rule.predicate(facts, ctx)) for rule in RULES[program]]
     status, gate_only = _status(results)
@@ -107,33 +132,40 @@ def evaluate_program(facts: Facts, program: Program, ctx: Context) -> ProgramRes
             explanation=rule.explain(facts, met),
             citation_url=rule.citation_url,
             evidence_needed=list(rule.evidence_needed),
+            source_status=PACK.rule_status(rule.rule_id),
         )
         for rule, met in results
         if rule.kind not in _STUDENT_ONLY or snap.is_student(facts) is not False
     ]
-    return ProgramResult(
+    result = ProgramResult(
         program=program,
         status=status,
         hits=hits,
         missing_facts=missing,
         deadline=deadline(facts, program),
     )
+    result.caveats = result_caveats(result)
+    return result
 
 
-def decision_note(results: list[ProgramResult], lang: Lang = Lang.en) -> str:
-    """Say plainly that the rules engine checked this (not AI), which rules it relied on, and
-    that DHS decides."""
+def decision_note(results: list[ProgramResult], lang: Lang = Lang.en, final: bool = True) -> str:
+    """Say plainly that the rules engine decided this (not AI) and which rules it relied on.
+
+    `final` adds that DHS makes the final decision. A document that already says so once (the
+    packet) passes final=False.
+    """
     cited = [h.rule_id for r in results for h in r.hits if h.met is True]
     if lang == Lang.es:
         rules = ", ".join(cited) if cited else "ninguna regla cumplida todavía"
+        tail = " El DHS toma la decisión final." if final else ""
         return (
-            f"Revisado por el motor de reglas de CoverageKeeper v{RULES_VERSION} ({rules}), "
-            "no por IA. El DHS toma la decisión."
+            f"Decidido por el motor de reglas de CoverageKeeper v{RULES_VERSION} ({rules}), "
+            f"no por IA.{tail}"
         )
     rules = ", ".join(cited) if cited else "no rule met yet"
+    tail = " DHS makes the final decision." if final else ""
     return (
-        f"Checked by the CoverageKeeper rules engine v{RULES_VERSION} ({rules}), not by AI. "
-        "DHS makes the decision."
+        f"Decided by the CoverageKeeper rules engine v{RULES_VERSION} ({rules}), not by AI.{tail}"
     )
 
 
@@ -153,6 +185,8 @@ def evaluate(facts: Facts) -> EvaluateResponse:
     seen = dict.fromkeys(facts.programs)
     results = [by_program[p] for p in seen]
     unverified = hold_unverified(results)
+    for res in results:  # a result held at needs_info has no verdict to put a caveat on
+        res.caveats = result_caveats(res)
     return EvaluateResponse(
         results=results,
         rules_version=RULES_VERSION,
