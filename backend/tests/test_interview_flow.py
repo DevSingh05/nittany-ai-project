@@ -137,7 +137,8 @@ EXPECTED = {
     "keisha": ("exempt", 4),
     "marcus": ("exempt", 7),
     "luis": ("compliant", 3),
-    "sam": ("needs_info", 8),
+    # Sam is asked about household income and TANF since issue #84 (both now decide Medicaid).
+    "sam": ("needs_info", 12),
 }
 
 

@@ -109,6 +109,11 @@ MARIA = Persona(
     name="Maria Delgado",
     tagline="34, Altoona. Gig worker: cleaning and delivery jobs through an app. ~62 hr/month.",
     facts=Facts(
+        # Facts added with issue #84. Each demo person lives alone, so household income
+        # is their own pay.
+        household_monthly_income=1150.0,
+        receiving_tanf=False,
+        receives_snap=False,
         age=34,
         programs=[Program.medicaid],
         county="Blair",
@@ -220,6 +225,11 @@ JAMES = Persona(
     name="James Carter",
     tagline="51, Lock Haven. Full-time caregiver for his mother, who has dementia. No paid work.",
     facts=Facts(
+        # Facts added with issue #84. Each demo person lives alone, so household income
+        # is their own pay.
+        household_monthly_income=0.0,
+        receiving_tanf=False,
+        receives_snap=False,
         age=51,
         programs=[Program.medicaid],
         county="Clinton",
@@ -371,6 +381,15 @@ PRIYA = Persona(
     name="Priya Raman",
     tagline="22, Altoona. Half-time college student with a 10 hr/month campus job.",
     facts=Facts(
+        # Facts added with issue #84. Each demo person lives alone, so household income
+        # is their own pay.
+        household_monthly_income=120.0,
+        receiving_tanf=False,
+        receives_snap=True,
+        snap_time_limited=False,
+        domestic_violence_survivor=False,
+        receives_disability_benefits=False,
+        expects_return_to_work_60_days=False,
         age=22,
         programs=[Program.medicaid, Program.snap],
         county="Blair",
@@ -510,6 +529,14 @@ JORDAN = Persona(
         "denied SNAP for being a student."
     ),
     facts=Facts(
+        # Facts added with issue #84. Each demo person lives alone, so household income
+        # is their own pay.
+        household_monthly_income=412.8,
+        receives_snap=False,
+        snap_time_limited=False,
+        domestic_violence_survivor=False,
+        receives_disability_benefits=False,
+        expects_return_to_work_60_days=False,
         age=20,
         programs=[Program.medicaid, Program.snap],
         county="Blair",
@@ -563,6 +590,11 @@ KEISHA = Persona(
     name="Keisha Brooks",
     tagline="27, Erie. New parent of a 4-month-old. Not working right now. Fictional.",
     facts=Facts(
+        # Facts added with issue #84. Each demo person lives alone, so household income
+        # is their own pay.
+        household_monthly_income=0.0,
+        receiving_tanf=False,
+        receives_snap=False,
         age=27,
         programs=[Program.medicaid],
         county="Erie",
@@ -597,6 +629,11 @@ MARCUS = Persona(
     name="Marcus Hale",
     tagline="41, Williamsport. In an outpatient treatment program for alcohol use. Fictional.",
     facts=Facts(
+        # Facts added with issue #84. Each demo person lives alone, so household income
+        # is their own pay.
+        household_monthly_income=0.0,
+        receiving_tanf=False,
+        receives_snap=False,
         age=41,
         programs=[Program.medicaid],
         county="Lycoming",
@@ -634,6 +671,11 @@ LUIS = Persona(
         "Fictional."
     ),
     facts=Facts(
+        # Facts added with issue #84. Each demo person lives alone, so household income
+        # is their own pay.
+        household_monthly_income=612.0,
+        receiving_tanf=False,
+        receives_snap=False,
         age=38,
         programs=[Program.medicaid],
         county="Adams",
@@ -669,6 +711,11 @@ SAM = Persona(
     name="Sam Rivera",
     tagline="36, Pittsburgh. Part-time warehouse hours. Unsure about a back injury. Fictional.",
     facts=Facts(
+        # Facts added with issue #84. Each demo person lives alone, so household income
+        # is their own pay.
+        household_monthly_income=410.0,
+        receiving_tanf=False,
+        receives_snap=False,
         age=36,
         programs=[Program.medicaid],
         county="Allegheny",

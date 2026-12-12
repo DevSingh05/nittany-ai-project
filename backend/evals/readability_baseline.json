@@ -7,9 +7,45 @@
   },
   {
     "lang": "en",
+    "score": 13.7,
+    "source": "backend: rules",
+    "text": "A disability or health problem counts here only if it is in one of five groups: blind or disabled under Social Security rules (for example you get SSI), a substance use disorder, a disabling mental disorder, a physical, intellectual or developmental disability that makes a daily activity like dressing, bathing or getting around hard, or a serious or complex medical condition. Does one fit you?"
+  },
+  {
+    "lang": "en",
+    "score": 12.9,
+    "source": "backend: interview",
+    "text": "Are you blind, or has Social Security found you disabled (for example, you get SSI or Social Security Disability)?"
+  },
+  {
+    "lang": "en",
+    "score": 12.6,
+    "source": "backend: interview",
+    "text": "Do you get a disability benefit? That includes Social Security Disability, SSI, a VA disability rating of 10% or more, or a disability pension from a job."
+  },
+  {
+    "lang": "en",
+    "score": 12.3,
+    "source": "backend: script",
+    "text": "Doctor's statement naming your condition and how it limits daily activities"
+  },
+  {
+    "lang": "en",
     "score": 12.3,
     "source": "backend: drafts",
     "text": "I allow my clinician to share the information on this page with my County Assistance Office so it can consider my exemption."
+  },
+  {
+    "lang": "en",
+    "score": 12.3,
+    "source": "backend: interview",
+    "text": "Does your disability make a daily activity hard, like dressing, bathing, eating or getting around?"
+  },
+  {
+    "lang": "en",
+    "score": 12.0,
+    "source": "backend: rules",
+    "text": "You do not get a disability benefit and do not have a VA disability rating of 10% or more, so this exemption does not fit."
   },
   {
     "lang": "en",
@@ -19,9 +55,39 @@
   },
   {
     "lang": "en",
+    "score": 11.9,
+    "source": "backend: script",
+    "text": "TANF notice or Agreement of Mutual Responsibility showing your plan"
+  },
+  {
+    "lang": "en",
     "score": 11.1,
     "source": "frontend/lib/intake.ts",
     "text": "QR code that opens CoverageKeeper at this location"
+  },
+  {
+    "lang": "en",
+    "score": 11.0,
+    "source": "backend: rules",
+    "text": "Do you get a disability benefit? This includes Social Security Disability, SSI, a VA disability rating of 10% or more, disability Medical Assistance, or a disability pension from a job. If yes, you do not have to meet the SNAP work rule."
+  },
+  {
+    "lang": "en",
+    "score": 10.9,
+    "source": "backend: explain",
+    "text": "Medicaid: not decided yet, the engine still needs adl limiting disability, blind or ssa disabled, disabling mental disorder."
+  },
+  {
+    "lang": "en",
+    "score": 10.7,
+    "source": "backend: script",
+    "text": "I get a disability benefit, or I have a VA disability rating of 10% or more."
+  },
+  {
+    "lang": "en",
+    "score": 10.7,
+    "source": "backend: script",
+    "text": "Award letter for the benefit (Social Security, SSI, VA rating or pension)"
   },
   {
     "lang": "en",
@@ -52,6 +118,12 @@
     "score": 10.5,
     "source": "frontend/lib/i18n.ts",
     "text": "About {n} PA college students (±{moe}) look SNAP-eligible under student rules but live in households not getting SNAP."
+  },
+  {
+    "lang": "en",
+    "score": 10.3,
+    "source": "backend: rules",
+    "text": "You told us about a condition in one of the medically frail groups: blind or disabled under Social Security rules, a substance use disorder, a disabling mental disorder, a disability that makes a daily activity hard, or a serious or complex medical condition. People in these groups do not have to meet the work rule. A federal court ruled on October 29, 2026 that you do not also have to show the condition stops you from working. That ruling can be appealed, and Pennsylvania has not published its list of conditions yet, so keep proof of your condition."
   },
   {
     "lang": "en",
@@ -109,18 +181,6 @@
   },
   {
     "lang": "en",
-    "score": 9.8,
-    "source": "backend: rules",
-    "text": "You did not tell us about a serious health problem or disability, so this exemption does not fit."
-  },
-  {
-    "lang": "en",
-    "score": 9.8,
-    "source": "backend: rules",
-    "text": "You have a health problem or disability that makes it hard to work. People who are medically frail do not have to meet the work rule. This includes disability, blindness, substance use disorder, serious mental illness, and serious or complex medical conditions."
-  },
-  {
-    "lang": "en",
     "score": 9.7,
     "source": "frontend/lib/i18n.ts",
     "text": "An explainable logistic regression looks at which likely-eligible students live in households without SNAP. On held-out data it scores an AUC of {auc}, compared with {base} for guessing."
@@ -133,6 +193,12 @@
   },
   {
     "lang": "en",
+    "score": 9.4,
+    "source": "backend: rules",
+    "text": "Which program are you in, and at which school? TRIO Upward Bound, GEAR UP, ELECT, Title II Adult Basic Education, Chafee grants, Act 101 and FosterEd count at any school. TRIO Student Support Services counts only at the University of Pittsburgh and PennWest (California, Clarion, Edinboro). TRIO McNair and Kessler Scholars count only at the University of Pittsburgh."
+  },
+  {
+    "lang": "en",
     "score": 9.3,
     "source": "backend: script",
     "text": "This applies to me: \"Student exemption: physically or mentally unfit\"."
@@ -142,6 +208,12 @@
     "score": 9.3,
     "source": "frontend/lib/intake.ts",
     "text": "Optional. Letters, numbers and basic punctuation only. Up to {max} characters."
+  },
+  {
+    "lang": "en",
+    "score": 9.2,
+    "source": "backend: interview",
+    "text": "Which program is it? For example Act 101, TRIO Upward Bound, TRIO Student Support Services, TRIO McNair, Kessler Scholars, GEAR UP, ELECT, Adult Basic Education, a Chafee grant or FosterEd."
   },
   {
     "lang": "en",
@@ -170,6 +242,12 @@
   {
     "lang": "en",
     "score": 9.1,
+    "source": "backend: explain",
+    "text": "SNAP: not decided yet, the engine still needs receives disability benefits."
+  },
+  {
+    "lang": "en",
+    "score": 9.1,
     "source": "frontend/lib/legal.ts",
     "text": "It does not file appeals, renew benefits or contact your caseworker."
   },
@@ -177,7 +255,7 @@
     "lang": "en",
     "score": 8.9,
     "source": "backend: rules",
-    "text": "You are not in a DHS-approved employability program."
+    "text": "You did not tell us about a condition in one of the medically frail groups, so this exemption does not fit."
   },
   {
     "lang": "en",
@@ -237,6 +315,12 @@
     "lang": "en",
     "score": 8.5,
     "source": "backend: interview",
+    "text": "Are you meeting the work requirements of TANF, the ones in your plan with the County Assistance Office?"
+  },
+  {
+    "lang": "en",
+    "score": 8.5,
+    "source": "backend: interview",
     "text": "Has a doctor or agency ever told you that you have a disability?"
   },
   {
@@ -248,14 +332,14 @@
   {
     "lang": "en",
     "score": 8.4,
-    "source": "backend: script",
-    "text": "Doctor's statement about your condition and how it limits work"
+    "source": "backend: explain",
+    "text": "Medicaid: not decided yet, the engine still needs caregiver of disabled person."
   },
   {
     "lang": "en",
     "score": 8.4,
-    "source": "backend: explain",
-    "text": "Medicaid: not decided yet, the engine still needs caregiver of disabled person."
+    "source": "backend: interview",
+    "text": "About how many hours a month do you volunteer or do community service, if any?"
   },
   {
     "lang": "en",
@@ -307,6 +391,12 @@
   },
   {
     "lang": "en",
+    "score": 8.2,
+    "source": "backend: explain",
+    "text": "SNAP: the work rule does not apply, because of Getting a disability benefit (SSDI, SSI, VA disability of 10% or more, other)."
+  },
+  {
+    "lang": "en",
     "score": 8.1,
     "source": "backend: drafts",
     "text": "Dear clinician: I am asking you for a short signed statement about my health. I will give it to my County Assistance Office so it can consider whether I qualify for an exemption from the Medicaid or SNAP work requirement because of my health. Please describe my condition and how it limits my ability to work or do daily activities, in your own words and as you judge appropriate. I am not asking you for any particular finding. Please write only what is true to your professional knowledge."
@@ -346,6 +436,12 @@
     "score": 46.4,
     "source": "frontend/lib/legal.ts",
     "text": "Términos en lenguaje sencillo para usar CoverageKeeper. Los escribieron estudiantes y no los ha revisado un abogado."
+  },
+  {
+    "lang": "es",
+    "score": 46.8,
+    "source": "backend: interview",
+    "text": "¿Su discapacidad le hace difícil una actividad diaria, como vestirse, bañarse, comer o moverse?"
   },
   {
     "lang": "es",
@@ -434,6 +530,12 @@
   {
     "lang": "es",
     "score": 56.2,
+    "source": "backend: interview",
+    "text": "¿Es usted ciego/a, o el Seguro Social determinó que tiene una discapacidad (por ejemplo, recibe SSI o Seguro Social por Discapacidad)?"
+  },
+  {
+    "lang": "es",
+    "score": 56.2,
     "source": "frontend/lib/i18n.ts",
     "text": "Detectado y quitado, no coincidía con sus documentos: {list}"
   },
@@ -453,12 +555,6 @@
     "lang": "es",
     "score": 57.7,
     "source": "backend: interview",
-    "text": "¿Hace trabajo voluntario o servicio comunitario? ¿Cuántas horas al mes?"
-  },
-  {
-    "lang": "es",
-    "score": 57.7,
-    "source": "backend: interview",
     "text": "¿Estudia en una escuela o universidad en este momento?"
   },
   {
@@ -466,6 +562,12 @@
     "score": 58.5,
     "source": "frontend/lib/i18n.ts",
     "text": "Cerca de 3 de cada 4 universitarios de Pensilvania que probablemente califican viven en un hogar que no recibe SNAP."
+  },
+  {
+    "lang": "es",
+    "score": 58.6,
+    "source": "backend: interview",
+    "text": "¿Tiene una condición de salud mental que le resulta incapacitante?"
   },
   {
     "lang": "es",
@@ -478,6 +580,18 @@
     "score": 58.7,
     "source": "frontend/lib/i18n.ts",
     "text": "CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. Revise sus cartas y hable con su trabajador social."
+  },
+  {
+    "lang": "es",
+    "score": 59.3,
+    "source": "backend: script",
+    "text": "Recibo un beneficio por discapacidad, o tengo una calificación de discapacidad del VA de 10% o más."
+  },
+  {
+    "lang": "es",
+    "score": 59.5,
+    "source": "backend: interview",
+    "text": "¿Recibe un beneficio por discapacidad? Eso incluye el Seguro Social por Discapacidad, SSI, una calificación de discapacidad del VA de 10% o más, o una pensión por discapacidad de un trabajo."
   },
   {
     "lang": "es",

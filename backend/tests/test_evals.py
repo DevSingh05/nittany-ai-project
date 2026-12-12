@@ -16,3 +16,21 @@ def test_every_rule_fires():
     text, _, wrong = report()
     assert wrong == 0
     assert "never met" not in text
+
+
+def test_scenarios_have_no_false_ok():
+    from evals.run_rules import false_ok
+
+    assert false_ok() == 0
+
+
+def test_handbook_examples():
+    """DHS's own worked examples. One known disagreement, and it is the only false OK."""
+    from evals.run_handbook import KNOWN_DISAGREEMENTS, false_ok, run
+
+    rows = run()
+    assert len(rows) == 17
+    assert {r["id"] for r in rows if not r["ok"]} == KNOWN_DISAGREEMENTS
+    assert false_ok(rows) == len(KNOWN_DISAGREEMENTS) == 1
+    for r in rows:
+        assert r["source"] and r["url"].startswith("http") and r["example"] and r["dhs_outcome"]

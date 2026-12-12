@@ -69,7 +69,7 @@ def _backend_dates() -> list[tuple[str, str, date]]:
 
 
 def test_reference_date_is_the_one_the_other_tests_use():
-    assert REFERENCE == date(2026, 12, 11)
+    assert REFERENCE == date(2026, 12, 12)
 
 
 def test_every_demo_date_field_is_classified():
