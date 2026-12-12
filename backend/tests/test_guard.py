@@ -85,7 +85,7 @@ def test_number_words_with_units():
 @pytest.mark.parametrize(
     "text",
     ["$1,150", "1150 dollars", "$1150.00", "62 hours", "62.0 hours", "61.8 hours",
-     "Feb 4 2027", "2027-02-04", "80 hours", "$580", "MA-CE-INCOME"],
+     "Dec 31 2026", "2026-12-31", "80 hours", "$580", "MA-CE-INCOME"],
 )  # fmt: skip
 def test_allowed_matches_after_normalization(text):
     allowed = guard.build_allowed(MARIA.facts, documents=MARIA.documents)
@@ -105,7 +105,7 @@ def test_user_words_and_weekly_conversion_allowed():
 
 def test_pass_case_counts_checked():
     allowed = guard.build_allowed(MARIA.facts)
-    res = guard.check("You work about 62 hours and earn $1,150. Deadline: Feb 4, 2027.", allowed)
+    res = guard.check("You work about 62 hours and earn $1,150. Deadline: Dec 31, 2026.", allowed)
     assert res.ok and res.checked == 3
 
 

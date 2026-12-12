@@ -167,6 +167,8 @@ Run on Dec 11 2026 with `claude-sonnet-5-5` through the same `extract_bytes` cod
 
 **Gemini (free tier).** One live run on `gemini-flash-latest` read 20 of 24 fields. The 4 misses were 3 fields from one document whose API call failed with a 503 server error, plus the same `programs` label as above. A later run with retries read 19 of 24: it needed 15 retries, and 2 documents still failed on rate limits after 3 retries each. Every miss in both runs was a failed API call or the `programs` label, never a wrong reading: of the fields Gemini returned an answer for, it got all but that label right. We do not have a run where every Gemini call succeeded, so we report no clean Gemini number.
 
+**Dates changed after this run (issue #87).** The sample documents this run read were dated January 2027. They have since been re-rendered with dates in November and December 2026 (James's notice is now dated 2026-12-04, Priya's 2026-12-07), so the two `notice_date` rows below show the old values. The live run has not been repeated on the new images: it needs an API key. Nothing else on the documents changed.
+
 | | Document | Field | Expected | Extracted |
 |---|---|---|---|---|
 | ✅ | maria-paystub-1.png | `monthly_work_hours` | 61.75 | 61.75 |

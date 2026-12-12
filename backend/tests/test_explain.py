@@ -16,7 +16,9 @@ BOTH = [Program.medicaid, Program.snap]
 
 # Digest of engine.evaluate output for the facts below, taken from the engine as it was on
 # origin/main after the school rule wording change, before the explain module existed.
-EVALUATE_DIGEST = "1304c85dc62b776aa533b9cef513097319289eaa8dd6d49d193e0f0b072e0172"
+# Re-taken for issue #87, which moved the demo people's notice dates out of January 2027: with
+# every date masked, the engine output before and after that change was byte-identical.
+EVALUATE_DIGEST = "fb08999f62c1a988a3f53270fb7eba9c66361b51ba306ce47ff466e105c6c149"
 
 
 def _facts_set() -> list[Facts]:
