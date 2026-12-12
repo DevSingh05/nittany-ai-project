@@ -92,8 +92,9 @@ Uncertainties and choices (Medicaid):
   is not the same as getting SNAP; unknown is asked, also for someone who only asked about
   Medicaid) and a SNAP result that is not exempt. Our SNAP result
   `compliant` covers the first group; snap_time_limited=True covers the second. Someone who is
-  exempt from the SNAP work rule does not get this exclusion. TODO(#85): which months are
-  time-limited is the SNAP clock, owned by issue #85; here it is a yes/no fact.
+  exempt from the SNAP work rule does not get this exclusion. Which months are time-limited
+  is DHS's own clock (SNAP Handbook 536.11); here it is a yes/no fact. The time model
+  (rules/time_model.py) states only the statewide three-year period.
 - TANF: 435.554(c)(6), "compliant with any requirements imposed by the State" under SSA sec.
   407; DHS: "Meeting TANF work requirements". Getting TANF is not enough. receiving_tanf=False
   means no.
@@ -106,10 +107,13 @@ Uncertainties and choices (Medicaid):
   household_monthly_income. The person's own earnings are part of household income, so
   monthly_earned_income of $580 or more still passes when household income is unknown. Own
   earnings under $580 with household income unknown is "can't tell", not "no". Seasonal
-  workers may average the last 6 months (435.552(a)(7)); TODO(#85), not modeled.
-- TODO(#85): which month counts (one qualifying month since the last renewal, the month
-  before an application) and the hold-harmless period are owned by issue #85. Every rule
-  here describes a single month.
+  workers may average the last 6 months (435.552(a)(7)); not modeled (not verified against
+  a PA source for issue #85).
+- Which month counts (one qualifying month since the last renewal, the month before an
+  application) and the hold-harmless period live in rules/time_model.py (issue #85). Every
+  rule here describes a single month. When a monthly history and a renewal or application
+  date are given, rules/engine.py runs the three ways of complying on each month in the
+  window and keeps the best one. The predicates here are not changed by that.
 - Hours from less-than-half-time school count toward 80 (credit hours x 3 x 4.33), but Facts
   has no credit-hour field, so they are not added.
 - Inpatient / hospital stay is an optional state hardship exception (435.555(d)(1)). PA DHS

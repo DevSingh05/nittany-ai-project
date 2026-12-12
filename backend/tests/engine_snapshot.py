@@ -20,6 +20,8 @@ edits only the `sha256` lines of the golden file moved. Regenerated once more fo
 verdict wording: `decision_note` text, one veteran explanation sentence, and two additive fields
 (`source_status` on each hit, `caveats` on each result). With the fields dropped and the old
 text put back the engine reproduced all 29 old hashes. Only the `sha256` lines moved.
+Issue #85 (time model) did not regenerate it: the new `timeline` field is left out of the hash,
+and every status, deadline, missing fact, rule result and hash matched unchanged.
 """
 
 import hashlib
@@ -108,7 +110,11 @@ def snapshot() -> dict[str, Any]:
     cases |= {f"probe:{k}": v for k, v in _probes().items()}
     out = {}
     for name, facts in cases.items():
-        dump = evaluate(facts).model_dump(mode="json", exclude={"unverified_fields"})
+        # `timeline` (issue #85) is left out of the hash on purpose: it adds dates and changes
+        # no status, so the hashes taken before it still hold. tests/test_time_model.py pins it.
+        dump = evaluate(facts).model_dump(
+            mode="json", exclude={"unverified_fields": True, "results": {"__all__": {"timeline"}}}
+        )
         out[name] = _summary(dump)
     return out
 

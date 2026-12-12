@@ -8,6 +8,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.rules.time_model import Timeline
+
 
 class Lang(StrEnum):
     en = "en"
@@ -20,6 +22,23 @@ class Program(StrEnum):
 
 
 # ---------- Facts about the person (filled by extraction + interview) ----------
+
+
+MONTH_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"  # "YYYY-MM"
+MAX_HISTORY_MONTHS = 36
+
+
+class MonthRecord(BaseModel):
+    """What the person did in one calendar month (issue #85). None means unknown, not zero."""
+
+    month: str = Field(pattern=MONTH_PATTERN)
+    work_hours: float | None = Field(default=None, ge=0)
+    volunteer_hours: float | None = Field(default=None, ge=0)
+    job_training_hours: float | None = Field(default=None, ge=0)
+    earned_income: float | None = Field(default=None, ge=0)  # the person's own pay
+    household_income: float | None = Field(default=None, ge=0)  # the whole household
+    # In school at least half-time that month. None: use what Facts says about school.
+    school_half_time: bool | None = None
 
 
 class Facts(BaseModel):
@@ -106,6 +125,18 @@ class Facts(BaseModel):
     snap_denied: bool | None = None
     snap_denial_date: date | None = None
 
+    # The time model (issue #85, app/rules/time_model.py). All optional and additive.
+    # Month the next Medicaid renewal is due, when only the month is known ("YYYY-MM").
+    # renewal_date, when set, wins.
+    renewal_month: str | None = Field(default=None, pattern=MONTH_PATTERN)
+    # Month of the last completed Medicaid renewal ("YYYY-MM").
+    last_renewal_month: str | None = Field(default=None, pattern=MONTH_PATTERN)
+    # New applicants: the day they apply (or plan to apply) for Medicaid.
+    application_date: date | None = None
+    # Month-by-month history. When given with a renewal or application date, the Medicaid
+    # result uses the best month in the window instead of the single undated month above.
+    monthly_history: list[MonthRecord] | None = Field(default=None, max_length=MAX_HISTORY_MONTHS)
+
 
 # ---------- Document extraction ----------
 
@@ -177,6 +208,8 @@ class ProgramResult(BaseModel):
     hits: list[RuleHit]
     missing_facts: list[str] = Field(default_factory=list)  # Facts field names to ask about
     deadline: date | None = None
+    # Dates and the months that count, each with its source (app/rules/time_model.py).
+    timeline: Timeline | None = None
     # Set only when an exempt or compliant status rests entirely on rules whose source is not
     # settled: "contested" and/or "state-discretionary". Empty for every other result.
     caveats: list[str] = Field(default_factory=list)

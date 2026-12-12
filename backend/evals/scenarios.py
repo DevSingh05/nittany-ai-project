@@ -93,6 +93,20 @@ class Case:
 
 E, C, R, N = Status.exempt, Status.compliant, Status.at_risk, Status.needs_info
 
+
+def month(m: str, hours: float | None = 0, income: float | None = 0) -> dict[str, Any]:
+    """One month of history for the base person, who lives alone (own pay = household income)."""
+    return {
+        "month": m, "work_hours": hours, "volunteer_hours": 0, "job_training_hours": 0,
+        "earned_income": income, "household_income": income,
+    }  # fmt: skip
+
+
+# A renewal due September 30 2027: enforced (after July 1 2027). The months that count are
+# April through August 2027. March and September are edge months (see time_model.NOTES).
+SEP = {"renewal_date": "2027-09-30"}
+LOW = [month(m, 20, 150) for m in ("2027-04", "2027-05", "2027-06", "2027-07", "2027-08")]
+
 CASES: list[Case] = [
     # ---------------- Medicaid: ways to comply (42 CFR 435.552) ----------------
     Case("ma-base", MA, R, "No exemption, 0 hours, $0 income, not in school."),
@@ -387,6 +401,79 @@ CASES: list[Case] = [
     Case("snap-stu-meal-plan-unknown", SNAP, E,
          "Meal plan unknown is not held against the student (soft gate).",
          {**STU, "work_study": True}, unset=("meal_plan_meals_per_week",)),
+    # ---------------- Medicaid: the time model (issue #85) ----------------
+    # DHS FAQ 11: "at least one month since your last renewal"; DHS briefing Aug 26 2026 slide
+    # 9: "one of the six months since last renewal"; FAQ 11 for applicants: "the month before
+    # the month you applied".
+    Case("ma-time-one-month-is-enough", MA, C,
+         "One month of 90 hours in the window meets the rule, though every other month is low "
+         "(FAQ 11: at least one month since your last renewal).",
+         {**SEP, "monthly_history": [*LOW[:1], month("2027-05", 90, 600), *LOW[2:]]}),
+    Case("ma-time-one-income-month", MA, C,
+         "One window month with household income of $600 is enough; hours never reach 80.",
+         {**SEP, "monthly_history": [*LOW[:3], month("2027-07", 30, 600), LOW[4]]}),
+    Case("ma-time-no-month-qualifies", MA, R,
+         "Five known months in the window, none reaches 80 hours or $580.",
+         {**SEP, "monthly_history": LOW}),
+    Case("ma-time-good-month-too-old", MA, R,
+         "A 90-hour month in January 2027 is more than six months before a September renewal "
+         "(briefing slide 9: one of the six months since last renewal).",
+         {**SEP, "monthly_history": [month("2027-01", 90, 700), *LOW]}),
+    Case("ma-time-edge-sixth-month-back", MA, R,
+         "Only March qualifies: the sixth month back. DHS has not said whether it counts, so we "
+         "never call it enough (documented choice).",
+         {**SEP, "monthly_history": [month("2027-03", 90, 700), *LOW]}),
+    Case("ma-time-edge-renewal-month", MA, R,
+         "Only September, the month the renewal is due, qualifies. Same edge: not counted.",
+         {**SEP, "monthly_history": [*LOW, month("2027-09", 90, 700)]}),
+    Case("ma-time-month-unknown", MA, N,
+         "No known month qualifies and one window month has no hours yet: can't tell.",
+         {**SEP, "monthly_history": [*LOW[:4], month("2027-08", None, None)]}),
+    Case("ma-time-history-beats-undated", MA, R,
+         "The undated '90 hours a month' is not used once dated months cover the window and "
+         "none qualifies.",
+         {**SEP, "monthly_work_hours": 90, "monthly_history": LOW}),
+    Case("ma-time-no-history-falls-back", MA, C,
+         "A renewal date but no monthly history: today's single-month answer stands.",
+         {**SEP, "monthly_work_hours": 90}),
+    Case("ma-time-history-without-dates", MA, R,
+         "A history but no renewal or application date: we can't say which months count, so "
+         "the single-month facts (0 hours) decide. Never a false OK.",
+         {"monthly_history": [month("2027-05", 90, 700)]}),
+    Case("ma-time-exempt-ignores-history", MA, E,
+         "An exemption does not depend on any month: a parent of a child under 14 is exempt "
+         "with no qualifying month.",
+         {**SEP, **KID, "monthly_history": LOW}),
+    Case("ma-time-last-renewal-cuts-window", MA, R,
+         "Last renewal in June: May is before it, so a 90-hour May does not count (FAQ 11: "
+         "since your last renewal).",
+         {**SEP, "last_renewal_month": "2027-06",
+          "monthly_history": [month("2027-05", 90, 700), month("2027-07", 20, 150),
+                              month("2027-08", 20, 150)]}),
+    Case("ma-time-after-last-renewal", MA, C,
+         "Last renewal in June: a 90-hour July is after it and before the renewal month.",
+         {**SEP, "last_renewal_month": "2027-06",
+          "monthly_history": [month("2027-07", 90, 700), month("2027-08", 20, 150)]}),
+    Case("ma-time-applicant-month-before", MA, C,
+         "Applying August 10 2027: July is the month before, and July has 90 hours (FAQ 11).",
+         {"application_date": "2027-08-10",
+          "monthly_history": [month("2027-06", 10, 80), month("2027-07", 90, 700)]}),
+    Case("ma-time-applicant-wrong-month", MA, R,
+         "Applying August 10 2027: June had 90 hours but July, the month before, had 20 (FAQ "
+         "11: if you apply in March, you need to show February).",
+         {"application_date": "2027-08-10",
+          "monthly_history": [month("2027-06", 90, 700), month("2027-07", 20, 150)]}),
+    Case("ma-time-hold-harmless-still-at-risk", MA, R,
+         "Renewal due March 31 2027, inside hold harmless, and no qualifying month. The status "
+         "stays at_risk: hold harmless delays the loss, it does not meet the rule. The "
+         "timeline says the renewal is protected.",
+         {"renewal_date": "2027-03-31",
+          "monthly_history": [month(m, 20, 150) for m in
+                              ("2026-10", "2026-11", "2026-12", "2027-01", "2027-02")]}),
+    Case("ma-time-pre-2027-month-counts", MA, C,
+         "Renewal due March 2027: a 90-hour November 2026 is in the window (briefing slide 8: "
+         "'If someone applies in January 2027, they need to show work in December 2026').",
+         {"renewal_date": "2027-03-31", "monthly_history": [month("2026-11", 90, 700)]}),
     Case("ma-jordan-school", MA, C,
          "Jordan: half-time school meets Medicaid; SNAP is exempt (not compliant), so "
          "MA-EX-SNAP does not apply.",

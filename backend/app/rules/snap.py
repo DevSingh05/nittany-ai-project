@@ -116,9 +116,11 @@ Uncertainties and choices (SNAP):
   under contract to start within 30 days (ETP 21), travel time over two hours round trip (ETP
   19, discretionary), expedited SNAP pending verification (Qual Code 16), good cause for
   missed hours (536.23), regaining eligibility (536.25).
-- TODO(#85): the three-countable-months clock, the fixed three-year period, "exempt until the
-  next renewal" (536.2, losing an exemption) and regaining eligibility are date logic owned by
-  issue #85. Nothing here counts months.
+- The fixed three-year period (January 1 2024 through December 31 2026, then a new count)
+  is in rules/time_model.py (issue #85). A person's own countable months, "exempt until the
+  next renewal" (536.2, losing an exemption) and regaining eligibility (536.25) are not
+  computed: they depend on DHS's clock, which a person cannot read off a notice. Nothing
+  here counts months.
 - Pregnancy: SNAP exempts pregnancy only. We read `pregnant` first. If it is unknown we fall
   back to pregnant_or_postpartum: False means not pregnant; True can't tell pregnant from
   postpartum, so the result is "can't tell" and we ask about `pregnant`.

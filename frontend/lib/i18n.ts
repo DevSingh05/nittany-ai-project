@@ -428,6 +428,27 @@ const en = {
   scriptHeading: "For {program}, say:",
   scriptBring: "Bring or keep: {items}.",
   scriptAnswerBy: "Answer DHS by {date}.",
+  // The time model (issue #85): say what each date is. New keys only.
+  scriptRenewBy: "Send your renewal back by {date}.",
+  scriptHearingBy: "Ask for a fair hearing by {date}.",
+  dateAnswerLetterBy: "Answer the letter by",
+  dateRenewalDue: "Renewal due",
+  dateRenewalDueMonth: "Renewal due in",
+  dateFairHearingBy: "Ask for a fair hearing by",
+  tlTitle: "Your Medicaid dates",
+  tlFirstLoss:
+    "First day coverage could be lost for the work rule: {date}. DHS says it will not end Medicaid only for the work rule before then.",
+  tlStillAnswer: "You still must answer letters and renew on time.",
+  tlProtected: "Your renewal is before that day.",
+  tlEnforced: "Your renewal is on or after that day. DHS can end Medicaid then if you do not meet the work rule or an exemption.",
+  tlWorkRule: "The work rule can first count against you at your renewal in {month}.",
+  tlWindow: "For this renewal you need one month that meets the rule. It can be any month from {a} through {b}.",
+  tlWindowApply: "When you apply, DHS looks at the month before. For you that is {a}.",
+  tlBestMonth: "Your best month is {month}. Keep the proof for that month.",
+  tlSources: "Where these dates come from",
+  tlChecked: "Read on {date}.",
+  tlSnapPeriod:
+    "SNAP counts three months in a three-year period. The current period ends {end}. A new count starts {next}.",
   scriptEmpty: "Answer the last questions and we will fill this in.",
   scriptGoQuestions: "Go to the questions",
   scriptCopyAll: "Copy what to say",
@@ -850,6 +871,27 @@ const es: Record<MessageKey, string> = {
   scriptHeading: "Para {program}, diga:",
   scriptBring: "Lleve o guarde: {items}.",
   scriptAnswerBy: "Responda al DHS antes del {date}.",
+  scriptRenewBy: "Envíe su renovación antes del {date}.",
+  scriptHearingBy: "Pida una audiencia imparcial antes del {date}.",
+  dateAnswerLetterBy: "Responda la carta antes del",
+  dateRenewalDue: "La renovación vence el",
+  dateRenewalDueMonth: "La renovación vence en",
+  dateFairHearingBy: "Pida una audiencia imparcial antes del",
+  tlTitle: "Sus fechas de Medicaid",
+  tlFirstLoss:
+    "Primer día en que se podría perder la cobertura por la regla de trabajo: {date}. El DHS dice que no quitará Medicaid solo por esa regla antes de ese día.",
+  tlStillAnswer: "Igual debe responder las cartas y renovar a tiempo.",
+  tlProtected: "Su renovación es antes de ese día.",
+  tlEnforced:
+    "Su renovación es ese día o después. El DHS puede quitar Medicaid entonces si usted no cumple la regla de trabajo ni una exención.",
+  tlWorkRule: "La regla de trabajo puede contar en su contra por primera vez en su renovación de {month}.",
+  tlWindow: "Para esta renovación necesita un mes que cumpla la regla. Puede ser cualquier mes de {a} a {b}.",
+  tlWindowApply: "Cuando solicita, el DHS mira el mes anterior. Para usted es {a}.",
+  tlBestMonth: "Su mejor mes es {month}. Guarde la prueba de ese mes.",
+  tlSources: "De dónde salen estas fechas",
+  tlChecked: "Leído el {date}.",
+  tlSnapPeriod:
+    "SNAP cuenta tres meses en un periodo de tres años. El periodo actual termina el {end}. Una cuenta nueva empieza el {next}.",
   scriptEmpty: "Conteste las últimas preguntas y lo llenaremos por usted.",
   scriptGoQuestions: "Ir a las preguntas",
   scriptCopyAll: "Copiar lo que debe decir",
@@ -983,6 +1025,10 @@ export const factLabels: Record<Lang, Record<FactKey, string>> = {
     meal_plan_meals_per_week: "Meal plan meals per week",
     snap_denied: "SNAP was denied",
     snap_denial_date: "SNAP denial date",
+    renewal_month: "Month your Medicaid renewal is due",
+    last_renewal_month: "Month of your last Medicaid renewal",
+    application_date: "Date you apply for Medicaid",
+    monthly_history: "Hours and income by month",
   },
   es: {
     age: "Edad",
@@ -1037,6 +1083,10 @@ export const factLabels: Record<Lang, Record<FactKey, string>> = {
     meal_plan_meals_per_week: "Comidas por semana del plan de comidas",
     snap_denied: "Le negaron SNAP",
     snap_denial_date: "Fecha de la negación de SNAP",
+    renewal_month: "Mes en que vence su renovación de Medicaid",
+    last_renewal_month: "Mes de su última renovación de Medicaid",
+    application_date: "Fecha en que solicita Medicaid",
+    monthly_history: "Horas e ingresos por mes",
   },
 };
 
@@ -1049,6 +1099,16 @@ export const enrollmentLabels: Record<Lang, Record<string, string>> = {
 export function humanizeKey(key: string): string {
   const s = key.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** "2027-03" as "March 2027" or "marzo de 2027". */
+export function formatMonth(month: string, lang: Lang): string {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(lang === "es" ? "es-US" : "en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 export function formatDate(iso: string, lang: Lang): string {

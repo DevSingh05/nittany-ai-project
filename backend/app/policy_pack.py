@@ -59,10 +59,46 @@ class Exemption(BaseModel):
     source_quote: str | None = None
 
 
+MAX_QUOTE_WORDS = 25
+
+
+class DateRule(PackField):
+    """One sourced date rule for the time model (app/rules/time_model.py).
+
+    `value` is a date ("YYYY-MM-DD"), a number of days or months, or a short description.
+    Unlike a plain field it must say when it was last read, quote the source in under 25 words,
+    and say how settled it is. `valid_from` / `valid_to` are the first and last day the rule
+    applies (None = open-ended).
+    """
+
+    checked_on: date
+    source_quote: str
+    status: SourceStatus
+    valid_from: date | None = None
+    valid_to: date | None = None
+
+    @model_validator(mode="after")
+    def _short_quote_and_order(self) -> "DateRule":
+        if not 0 < len(self.source_quote.split()) < MAX_QUOTE_WORDS:
+            raise ValueError(f"source_quote must be 1 to {MAX_QUOTE_WORDS - 1} words")
+        if self.valid_from and self.valid_to and self.valid_to < self.valid_from:
+            raise ValueError("valid_to is before valid_from")
+        return self
+
+    def as_date(self) -> date:
+        return date.fromisoformat(str(self.value))
+
+    def in_force(self, on: date) -> bool:
+        """True when `on` falls inside valid_from..valid_to (both inclusive)."""
+        after = self.valid_from is None or on >= self.valid_from
+        return after and (self.valid_to is None or on <= self.valid_to)
+
+
 class ProgramPack(BaseModel):
     parameters: dict[str, PackField] = {}
     key_dates: dict[str, PackField] = {}
     notice_deadlines: dict[str, PackField] = {}
+    date_rules: dict[str, DateRule] = {}
     exemptions: list[Exemption] = []
 
 
@@ -96,13 +132,16 @@ class PolicyPack(BaseModel):
     def notice_days(self, program: str, name: str = "notice_response_days") -> int:
         return int(self.programs[program].notice_deadlines[name].value)
 
+    def date_rule(self, program: str, name: str) -> DateRule:
+        return self.programs[program].date_rules[name]
+
     # ---------- verification status ----------
 
     def entries(self) -> list[tuple[str, str, bool]]:
         """(dotted path, source id, verified) for every field, in file order."""
         out = [(f"shared.{k}", f.source, f.verified) for k, f in self.shared.items()]
         for prog, pp in self.programs.items():
-            for group in ("parameters", "key_dates", "notice_deadlines"):
+            for group in ("parameters", "key_dates", "notice_deadlines", "date_rules"):
                 for k, f in getattr(pp, group).items():
                     out.append((f"{prog}.{group}.{k}", f.source, f.verified))
             out += [(f"{prog}.exemptions.{e.rule_id}", e.source, e.verified) for e in pp.exemptions]

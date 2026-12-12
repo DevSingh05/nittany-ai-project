@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Hourglass,
   Info,
+  Minus,
   Plus,
   ShieldCheck,
   Trash2,
@@ -25,9 +26,10 @@ import {
   type MonthRow,
   type MonthStatus,
   type RollupEntry,
+  type RollupRequest,
   type RollupResponse,
 } from "@/lib/ring1-rollup";
-import type { Lang } from "@/lib/types";
+import type { Cite, Lang } from "@/lib/types";
 import { errorMessage } from "@/lib/errors";
 import { OfflineDemoBanner } from "@/components/shared/OfflineDemoBanner";
 import { Button, ErrorNotice, PageHeader, Spinner } from "@/components/shared/ui";
@@ -63,21 +65,43 @@ function monthLabel(month: string, lang: Lang): string {
   });
 }
 
+function dayLabel(iso: string, lang: Lang): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang === "es" ? "es-US" : "en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** What the person told us about their renewal and household. Blank means not known. */
+interface About {
+  renewalMonth: string;
+  lastRenewalMonth: string;
+  applyingMonth: string;
+  otherIncome: string;
+}
+const NO_ABOUT: About = { renewalMonth: "", lastRenewalMonth: "", applyingMonth: "", otherIncome: "" };
+
 const num = (s: string): number | null | "bad" => {
   if (s.trim() === "") return null;
   const n = Number(s);
   return Number.isFinite(n) && n >= 0 ? n : "bad";
 };
 
+// A sample log, dated before the demo's "today" (December 12, 2026). The renewal is due in March 2027, so the
+// months that count are October 2026 through February 2027. November is the one month that meets the rule.
 const EXAMPLE: RollupEntry[] = [
-  { kind: "shift", date: "2027-01-08", hours: 30, pay: 240 },
-  { kind: "shift", date: "2027-01-22", hours: 28, pay: 224 },
-  { kind: "volunteer", date: "2027-01-15", hours: 10 },
-  { kind: "shift", date: "2027-02-05", hours: 24, pay: 192 },
-  { kind: "school", start_month: "2027-02", credit_hours: 2 },
-  { kind: "seasonal", start_month: "2027-03", end_month: "2027-05", hours: 270, pay: 2250 },
-  { kind: "shift", date: "2027-06-04", hours: 12, pay: 96 },
+  { kind: "shift", date: "2026-09-11", hours: 30, pay: 240 },
+  { kind: "shift", date: "2026-10-09", hours: 30, pay: 240 },
+  { kind: "shift", date: "2026-10-23", hours: 28, pay: 224 },
+  { kind: "volunteer", date: "2026-10-17", hours: 10 },
+  { kind: "shift", date: "2026-11-06", hours: 46, pay: 368 },
+  { kind: "shift", date: "2026-11-20", hours: 44, pay: 352 },
+  { kind: "shift", date: "2026-12-04", hours: 24, pay: 192 },
 ];
+const EXAMPLE_ABOUT: About = { renewalMonth: "2027-03", lastRenewalMonth: "", applyingMonth: "", otherIncome: "0" };
 
 export function RollupApp() {
   const urlLang = useUrlLang();
@@ -99,8 +123,9 @@ export function RollupApp() {
   const [pay, setPay] = useState("");
   const [credits, setCredits] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [about, setAbout] = useState<About>(NO_ABOUT);
 
-  async function run(next: RollupEntry[]) {
+  async function run(next: RollupEntry[], who: About = about) {
     const id = ++seq.current;
     setError(null);
     if (!next.length) {
@@ -110,7 +135,17 @@ export function RollupApp() {
     }
     setLoading(true);
     try {
-      const res = await rollup({ entries: next, as_of: todayIso() });
+      const other = num(who.otherIncome);
+      const req: RollupRequest = {
+        entries: next,
+        as_of: todayIso(),
+        renewal_month: who.renewalMonth || null,
+        last_renewal_month: who.lastRenewalMonth || null,
+        // A renewal month wins: the person already has Medicaid.
+        applying_month: who.renewalMonth ? null : who.applyingMonth || null,
+        other_household_income: other === "bad" ? null : other,
+      };
+      const res = await rollup(req);
       if (id !== seq.current) return;
       setResult(res.data);
     } catch (e) {
@@ -160,9 +195,16 @@ export function RollupApp() {
     void run(next);
   }
 
-  function load(next: RollupEntry[]) {
+  function load(next: RollupEntry[], who: About = about) {
     setEntries(next);
-    void run(next);
+    setAbout(who);
+    void run(next, who);
+  }
+
+  function changeAbout(patch: Partial<About>, rerun = true) {
+    const who = { ...about, ...patch };
+    setAbout(who);
+    if (rerun) void run(entries, who);
   }
 
   const inputCls =
@@ -229,12 +271,89 @@ export function RollupApp() {
             {r1(lang, "ruleBox")}
           </h2>
           <p>
-            {r1(lang, "ruleText", {
+            {r1(lang, "ruleHousehold", {
               hours: r1(lang, "hoursUnit", { n: WORK_HOURS_PER_MONTH }),
               income: `$${INCOME_THRESHOLD}`,
             })}
           </p>
+          <p className="font-semibold">{r1(lang, "oneMonthRule")}</p>
           <p className="text-sm text-muted">{r1(lang, "privacy")}</p>
+        </section>
+
+        <section
+          aria-labelledby="about-heading"
+          className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5"
+        >
+          <h2 id="about-heading" className="font-display text-xl font-semibold text-ink">
+            {r1(lang, "aboutTitle")}
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="a-renewal" className="font-medium text-ink">
+                {r1(lang, "renewalMonth")}
+              </label>
+              <input
+                id="a-renewal"
+                type="month"
+                value={about.renewalMonth}
+                onChange={(e) => changeAbout({ renewalMonth: e.target.value })}
+                aria-describedby="a-renewal-help"
+                className={inputCls}
+              />
+              <p id="a-renewal-help" className="text-sm text-muted">
+                {r1(lang, "renewalMonthHelp")}
+              </p>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="a-other" className="font-medium text-ink">
+                {r1(lang, "otherIncome")}
+              </label>
+              <input
+                id="a-other"
+                inputMode="decimal"
+                value={about.otherIncome}
+                onChange={(e) => changeAbout({ otherIncome: e.target.value }, false)}
+                onBlur={() => void run(entries)}
+                aria-describedby="a-other-help"
+                className={inputCls}
+              />
+              <p id="a-other-help" className="text-sm text-muted">
+                {r1(lang, "otherIncomeHelp")}
+              </p>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="a-last" className="font-medium text-ink">
+                {r1(lang, "lastRenewalMonth")}
+              </label>
+              <input
+                id="a-last"
+                type="month"
+                value={about.lastRenewalMonth}
+                onChange={(e) => changeAbout({ lastRenewalMonth: e.target.value })}
+                aria-describedby="a-last-help"
+                className={inputCls}
+              />
+              <p id="a-last-help" className="text-sm text-muted">
+                {r1(lang, "lastRenewalHelp")}
+              </p>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="a-apply" className="font-medium text-ink">
+                {r1(lang, "applyingMonth")}
+              </label>
+              <input
+                id="a-apply"
+                type="month"
+                value={about.applyingMonth}
+                onChange={(e) => changeAbout({ applyingMonth: e.target.value })}
+                aria-describedby="a-apply-help"
+                className={inputCls}
+              />
+              <p id="a-apply-help" className="text-sm text-muted">
+                {r1(lang, "applyingHelp")}
+              </p>
+            </div>
+          </div>
         </section>
 
         <section
@@ -364,11 +483,11 @@ export function RollupApp() {
                 <Plus aria-hidden className="size-5" />
                 {r1(lang, "add")}
               </Button>
-              <Button variant="quiet" onClick={() => load(EXAMPLE)}>
+              <Button variant="quiet" onClick={() => load(EXAMPLE, EXAMPLE_ABOUT)}>
                 {r1(lang, "example")}
               </Button>
               {entries.length > 0 && (
-                <Button variant="ghost" onClick={() => load([])}>
+                <Button variant="ghost" onClick={() => load([], NO_ABOUT)}>
                   {r1(lang, "clear")}
                 </Button>
               )}
@@ -461,10 +580,99 @@ function describe(e: RollupEntry, lang: Lang): string {
 
 const STATUS: Record<MonthStatus, { key: Parameters<typeof r1>[1]; icon: typeof CircleCheck; cls: string }> = {
   met: { key: "stMet", icon: CircleCheck, cls: "bg-ok-soft text-ok" },
-  short: { key: "stShort", icon: TriangleAlert, cls: "bg-danger-soft text-danger" },
+  // Neutral on purpose: a month below the line is not a failure. One month that meets the rule is enough.
+  below: { key: "stBelow", icon: Minus, cls: "bg-sand text-ink" },
   unknown: { key: "stUnknown", icon: CircleHelp, cls: "bg-warn-soft text-warn" },
   in_progress: { key: "stProgress", icon: Hourglass, cls: "bg-sand text-ink" },
 };
+
+/** The answer in plain words: which months count, the best month, and what to keep. */
+function Summary({ result, lang }: { result: RollupResponse; lang: Lang }) {
+  const { summary, window: win, best_month: best, hold_harmless: hold, work_rule_renewal: wr } = result;
+  const fmt = (n: number) => n.toLocaleString(lang === "es" ? "es-US" : "en-US", { maximumFractionDigits: 1 });
+  const month = (m: string) => monthLabel(m, lang);
+  const lines: string[] = [];
+
+  if (summary === "old_rules") lines.push(r1(lang, "sumOldRules"));
+  else if (summary === "before_start") lines.push(r1(lang, "sumBeforeStart"));
+  else if (summary === "no_window") {
+    lines.push(r1(lang, "sumNoWindow"));
+    if (best) lines.push(r1(lang, "sumBestOverall", { m: month(best.month), h: fmt(best.total_hours) }));
+  } else if (win) {
+    if (win.kind === "application" && win.months.length) lines.push(r1(lang, "sumNeedApply", { a: month(win.months[0]) }));
+    else if (win.start && win.end)
+      lines.push(r1(lang, "sumNeed", { a: dayLabel(win.start, lang), b: dayLabel(win.end, lang) }));
+    if (summary === "met" && best) {
+      const byHours = best.via.includes("MA-CE-HOURS");
+      lines.push(
+        byHours
+          ? r1(lang, "sumBestHours", { m: month(best.month), h: fmt(best.total_hours) })
+          : r1(lang, "sumBestIncome", { m: month(best.month), i: `$${fmt(best.household_income ?? 0)}` }),
+      );
+      lines.push(r1(lang, result.best_month_proof === "letter" ? "sumSaveLetter" : "sumSavePaystub"));
+    } else if (summary === "edge_only" && best) {
+      lines.push(r1(lang, "sumEdge", { m: month(best.month) }));
+    } else if (summary === "not_yet") {
+      lines.push(
+        best
+          ? r1(lang, "sumNotYet", { m: month(best.month), h: fmt(best.total_hours) })
+          : r1(lang, "sumNoEntriesInWindow"),
+      );
+    }
+    if (summary !== "met") {
+      lines.push(
+        result.open_months.length
+          ? r1(lang, "sumOpen", { list: result.open_months.map(month).join(", ") })
+          : r1(lang, "sumNoOpen"),
+      );
+    }
+  }
+  if (hold?.stage === "hold_harmless") lines.push(r1(lang, "holdProtected"));
+  if (hold?.stage === "enforced") lines.push(r1(lang, "holdEnforced"));
+  if (wr && !wr.is_next_renewal) lines.push(r1(lang, "workRuleRenewal", { m: month(wr.month) }));
+
+  const cites = [win?.source, win?.lookback_source, hold?.source, wr?.source].filter((c): c is Cite => !!c);
+  const unique = [...new Map(cites.map((c) => [c.rule, c])).values()];
+  const good = summary === "met";
+  return (
+    <section
+      aria-labelledby="sum-heading"
+      className={`flex flex-col gap-2 rounded-2xl p-5 text-ink ${good ? "bg-ok-soft" : "bg-sand"}`}
+    >
+      <h3 id="sum-heading" className="flex items-center gap-2 font-display text-xl font-semibold">
+        {good ? <CircleCheck aria-hidden className="size-5 text-ok" /> : <Info aria-hidden className="size-5 text-muted" />}
+        {r1(lang, "sumTitle")}
+      </h3>
+      {lines.map((line, i) => (
+        <p key={i} className={i === 0 ? "text-lg font-semibold" : ""}>
+          {line}
+        </p>
+      ))}
+      {unique.length > 0 && (
+        <details className="mt-1 text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand">{r1(lang, "dateSources")}</summary>
+          <ul className="flex flex-col gap-2">
+            {unique.map((c) => (
+              <li key={c.rule}>
+                <span lang="en">&ldquo;{c.quote}&rdquo;</span>{" "}
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-brand underline-offset-4 hover:underline"
+                >
+                  {c.citation}
+                  <span className="sr-only"> {r1(lang, "opensNewTab")}</span>
+                </a>
+                . {r1(lang, "checkedOn", { d: dayLabel(c.checked_on, lang) })}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
 
 function Results({ result, lang }: { result: RollupResponse; lang: Lang }) {
   const list = (months: string[]) => (months.length ? months.map((m) => monthLabel(m, lang)).join(", ") : r1(lang, "noneListed"));
@@ -473,14 +681,16 @@ function Results({ result, lang }: { result: RollupResponse; lang: Lang }) {
 
   return (
     <>
+      <Summary result={result} lang={lang} />
+
       <ul className="grid gap-2 text-ink sm:grid-cols-2">
         <li>
           <span className="font-semibold">{r1(lang, "summaryMet", { n: result.months_met.length })}</span>
           <span className="block text-sm text-muted">{list(result.months_met)}</span>
         </li>
         <li>
-          <span className="font-semibold">{r1(lang, "summaryShort", { n: result.months_short.length })}</span>
-          <span className="block text-sm text-muted">{list(result.months_short)}</span>
+          <span className="font-semibold">{r1(lang, "summaryBelow", { n: result.months_below.length })}</span>
+          <span className="block text-sm text-muted">{list(result.months_below)}</span>
         </li>
         <li>
           <span className="font-semibold">{r1(lang, "summaryUnknown", { n: result.months_unknown.length })}</span>
@@ -517,7 +727,14 @@ function Results({ result, lang }: { result: RollupResponse; lang: Lang }) {
                   <p className="text-sm text-ink">
                     {r1(lang, "hoursLine", { total: fmt(m.total_hours), need: result.hours_threshold })}
                     <br />
-                    {r1(lang, "incomeLine", { total: `$${fmt(m.income)}`, need: `$${result.income_threshold}` })}
+                    {m.household_income == null
+                      ? r1(lang, "householdUnknown")
+                      : r1(lang, "householdLine", {
+                          total: `$${fmt(m.household_income)}`,
+                          need: `$${result.income_threshold}`,
+                        })}
+                    <br />
+                    {r1(lang, "ownPayLine", { total: `$${fmt(m.income)}` })}
                   </p>
                   <p className="text-xs text-muted">
                     {r1(lang, "breakdown", {
@@ -530,12 +747,23 @@ function Results({ result, lang }: { result: RollupResponse; lang: Lang }) {
                 </>
               )}
               {via && <p className="text-sm font-semibold text-ok">{r1(lang, via)}</p>}
-              {m.shortfall_hours != null && m.shortfall_income != null && (
-                <p className="text-sm font-semibold text-ink">
-                  {r1(lang, "shortBy", { h: fmt(m.shortfall_hours), i: `$${fmt(m.shortfall_income)}` })}
+              {m.shortfall_hours != null && (
+                <p className="text-sm text-ink">
+                  {m.shortfall_income != null
+                    ? r1(lang, "belowBoth", { h: fmt(m.shortfall_hours), i: `$${fmt(m.shortfall_income)}` })
+                    : r1(lang, "belowHours", { h: fmt(m.shortfall_hours) })}
                 </p>
               )}
-              {m.status === "unknown" && !m.no_entries && <p className="text-sm text-ink">{r1(lang, "incompleteMonth")}</p>}
+              {m.status === "unknown" && !m.no_entries && (
+                <p className="text-sm text-ink">
+                  {r1(lang, m.hours_complete && m.income_complete ? "unknownHousehold" : "unknownMonth")}
+                </p>
+              )}
+              {result.window && (
+                <p className="text-sm text-muted">
+                  {r1(lang, m.in_window ? "tagCounts" : m.edge ? "tagEdge" : "tagOutside")}
+                </p>
+              )}
             </li>
           );
         })}

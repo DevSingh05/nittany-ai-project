@@ -1,6 +1,8 @@
 // Request and response shapes for POST /api/rollup (backend/app/services/rollup.py), plus the limits the form checks.
-// The monthly sums and the rule (80 hours OR $580 for a month) are computed by the server. The offline twin
-// used by the offline demo build lives in lib/ring1-rollup-mock.ts.
+// The monthly sums, the rule (80 hours OR $580 of household income for a month) and the months that count for a
+// renewal are computed by the server. The offline twin used by the offline demo build lives in lib/ring1-rollup-mock.ts.
+
+import type { BestMonth, HoldHarmless, TimeWindow, WorkRuleRenewal } from "./types";
 
 export type ActivityKind = "shift" | "seasonal" | "school" | "volunteer" | "training";
 
@@ -17,6 +19,11 @@ export interface RollupEntry {
 export interface RollupRequest {
   entries: RollupEntry[];
   as_of?: string | null;
+  // The time model's inputs (issue #85). Without them the server cannot say which months count.
+  renewal_month?: string | null; // YYYY-MM, next Medicaid renewal due
+  last_renewal_month?: string | null;
+  applying_month?: string | null; // new applicants
+  other_household_income?: number | null; // monthly, before taxes. null = unknown
 }
 
 export interface RollupHit {
@@ -28,7 +35,8 @@ export interface RollupHit {
   evidence_needed: string[];
 }
 
-export type MonthStatus = "met" | "short" | "unknown" | "in_progress";
+// "below" is not a failure: a renewing enrollee needs one month that meets the rule, not every month.
+export type MonthStatus = "met" | "below" | "unknown" | "in_progress";
 
 export interface MonthRow {
   month: string;
@@ -37,7 +45,10 @@ export interface MonthRow {
   volunteer_hours: number;
   training_hours: number;
   total_hours: number;
-  income: number;
+  income: number; // the person's own pay
+  household_income: number | null; // own pay plus the rest of the household. null = unknown
+  in_window: boolean; // one of the months that count
+  edge: boolean; // DHS has not said whether this month counts
   hours_complete: boolean;
   income_complete: boolean;
   no_entries: boolean;
@@ -49,14 +60,24 @@ export interface MonthRow {
   hits: RollupHit[];
 }
 
+export type RollupSummary = "met" | "not_yet" | "edge_only" | "no_window" | "old_rules" | "before_start" | "empty";
+
 export interface RollupResponse {
   months: MonthRow[];
   hours_threshold: number;
   income_threshold: number;
   months_met: string[];
-  months_short: string[];
+  months_below: string[];
   months_unknown: string[];
   months_in_progress: string[];
+  summary: RollupSummary;
+  window: TimeWindow | null;
+  best_month: BestMonth | null;
+  best_month_proof: "paystub" | "letter" | null;
+  open_months: string[];
+  hold_harmless: HoldHarmless | null;
+  work_rule_renewal: WorkRuleRenewal | null;
+  as_of: string;
   note: string;
   rules_version: string;
   decided_by: string;

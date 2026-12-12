@@ -264,7 +264,11 @@ const JORDAN: Persona = {
     "renewal_date": "2027-06-30",
     "notice_date": null,
     "snap_denied": true,
-    "snap_denial_date": "2026-12-01"
+    "snap_denial_date": "2026-12-01",
+    "renewal_month": null,
+    "last_renewal_month": null,
+    "application_date": null,
+    "monthly_history": null
   },
   "documents": [
     {
@@ -335,7 +339,11 @@ const JORDAN: Persona = {
         "renewal_date": null,
         "notice_date": null,
         "snap_denied": null,
-        "snap_denial_date": null
+        "snap_denial_date": null,
+        "renewal_month": null,
+        "last_renewal_month": null,
+        "application_date": null,
+        "monthly_history": null
       },
       "confidence": 0.94,
       "filename": "jordan-aid-offer.png",
@@ -428,7 +436,11 @@ const JORDAN: Persona = {
         "renewal_date": null,
         "notice_date": null,
         "snap_denied": true,
-        "snap_denial_date": "2026-12-01"
+        "snap_denial_date": "2026-12-01",
+        "renewal_month": null,
+        "last_renewal_month": null,
+        "application_date": null,
+        "monthly_history": null
       },
       "confidence": 0.93,
       "filename": "jordan-snap-denial.png",

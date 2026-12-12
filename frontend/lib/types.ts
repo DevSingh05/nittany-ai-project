@@ -84,6 +84,108 @@ export interface Facts {
   // SNAP denial notice: fair-hearing deadline is 90 days from this date
   snap_denied?: boolean | null;
   snap_denial_date?: string | null;
+
+  // The time model (issue #85). All optional.
+  renewal_month?: string | null; // "YYYY-MM": next Medicaid renewal, when only the month is known
+  last_renewal_month?: string | null; // "YYYY-MM"
+  application_date?: string | null; // new applicants
+  monthly_history?: MonthRecord[] | null;
+}
+
+/** What the person did in one calendar month. null means unknown, not zero. */
+export interface MonthRecord {
+  month: string; // "YYYY-MM"
+  work_hours?: number | null;
+  volunteer_hours?: number | null;
+  job_training_hours?: number | null;
+  earned_income?: number | null;
+  household_income?: number | null;
+  school_half_time?: boolean | null;
+}
+
+// ---------- The time model (backend app/rules/time_model.py) ----------
+
+/** Where a date rule comes from: the source, a short quote, and when it was last read. */
+export interface Cite {
+  rule: string;
+  citation: string;
+  url: string;
+  quote: string;
+  status: string; // current | contested | state-discretionary
+  checked_on: string;
+  valid_from?: string | null;
+  valid_to?: string | null;
+}
+
+/** The months in which one qualifying month is enough. */
+export interface TimeWindow {
+  kind: "renewal" | "application";
+  months: string[]; // "YYYY-MM", oldest first
+  edge_months: string[]; // DHS has not said whether these count
+  start: string | null;
+  end: string | null;
+  months_needed: number;
+  source?: Cite | null;
+  lookback_source?: Cite | null;
+}
+
+export type TimeStage = "old_rules" | "hold_harmless" | "enforced";
+
+export interface HoldHarmless {
+  protected: boolean | null;
+  stage: TimeStage | null;
+  basis: "renewal" | "application" | "none";
+  until: string; // June 30 2027
+  enforcement_starts: string; // July 1 2027
+  over: boolean;
+  source?: Cite | null;
+}
+
+/** The first renewal at which not meeting the work rule can end coverage. */
+export interface WorkRuleRenewal {
+  month: string;
+  date: string | null;
+  is_next_renewal: boolean;
+  source?: Cite | null;
+}
+
+export type DateKind =
+  | "answer_letter_by"
+  | "renewal_due"
+  | "hold_harmless_ends"
+  | "first_loss_possible"
+  | "work_rule_renewal"
+  | "fair_hearing_by"
+  | "snap_period_ends"
+  | "snap_new_count";
+
+export interface KeyDate {
+  kind: DateKind;
+  date: string;
+  month_only?: boolean;
+  source?: Cite | null;
+}
+
+export interface BestMonth {
+  month: string;
+  total_hours: number;
+  household_income: number | null;
+  qualifies: boolean;
+  in_window: boolean;
+  via: string[];
+}
+
+export interface Timeline {
+  as_of: string;
+  window?: TimeWindow | null;
+  hold_harmless?: HoldHarmless | null;
+  work_rule_renewal?: WorkRuleRenewal | null;
+  dates: KeyDate[];
+  next_date?: KeyDate | null;
+  best_month?: BestMonth | null;
+  open_months?: string[];
+  // SNAP: Pennsylvania's fixed three-year period, the same for everyone.
+  snap_period?: { start: string; end: string; next_start: string; time_limit_months: number; source?: Cite | null } | null;
 }
 
 /** Keys of the DHS-approved programs list (backend app/rules/snap.py CE_PROGRAMS), or "other". */
@@ -154,6 +256,7 @@ export interface ProgramResult {
   hits: RuleHit[];
   missing_facts: string[]; // Facts field names to ask about
   deadline?: string | null; // ISO date
+  timeline?: Timeline | null; // dates and the months that count, each with its source
   // Set only when an exempt or compliant status rests entirely on rules with an unsettled source.
   caveats?: SourceStatus[];
 }
@@ -344,6 +447,8 @@ export interface ProgramScript {
   keep_note: string;
   deadline?: string | null;
   deadline_text: string;
+  next_date?: string | null;
+  next_date_kind?: string;
   source_url: string;
   text: string;
 }

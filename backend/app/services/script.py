@@ -16,7 +16,7 @@ from datetime import date
 
 from pydantic import BaseModel, Field
 
-from app.rules import medicaid
+from app.rules import medicaid, time_model
 from app.schemas import Facts, Lang, PacketRequest, Program, ProgramResult, RuleHit, Status
 from app.services.packet import _fmt_date
 
@@ -45,6 +45,9 @@ class ProgramScript(BaseModel):
     keep_note: str = ""
     deadline: date | None = None
     deadline_text: str = ""
+    # What the next date is (time model): "answer_letter_by", "renewal_due", "fair_hearing_by".
+    next_date: date | None = None
+    next_date_kind: str = ""
     source_url: str = ""  # source for the attach / keep notes
     text: str = ""  # the whole script as plain text (copy, read aloud)
 
@@ -233,6 +236,65 @@ T: dict[str, dict[Lang, str]] = {
         Lang.es: "Si el DHS le envía una carta, tiene {days} días desde la fecha de la carta "
         "para responder.",
     },
+    # ----- the time model (issue #85): say what each date is -----
+    "ma_letter_by": {
+        Lang.en: "Answer the DHS letter by {d}. That is {days} days from the date on the letter.",
+        Lang.es: "Responda la carta del DHS antes del {d}. Son {days} días desde la fecha de "
+        "la carta.",
+    },
+    "ma_renewal_due": {
+        Lang.en: "Your renewal is due {d}. Send it back on time.",
+        Lang.es: "Su renovación vence el {d}. Envíela a tiempo.",
+    },
+    "ma_renewal_month": {
+        Lang.en: "Your renewal is due in {m}. Send it back on time.",
+        Lang.es: "Su renovación vence en {m}. Envíela a tiempo.",
+    },
+    "ma_hold_this_renewal": {
+        Lang.en: "This is before July 1, 2027. DHS says it will not end Medicaid only for the "
+        "work rule before that day.",
+        Lang.es: "Esto es antes del 1 de julio de 2027. El DHS dice que no quitará Medicaid "
+        "solo por la regla de trabajo antes de ese día.",
+    },
+    "ma_hold_general": {
+        Lang.en: "DHS says it will not end Medicaid only for the work rule before July 1, 2027.",
+        Lang.es: "El DHS dice que no quitará Medicaid solo por la regla de trabajo antes del "
+        "1 de julio de 2027.",
+    },
+    "ma_enforced": {
+        Lang.en: "At this renewal, DHS can end Medicaid if you do not meet the work rule or "
+        "an exemption.",
+        Lang.es: "En esta renovación, el DHS puede quitar Medicaid si usted no cumple la regla "
+        "de trabajo ni una exención.",
+    },
+    "ma_work_rule_renewal": {
+        Lang.en: "The work rule can first count against you at your renewal in {m}.",
+        Lang.es: "La regla de trabajo puede contar en su contra por primera vez en su "
+        "renovación de {m}.",
+    },
+    "ma_window": {
+        Lang.en: "For this renewal you need one month that meets the rule. It can be any "
+        "month from {a} through {b}.",
+        Lang.es: "Para esta renovación necesita un mes que cumpla la regla. Puede ser "
+        "cualquier mes de {a} a {b}.",
+    },
+    "ma_window_apply": {
+        Lang.en: "When you apply, DHS looks at the month before. For you that is {a}.",
+        Lang.es: "Cuando solicita, el DHS mira el mes anterior. Para usted es {a}.",
+    },
+    "ma_best_month": {
+        Lang.en: "Your best month is {m}. Keep the proof for that month.",
+        Lang.es: "Su mejor mes es {m}. Guarde la prueba de ese mes.",
+    },
+    "snap_letter_by": {
+        Lang.en: "Answer the SNAP letter by {d}. That is {days} days from the date on the letter.",
+        Lang.es: "Responda la carta de SNAP antes del {d}. Son {days} días desde la fecha de "
+        "la carta.",
+    },
+    "snap_renewal_due": {
+        Lang.en: "Your renewal is due {d}. Send it back on time.",
+        Lang.es: "Su renovación vence el {d}. Envíela a tiempo.",
+    },
     "snap_deadline": {
         Lang.en: "Your SNAP date: {d}.",
         Lang.es: "Su fecha de SNAP: {d}.",
@@ -314,7 +376,9 @@ def _program_script(res: ProgramResult, facts: Facts, lang: Lang) -> ProgramScri
             out.keep_for_later = _dedupe([e for h in other for e in h.evidence_needed])
             if out.keep_for_later:
                 out.keep_note = T["ma_keep"][lang]
-        if res.deadline:
+        if res.timeline is not None:
+            out.deadline_text = _medicaid_dates(res, lang)
+        elif res.deadline:
             out.deadline_text = T["ma_deadline"][lang].format(
                 days=days, d=_fmt_date(res.deadline, lang)
             )
@@ -324,7 +388,14 @@ def _program_script(res: ProgramResult, facts: Facts, lang: Lang) -> ProgramScri
         out.attach_now = _dedupe([e for h in hits for e in h.evidence_needed])
         if out.attach_now:
             out.attach_note = T["snap_attach"][lang]
-        if res.deadline:
+        nxt = res.timeline.next_date if res.timeline else None
+        if nxt is not None and nxt.kind == "answer_letter_by":
+            out.deadline_text = T["snap_letter_by"][lang].format(
+                d=_fmt_date(nxt.date, lang), days=time_model.SNAP_NOTICE_DAYS
+            )
+        elif nxt is not None and nxt.kind == "renewal_due":
+            out.deadline_text = T["snap_renewal_due"][lang].format(d=_fmt_date(nxt.date, lang))
+        elif res.deadline:
             denied = bool(facts.snap_denied and facts.snap_denial_date)
             out.deadline_text = T["snap_deadline_denied" if denied else "snap_deadline"][
                 lang
@@ -332,8 +403,61 @@ def _program_script(res: ProgramResult, facts: Facts, lang: Lang) -> ProgramScri
         else:
             out.deadline_text = T["snap_deadline_none"][lang]
 
+    if res.timeline is not None and res.timeline.next_date is not None:
+        out.next_date = res.timeline.next_date.date
+        out.next_date_kind = res.timeline.next_date.kind
     out.text = _plain_text(out, lang)
     return out
+
+
+_MESES = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+    "septiembre", "octubre", "noviembre", "diciembre",
+]  # fmt: skip
+
+
+def fmt_month(month: str, lang: Lang) -> str:
+    """"2027-03" as "March 2027" or "marzo de 2027"."""
+    d = time_model.first_day(month)
+    return f"{_MESES[d.month - 1]} de {d.year}" if lang == Lang.es else f"{d:%B} {d.year}"
+
+
+def _medicaid_dates(res: ProgramResult, lang: Lang) -> str:
+    """The Medicaid dates in plain words, each from the time model (app/rules/time_model.py)."""
+    tl = res.timeline
+    assert tl is not None
+    days = medicaid.NOTICE_RESPONSE_DAYS
+    parts: list[str] = []
+    if tl.notice is not None:
+        parts.append(
+            T["ma_letter_by"][lang].format(d=_fmt_date(tl.notice.respond_by, lang), days=days)
+        )
+    else:
+        parts.append(T["ma_deadline_none"][lang].format(days=days))
+    renewal = next((d for d in tl.dates if d.kind == "renewal_due"), None)
+    if renewal is not None and renewal.month_only:
+        month = time_model.month_of(renewal.date)
+        parts.append(T["ma_renewal_month"][lang].format(m=fmt_month(month, lang)))
+    elif renewal is not None:
+        parts.append(T["ma_renewal_due"][lang].format(d=_fmt_date(renewal.date, lang)))
+    exempt = res.status == Status.exempt
+    if tl.window is not None and tl.window.months and not exempt:
+        first, last = tl.window.months[0], tl.window.months[-1]
+        key = "ma_window" if tl.window.kind == "renewal" else "ma_window_apply"
+        parts.append(T[key][lang].format(a=fmt_month(first, lang), b=fmt_month(last, lang)))
+    if tl.best_month is not None and tl.best_month.qualifies and tl.best_month.in_window:
+        parts.append(T["ma_best_month"][lang].format(m=fmt_month(tl.best_month.month, lang)))
+    stage = tl.hold_harmless.stage if tl.hold_harmless else None
+    if stage == "enforced":
+        parts.append(T["ma_enforced"][lang])
+    elif stage == "hold_harmless":
+        parts.append(T["ma_hold_this_renewal"][lang])
+    else:
+        parts.append(T["ma_hold_general"][lang])
+    wr = tl.work_rule_renewal
+    if wr is not None and not wr.is_next_renewal:
+        parts.append(T["ma_work_rule_renewal"][lang].format(m=fmt_month(wr.month, lang)))
+    return " ".join(parts)
 
 
 def _plain_text(s: ProgramScript, lang: Lang) -> str:

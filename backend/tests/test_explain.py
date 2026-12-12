@@ -39,6 +39,10 @@ def _digest(facts_list: list[Facts]) -> str:
         # The policy pack added this field after the digest was taken. It is empty for the
         # verified Pennsylvania pack, so dropping it keeps the digest comparable.
         assert out.pop("unverified_fields") == []
+        # The time model (issue #85) added `timeline` to each result. It only adds dates, so it
+        # is dropped here: the digest still matching proves nothing else in the output moved.
+        for result in out["results"]:
+            assert result.pop("timeline") is not None
         outputs.append(out)
     blob = json.dumps(outputs, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()
@@ -79,6 +83,12 @@ def test_declared_reads_are_complete():
         "notice_date",
         "snap_denied",
         "snap_denial_date",
+        # The time model's inputs (issue #85). Dates never change a rule. A monthly history
+        # does, by design: tests/test_time_model.py covers it.
+        "renewal_month",
+        "last_renewal_month",
+        "application_date",
+        "monthly_history",
     }
     rules = {r.rule_id: r for rs in engine.RULES.values() for r in rs}
 
