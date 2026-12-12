@@ -140,7 +140,8 @@ As of Dec 11 2026.
 | Live AI interviewer | **Built, barely exercised** | Same. Falls back to the scripted interviewer on any error. |
 | Demo personas (Maria, James, Priya) | **Fictional** | Composites written from the rules. Not real people. |
 | Sample documents | **Synthetic** | 7 PNGs made by our script, not photos. |
-| Per-field confidence, confirm step, number guard, tamper demo | **In progress** | Issue #26. Not in this build unless merged by recording time. |
+| Per-field confidence, confirm step, number guard | **Real** | Issue #26, merged. Every number in an interview reply must trace to the person's facts, documents, messages or the rules (`backend/app/ai/guard.py`). |
+| Tamper demo | **Real, server-side only** | `GUARD_TAMPER=true` on the API server corrupts one number per draft so the guard visibly catches it. It is not a request field or a URL switch: a caller cannot turn it on (issue #87). Off on the public deployment. |
 | SMS reminders, navigator view | **Not built** | Planned for the MVP. |
 | Partners | **None yet** | Outreach planned to PHLP, MidPenn Legal Services, Penn State Lion's Pantry and others. No one has agreed to anything. |
 | Real-user data | **None** | No real person has used the tool. |

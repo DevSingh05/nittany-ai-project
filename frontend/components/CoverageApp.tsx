@@ -7,7 +7,6 @@ import { DEFAULT_FACTS, applyFieldEdit, mergeFacts } from "@/lib/facts";
 import { humanizeKey, t, type MessageKey } from "@/lib/i18n";
 import { useLang } from "@/lib/lang";
 import type { ChatMessage, EvaluateResponse, Facts, FieldValue, GuardReport, Lang } from "@/lib/types";
-import { useTamper } from "@/components/shared/ui";
 import { InterviewStep } from "@/components/steps/InterviewStep";
 import { Landing } from "@/components/landing/Landing";
 import { ResultsStep } from "@/components/steps/ResultsStep";
@@ -53,7 +52,6 @@ export function CoverageApp({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   // Number-guard report for each assistant message, keyed by its index in `messages`.
   const [guards, setGuards] = useState<Record<number, GuardReport>>({});
-  const tamper = useTamper();
   const [chatPending, setChatPending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [chatDone, setChatDone] = useState(false);
@@ -249,7 +247,6 @@ export function CoverageApp({
           missing_facts: missingFacts,
           // The guard accepts numbers that trace back to these documents.
           documents: docs.flatMap((d) => (d.doc ? [d.doc] : [])),
-          ...(tamper ? { tamper: true } : {}),
         }),
       );
       if (s !== session.current) return;

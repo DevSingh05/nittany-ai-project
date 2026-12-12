@@ -551,25 +551,17 @@ export async function mockExtract(file: File): Promise<ExtractedDocument> {
 export async function mockInterview(req: InterviewRequest): Promise<InterviewResponse> {
   await wait(500);
   const res = scriptedTurn(req);
-  // Mirror the backend's number guard (#26): count numbers in the reply; with ?tamper=1 pretend one was wrong.
+  // Mirror the shape of the backend's number guard (#26): count the numbers in the reply.
+  // The tamper demo is a server setting (GUARD_TAMPER), so the offline mock never reports it.
   const numbers = res.reply.match(/\d[\d,.]*/g) ?? [];
-  const guard = req.tamper
-    ? {
-        checked: numbers.length + 1,
-        verified: numbers.length,
-        rejected: ["$2,400"],
-        repaired: false,
-        fallback_used: true,
-        tampered: true,
-      }
-    : {
-        checked: numbers.length,
-        verified: numbers.length,
-        rejected: [],
-        repaired: false,
-        fallback_used: false,
-        tampered: false,
-      };
+  const guard = {
+    checked: numbers.length,
+    verified: numbers.length,
+    rejected: [],
+    repaired: false,
+    fallback_used: false,
+    tampered: false,
+  };
   return { ...res, guard };
 }
 

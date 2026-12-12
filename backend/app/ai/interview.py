@@ -871,9 +871,14 @@ def _trusted_texts() -> list[str]:
     return texts + [t for f in QUESTIONS for lang in Lang for t in pool(f, lang)]
 
 
-def run_interview(req: InterviewRequest) -> InterviewResponse:
-    """Draft a reply, then run the provenance guard on it: repair once, then use a template."""
-    tamper = req.tamper or get_settings().guard_tamper
+def run_interview(req: InterviewRequest, *, tamper: bool | None = None) -> InterviewResponse:
+    """Draft a reply, then run the provenance guard on it: repair once, then use a template.
+
+    `tamper` is server-side only: the GUARD_TAMPER setting, or an explicit argument from the guard
+    audit (evals/run_guard.py). It is not part of the request, so a caller cannot turn it on.
+    """
+    if tamper is None:
+        tamper = get_settings().guard_tamper
     resp = _draft(req)
     allowed = guard.build_allowed(
         [req.facts, resp.facts],

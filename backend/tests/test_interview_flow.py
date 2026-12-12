@@ -283,11 +283,11 @@ def test_same_request_gives_the_same_reply(demo):
     assert a == b
 
 
-def test_tamper_still_caught_on_a_question(demo):
+def test_tamper_still_caught_on_a_question(demo, monkeypatch):
+    monkeypatch.setenv("GUARD_TAMPER", "true")
+    get_settings.cache_clear()
     facts = Facts(age=40).model_dump(mode="json")
-    body = client.post(
-        "/api/interview", json={"messages": [], "facts": facts, "tamper": True}
-    ).json()
+    body = client.post("/api/interview", json={"messages": [], "facts": facts}).json()
     assert body["guard"]["tampered"] and body["guard"]["fallback_used"]
     assert body["field"] == "monthly_work_hours" and body["choices"]
 

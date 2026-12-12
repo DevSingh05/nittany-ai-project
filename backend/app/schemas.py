@@ -178,8 +178,6 @@ class InterviewRequest(BaseModel):
     missing_facts: list[str] = Field(default_factory=list)
     # Extracted documents, so the provenance guard can accept numbers that come from them.
     documents: list[ExtractedDocument] = Field(default_factory=list)
-    # Demo switch: corrupt one number in the draft reply so the guard visibly catches it.
-    tamper: bool = False
 
 
 class GuardReport(BaseModel):
@@ -190,7 +188,7 @@ class GuardReport(BaseModel):
     rejected: list[str] = Field(default_factory=list)  # quantities with no source, as written
     repaired: bool = False  # the model fixed it on the second try
     fallback_used: bool = False  # both drafts failed, so a template question was sent
-    tampered: bool = False  # the demo tamper switch was on
+    tampered: bool = False  # the server-side demo switch (GUARD_TAMPER) was on
 
 
 class InterviewProgress(BaseModel):

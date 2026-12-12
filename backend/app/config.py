@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     # When true, extraction and the interview return canned output, so the demo works without a key.
     demo_mode: bool = False
     # Demo only: corrupt one number in every interview draft so the provenance guard catches it.
+    # Set on the server (GUARD_TAMPER=true). There is no request field for it.
     guard_tamper: bool = False
 
 

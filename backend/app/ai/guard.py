@@ -13,6 +13,7 @@ Bare numbers with no unit ("question 1", "13 or younger", "7 credits") are not c
 list markers, ordinals or descriptive counts, not the facts a person could be misled by.
 
 `tamper()` is a demo switch: it corrupts one quantity so the video can show the guard catching it.
+It is turned on only by the server setting GUARD_TAMPER, never by a request.
 """
 
 import json

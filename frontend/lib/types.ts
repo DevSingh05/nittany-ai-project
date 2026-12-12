@@ -141,7 +141,6 @@ export interface InterviewRequest {
   lang: Lang;
   missing_facts?: string[]; // Facts field names (from ProgramResult.missing_facts) to ask first
   documents?: ExtractedDocument[]; // lets the provenance guard accept numbers from documents
-  tamper?: boolean; // demo: corrupt one number so the guard visibly catches it
 }
 
 export interface GuardReport {
@@ -150,7 +149,7 @@ export interface GuardReport {
   rejected: string[]; // quantities with no source, as written
   repaired: boolean; // the model fixed it on the second try
   fallback_used: boolean; // both drafts failed, so a template question was sent
-  tampered: boolean; // the demo tamper switch was on
+  tampered: boolean; // the server-side demo switch (GUARD_TAMPER) was on
 }
 
 export interface InterviewResponse {

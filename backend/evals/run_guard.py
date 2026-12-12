@@ -68,8 +68,8 @@ def conversation(persona: Persona, start: Facts, tamper: bool, t: Tally) -> None
                 facts=facts,
                 missing_facts=missing,
                 documents=persona.documents,
-                tamper=tamper,
-            )
+            ),
+            tamper=tamper,
         )
         g = res.guard
         assert g is not None
@@ -146,7 +146,7 @@ each reply comes from the deterministic scripted interviewer, not a language mod
 same conversation N times gives the same result each time; the repeats show the pipeline is
 stable, not that a model was sampled N times. The scripted replies restate the person's hours,
 pay and deadline, so the guard has real numbers to check. "Tamper on" uses the demo switch
-(`GUARD_TAMPER=true` or `tamper: true` on the request), which corrupts one number in every draft
+(`GUARD_TAMPER=true` on the server; a request cannot set it), which corrupts one number in every draft
 before the guard runs (both the first draft and the repair draft), so the expected outcome there
 is one rejection and a template fallback on every turn. In demo mode the "repair" is the script
 re-run, so it can't succeed under tamper. A live-model audit (rate of real model numbers rejected)

@@ -134,9 +134,11 @@ def test_persona_interview_has_zero_rejections(demo, persona):
     assert g["checked"] == g["verified"]
 
 
-def test_tampered_number_is_caught_and_falls_back(demo):
+def test_tampered_number_is_caught_and_falls_back(demo, monkeypatch):
     clean = _first_turn(MARIA)
-    body = _first_turn(MARIA, tamper=True)
+    monkeypatch.setenv("GUARD_TAMPER", "true")
+    get_settings.cache_clear()
+    body = _first_turn(MARIA)
     g = body["guard"]
     assert g["tampered"] and g["fallback_used"] and len(g["rejected"]) == 1
     assert g["rejected"][0] not in clean["reply"]
@@ -150,6 +152,17 @@ def test_tamper_env_switch(demo, monkeypatch):
     body = _first_turn(PRIYA)
     assert body["guard"]["fallback_used"] and body["reply"].startswith("Hi!")
     assert "Work-Study" in body["reply"]
+
+
+def test_caller_cannot_turn_tamper_on(demo):
+    """`tamper` is not a request field. Sending it changes nothing: only GUARD_TAMPER does."""
+    assert "tamper" not in InterviewRequest.model_fields
+    clean = _first_turn(MARIA)
+    body = _first_turn(MARIA, tamper=True)
+    assert body == clean
+    assert not body["guard"]["tampered"] and not body["guard"]["fallback_used"]
+    schema = client.get("/openapi.json").json()["components"]["schemas"]["InterviewRequest"]
+    assert "tamper" not in schema["properties"]
 
 
 def test_tamper_without_numbers_injects_a_date():
