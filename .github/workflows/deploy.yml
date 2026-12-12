@@ -1,21 +1,44 @@
-# Deploys to Vercel on every push to main. Needs one repo secret: VERCEL_TOKEN.
+# Deploys to Vercel after the CI workflow passes on main. Needs one repo secret: VERCEL_TOKEN.
 # Org and project IDs are not secret.
+#
+# How the trigger works (GitHub's `workflow_run` event):
+# - It fires when a run of the workflow named "CI" completes, whatever the result. The job's `if`
+#   below is what limits deploys to a successful CI run for a push to main in this repository.
+# - It only fires from the copy of this file on the default branch (main).
+# - The run's own GITHUB_SHA is the latest commit on main, not the commit CI tested, so the
+#   checkout step asks for `workflow_run.head_sha`: the deployed commit is the tested commit.
+# - "Run workflow" in the Actions tab (workflow_dispatch) still deploys by hand, without CI.
 name: deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI] # must match `name:` in ci.yml
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# One production deploy at a time; a newer one replaces an older one. A run that will not deploy
+# (CI failed, or CI ran for something other than a push to main) gets a group of its own, so it
+# can never cancel a deploy that is in progress. Keep this condition the same as the job's `if`.
 concurrency:
-  group: deploy
+  group: deploy-${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)) && 'production' || github.run_id }}
   cancel-in-progress: true
 
 env:
   VERCEL_ORG_ID: team_IXp76piNciEC4516DM4nbmzO
+  # Pinned so a new CLI release cannot change a deploy. 69.1.0 is the version that ran the last
+  # successful deploy before the pin. To upgrade: change it here, then run this workflow by hand.
+  VERCEL_CLI_VERSION: 69.1.0
 
 jobs:
   deploy:
+    # `branches: [main]` above matches the branch name of the CI run, and a pull request from a
+    # fork can come from a branch that is also called main. So also require a push event from
+    # this repository, and a green CI.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -26,8 +49,11 @@ jobs:
             project: prj_R3LqDxEy0VQNYq2GkgfJAoEEEmAi # coveragekeeper-api
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The commit CI tested. Empty on workflow_dispatch, where the chosen branch is used.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Deploy ${{ matrix.dir }}
         working-directory: ${{ matrix.dir }}
         env:
           VERCEL_PROJECT_ID: ${{ matrix.project }}
-        run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
+        run: npx --yes "vercel@${VERCEL_CLI_VERSION}" deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"

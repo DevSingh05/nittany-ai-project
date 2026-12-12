@@ -24,6 +24,7 @@ from app.rules import medicaid as medicaid_rules
 from app.rules import snap as snap_rules
 from app.rules.engine import decision_note, fair_hearing_deadline
 from app.schemas import (
+    MAX_DOCUMENTS,
     DocType,
     ExtractedDocument,
     Facts,
@@ -63,7 +64,7 @@ DEFAULT_SECTIONS: list[Section] = ["summary", "checklist", "documents"]
 class Ring2Request(BaseModel):
     facts: Facts
     results: list[ProgramResult] = Field(default_factory=list)
-    documents: list[ExtractedDocument] = Field(default_factory=list)
+    documents: list[ExtractedDocument] = Field(default_factory=list, max_length=MAX_DOCUMENTS)
     lang: Lang = Lang.en
     name: str | None = None
 

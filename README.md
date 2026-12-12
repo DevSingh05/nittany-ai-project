@@ -124,6 +124,8 @@ cd backend && uv run python -m evals.run_fairness   # fairness and stability che
 
 With `DEMO_MODE=true` everything works offline with the demo people and sample documents. To use a real model, put `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` in `.env` and set `DEMO_MODE=false`. Use the free Gemini tier only with the synthetic sample documents, because Google may use free-tier inputs to improve its products.
 
+**Limits on the public API.** A chat message can be 2,000 characters, an interview request 60 messages, and any request 12 documents; uploads are capped at 20 MB. With a live key set (and `DEMO_MODE=false`), `/api/documents/extract` and `/api/interview` are rate limited per client address: 6 and 30 requests a minute (`RATE_LIMIT_EXTRACT_PER_MINUTE`, `RATE_LIMIT_INTERVIEW_PER_MINUTE`; `RATE_LIMIT=on` or `off` overrides the automatic choice). The limit is off in demo mode. It is counted in the memory of one server process, and serverless instances on Vercel do not share memory, so it only stops a simple loop. **Before a live key goes on a public host, also add a rate-limit rule in Vercel's firewall for those two paths.** Details: `backend/app/api/limits.py`.
+
 ## Project layout
 
 ```

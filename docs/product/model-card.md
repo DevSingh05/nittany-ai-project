@@ -143,7 +143,8 @@ As of Dec 11 2026.
 | Live AI interviewer | **Built, barely exercised** | Same. Falls back to the scripted interviewer on any error. |
 | Demo personas (Maria, James, Priya) | **Fictional** | Composites written from the rules. Not real people. |
 | Sample documents | **Synthetic** | 7 PNGs made by our script, not photos. |
-| Per-field confidence, confirm step, number guard, tamper demo | **In progress** | Issue #26. Not in this build unless merged by recording time. |
+| Per-field confidence, confirm step, number guard | **Real** | Issue #26, merged. Every number in an interview reply must trace to the person's facts, documents, messages or the rules (`backend/app/ai/guard.py`). |
+| Tamper demo | **Real, server-side only** | `GUARD_TAMPER=true` on the API server corrupts one number per draft so the guard visibly catches it. It is not a request field or a URL switch: a caller cannot turn it on (issue #87). Off on the public deployment. |
 | SMS reminders, navigator view | **Not built** | Planned for the MVP. |
 | Partners | **None yet** | Outreach planned to PHLP, MidPenn Legal Services, Penn State Lion's Pantry and others. No one has agreed to anything. |
 | Real-user data | **None** | No real person has used the tool. |
@@ -157,7 +158,7 @@ As of Dec 11 2026.
 - **Live-model reliability:** how often a call fails, is refused, falls back to another model, or times out.
 - **Actual token use and cost per session** (§8 is an estimate).
 - **Time to packet** for a real person.
-- **Reading level** of the UI and packet text. We wrote for about a 6th-grade level but haven't scored it.
+- **Reading level** of the UI and packet text. Scored by formula on Dec 12, 2026: English body text is about grade 4.0 (Flesch-Kincaid); Spanish scores 79.9 on Fernandez Huerta, just under our bar of 80 (about 6th grade); 84 single strings are over their bar. See [eval-results.md](../evaluation/eval-results.md). No reader has been tested.
 - **Spanish quality** (not reviewed by a native speaker).
 - **Accessibility:** no screen-reader test or WCAG audit yet.
 - **Whether anyone kept coverage because of it.** Needs a partner, consent and follow-up after July 1 2027.

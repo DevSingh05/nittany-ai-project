@@ -2,7 +2,7 @@
   "persona:james:base": {
     "programs": {
       "medicaid": {
-        "deadline": "2027-02-07",
+        "deadline": "2027-01-03",
         "missing_facts": [],
         "rules": {
           "MA-CE-HOURS": false,
@@ -24,12 +24,12 @@
         "status": "exempt"
       }
     },
-    "sha256": "256fd2b1970894619107376b9b23ec5f88506334429bb802d98a40411075c474"
+    "sha256": "dd7e74a354b7f2386745c343e95af1c38dcba786a5e8538021af4c01e209ea51"
   },
   "persona:james:merged": {
     "programs": {
       "medicaid": {
-        "deadline": "2027-02-07",
+        "deadline": "2027-01-03",
         "missing_facts": [],
         "rules": {
           "MA-CE-HOURS": false,
@@ -51,7 +51,7 @@
         "status": "exempt"
       },
       "snap": {
-        "deadline": "2027-01-18",
+        "deadline": "2026-12-14",
         "missing_facts": [],
         "rules": {
           "SNAP-CE-HOURS": false,
@@ -70,7 +70,7 @@
         "status": "exempt"
       }
     },
-    "sha256": "15612a7622530387d487d6fc2240e6cd2314ee1e264c4859957cae0687eadb0a"
+    "sha256": "78097eb757f234026d90bb58d8b8336418559b80d745a7c2e4a8d5bf905ff947"
   },
   "persona:jordan:base": {
     "programs": {
@@ -187,7 +187,7 @@
   "persona:maria:base": {
     "programs": {
       "medicaid": {
-        "deadline": "2027-02-04",
+        "deadline": "2026-12-31",
         "missing_facts": [],
         "rules": {
           "MA-CE-HOURS": false,
@@ -209,12 +209,12 @@
         "status": "compliant"
       }
     },
-    "sha256": "a2b1ce8d419adfbb40bde8f4701629136039d5a68ed0fb5e78750dc1f5b453a9"
+    "sha256": "35459f699b719d3b008bf3b75a1a8f178c81ef82247dceb2665c724c902877f4"
   },
   "persona:maria:merged": {
     "programs": {
       "medicaid": {
-        "deadline": "2027-02-04",
+        "deadline": "2026-12-31",
         "missing_facts": [],
         "rules": {
           "MA-CE-HOURS": false,
@@ -236,7 +236,7 @@
         "status": "compliant"
       },
       "snap": {
-        "deadline": "2027-01-15",
+        "deadline": "2026-12-11",
         "missing_facts": [],
         "rules": {
           "SNAP-CE-HOURS": false,
@@ -255,12 +255,12 @@
         "status": "exempt"
       }
     },
-    "sha256": "bda818aa0e82483ae0e0471ee75937aad92297b761411ec7895ff6721c7987c3"
+    "sha256": "cd668893aa7071ff2107ecb5cded1abdd65a6c880c0776937312333888ec6c12"
   },
   "persona:priya:base": {
     "programs": {
       "medicaid": {
-        "deadline": "2027-02-10",
+        "deadline": "2027-01-06",
         "missing_facts": [],
         "rules": {
           "MA-CE-HOURS": false,
@@ -282,7 +282,7 @@
         "status": "compliant"
       },
       "snap": {
-        "deadline": "2027-01-21",
+        "deadline": "2026-12-17",
         "missing_facts": [
           "work_study"
         ],
@@ -313,12 +313,12 @@
         "status": "needs_info"
       }
     },
-    "sha256": "08c22978dad33bd188f94e4ba5194fcb54b15d330b308c6c07a381b7883965f7"
+    "sha256": "46e68f9b4af4cbec049a960aea53eb20d69b170c1bd7724cb77b15422fd5beb7"
   },
   "persona:priya:merged": {
     "programs": {
       "medicaid": {
-        "deadline": "2027-02-10",
+        "deadline": "2027-01-06",
         "missing_facts": [],
         "rules": {
           "MA-CE-HOURS": false,
@@ -340,7 +340,7 @@
         "status": "compliant"
       },
       "snap": {
-        "deadline": "2027-01-21",
+        "deadline": "2026-12-17",
         "missing_facts": [
           "work_study"
         ],
@@ -371,7 +371,7 @@
         "status": "needs_info"
       }
     },
-    "sha256": "55815270b54fc6307468f9b038e490fff72ca4597d6f71c62a4c8a269bfbcf96"
+    "sha256": "1806cf14e7ae3e6356f794f5ff4dfe0c6e562acbcabbbbd99289ed09edaa28cf"
   },
   "probe:age-17": {
     "programs": {

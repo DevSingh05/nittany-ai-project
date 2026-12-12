@@ -909,13 +909,17 @@ def _use_template(req: InterviewRequest, resp: InterviewResponse) -> InterviewRe
     return out
 
 
-def run_interview(req: InterviewRequest) -> InterviewResponse:
+def run_interview(req: InterviewRequest, *, tamper: bool | None = None) -> InterviewResponse:
     """Draft a reply, then run the provenance guard on it: repair once, then use a template.
 
     The guard covers two things: the facts the model proposed (grounded inside the draft, see
     app/ai/grounding.py) and the numbers in the sentence it wrote (checked here).
+
+    `tamper` is server-side only: the GUARD_TAMPER setting, or an explicit argument from the guard
+    audit (evals/run_guard.py). It is not part of the request, so a caller cannot turn it on.
     """
-    tamper = req.tamper or get_settings().guard_tamper
+    if tamper is None:
+        tamper = get_settings().guard_tamper
     resp, found = _draft(req)
     # resp.facts holds only grounded values by now. A number the model proposed and we held is
     # in resp.pending_facts, never in the allowed set, so a reply that repeats it is rejected.

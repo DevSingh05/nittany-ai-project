@@ -85,7 +85,7 @@ def test_number_words_with_units():
 @pytest.mark.parametrize(
     "text",
     ["$1,150", "1150 dollars", "$1150.00", "62 hours", "62.0 hours", "61.8 hours",
-     "Feb 4 2027", "2027-02-04", "80 hours", "$580", "MA-CE-INCOME"],
+     "Dec 31 2026", "2026-12-31", "80 hours", "$580", "MA-CE-INCOME"],
 )  # fmt: skip
 def test_allowed_matches_after_normalization(text):
     allowed = guard.build_allowed(MARIA.facts, documents=MARIA.documents)
@@ -105,7 +105,7 @@ def test_user_words_and_weekly_conversion_allowed():
 
 def test_pass_case_counts_checked():
     allowed = guard.build_allowed(MARIA.facts)
-    res = guard.check("You work about 62 hours and earn $1,150. Deadline: Feb 4, 2027.", allowed)
+    res = guard.check("You work about 62 hours and earn $1,150. Deadline: Dec 31, 2026.", allowed)
     assert res.ok and res.checked == 3
 
 
@@ -134,9 +134,11 @@ def test_persona_interview_has_zero_rejections(demo, persona):
     assert g["checked"] == g["verified"]
 
 
-def test_tampered_number_is_caught_and_falls_back(demo):
+def test_tampered_number_is_caught_and_falls_back(demo, monkeypatch):
     clean = _first_turn(MARIA)
-    body = _first_turn(MARIA, tamper=True)
+    monkeypatch.setenv("GUARD_TAMPER", "true")
+    get_settings.cache_clear()
+    body = _first_turn(MARIA)
     g = body["guard"]
     assert g["tampered"] and g["fallback_used"] and len(g["rejected"]) == 1
     assert g["rejected"][0] not in clean["reply"]
@@ -150,6 +152,17 @@ def test_tamper_env_switch(demo, monkeypatch):
     body = _first_turn(PRIYA)
     assert body["guard"]["fallback_used"] and body["reply"].startswith("Hi!")
     assert "Work-Study" in body["reply"]
+
+
+def test_caller_cannot_turn_tamper_on(demo):
+    """`tamper` is not a request field. Sending it changes nothing: only GUARD_TAMPER does."""
+    assert "tamper" not in InterviewRequest.model_fields
+    clean = _first_turn(MARIA)
+    body = _first_turn(MARIA, tamper=True)
+    assert body == clean
+    assert not body["guard"]["tampered"] and not body["guard"]["fallback_used"]
+    schema = client.get("/openapi.json").json()["components"]["schemas"]["InterviewRequest"]
+    assert "tamper" not in schema["properties"]
 
 
 def test_tamper_without_numbers_injects_a_date():

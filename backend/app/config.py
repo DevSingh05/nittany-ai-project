@@ -16,10 +16,16 @@ class Settings(BaseSettings):
     claude_model: str = "claude-sonnet-5-5"
     claude_model_heavy: str = "claude-opus-5-5"
     cors_origins: list[str] = ["http://localhost:3000"]
-    # When true, /api/analyze returns canned output so the demo works without a key.
+    # When true, extraction and the interview return canned output, so the demo works without a key.
     demo_mode: bool = False
     # Demo only: corrupt one number in every interview draft so the provenance guard catches it.
+    # Set on the server (GUARD_TAMPER=true). There is no request field for it.
     guard_tamper: bool = False
+    # In-process rate limit on /api/documents/extract and /api/interview (app/api/limits.py).
+    # "auto" = off in demo mode, on when a live model key is set. "on" / "off" force it.
+    rate_limit: str = "auto"
+    rate_limit_extract_per_minute: int = 6
+    rate_limit_interview_per_minute: int = 30
 
 
 @lru_cache
