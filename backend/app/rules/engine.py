@@ -16,7 +16,7 @@ from app.rules.base import Context, Kind, Rule, Tri
 from app.rules.pack_guard import hold_unverified, note
 from app.schemas import EvaluateResponse, Facts, Lang, Program, ProgramResult, RuleHit, Status
 
-RULES_VERSION = "2026-12-11"
+RULES_VERSION = "2026-12-12"
 
 DISCLAIMER = (
     "This is information, not a legal decision; confirm with your County Assistance Office "
@@ -141,6 +141,10 @@ def evaluate(facts: Facts) -> EvaluateResponse:
             by_program[program] = evaluate_program(facts, program, ctx)
             if program == Program.snap:
                 ctx = Context(snap_status=by_program[program].status)
+        elif program == Program.snap and facts.receives_snap is True:
+            # The person gets SNAP but only asked about Medicaid. MA-EX-SNAP still needs to
+            # know whether they are exempt from the SNAP work rule; the SNAP result is not shown.
+            ctx = Context(snap_status=evaluate_program(facts, program, ctx).status)
     # Keep the order the caller asked for.
     seen = dict.fromkeys(facts.programs)
     results = [by_program[p] for p in seen]

@@ -10,6 +10,7 @@ from collections import Counter
 from app.rules.engine import RULES, RULES_VERSION, evaluate
 from app.schemas import Facts, Program
 
+from .false_ok import is_false_ok
 from .scenarios import CASES, Case
 
 
@@ -18,6 +19,11 @@ def run_case(case: Case) -> tuple[str, list[str]]:
     result = next(r for r in resp.results if r.program == case.program)
     fired = [h.rule_id for h in result.hits if h.met is True]
     return result.status.value, fired
+
+
+def false_ok() -> int:
+    """Cases where the engine says exempt or compliant and our label says at_risk or needs_info."""
+    return sum(is_false_ok(run_case(c)[0], c.expected.value) for c in CASES)
 
 
 def report() -> tuple[str, int, int]:
@@ -41,8 +47,10 @@ def report() -> tuple[str, int, int]:
         "",
         (
             f"Rules version `{RULES_VERSION}`. {len(all_rules) - len(never)} of "
-            f"{len(all_rules)} rules fired at least once."
+            f"{len(all_rules)} rules fired at least once. The labels are our own (self-graded)."
         ),
+        "",
+        f"False OK (engine says exempt or compliant, label says otherwise): **{false_ok()}**",
         "",
         "| | Case | Expected | Engine | Rules met | Policy reason |",
         "|---|---|---|---|---|---|",

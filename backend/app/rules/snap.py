@@ -4,6 +4,9 @@ ABAWD ("able-bodied adult without dependents"): 7 U.S.C. 2015(o) as amended by H
 (Pub. L. 119-21) sec. 10102. Adults 18-64 must work or train 80 hours a month (20 a week,
 averaged monthly) or they can only get SNAP for 3 months in 3 years. PA DHS applied the
 H.R. 1 changes on Nov 1 2025 (age 18-64, child under 14).
+PA's own rules are in the DHS SNAP Handbook, chapter 536 (PA calls ABAWDs "PEERs"). Section
+536.2 lists the Qual Codes a caseworker assigns, in order; the exemption rules below follow
+that list. Read Dec 11-12 2026 (536.2 "Updated February 12, 2026").
 Students: 7 U.S.C. 2015(e) and 7 CFR 273.5. A person 18-49 enrolled at least half-time in
 higher education can't get SNAP unless they meet a student exemption.
 """
@@ -54,6 +57,18 @@ PA_STUDENTS = "https://www.pa.gov/agencies/dhs/resources/snap/snap-college-stude
 PA_CE_PROGRAMS = (
     "https://www.pa.gov/agencies/dhs/resources/snap/snap-college-employability-programs.html"
 )
+# PA DHS SNAP Handbook (Office of Income Maintenance policy manual). Served over http only.
+_HB = "http://services.dpw.state.pa.us/oimpolicymanuals/snap"
+_HB_536 = f"{_HB}/536_Pennsylvanians_with_Employment_and_or_Engagement_Requirements_(PEERs)"
+HB_536_2 = f"{_HB_536}/536.2_PEER_Exemptions.htm"
+HB_536_B = f"{_HB_536}/Appendix_B__15_Percent_Exemptions.htm"
+HB_535_3 = f"{_HB}/535_SNAP_Employment_and_Training/535_2_Participation_Status_and_Codes.htm"
+HB_514_A = f"{_HB}/514_Students/514_Appendix_A.htm"
+# Policy Clarification PFS-22526-536 (June 23 2026), "Clarifying Chronic Homelessness".
+HB_PC_HOMELESS = (
+    f"{_HB}/assets/docs/PC%20-%20Clarifying%20Chronic%20Homelessness%20for%20the%20"
+    "Supplemental%20Nutrition%20Assistance%20Program%20(SNAP).docx"
+)
 CFR_273_15 = "https://www.ecfr.gov/current/title-7/section-273.15"
 PA_CODE_275_3 = (
     "https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/055/"
@@ -74,16 +89,36 @@ SNAP_FAIR_HEARING_DAYS = PACK.notice_days("snap", "fair_hearing_days")
 
 NOTES = """\
 Uncertainties and choices (SNAP):
-- Age: statute says the time limit doesn't apply to people "under 18 or over 65". PA DHS and
-  FNS read it as ages 18-64 (as "over 50" was read as 18-49 before). We use 18-64. The eCFR
-  text of 273.24(c) still says 55 and has not caught up with H.R. 1.
-- Homeless: PA DHS's ABAWD page still lists homelessness as an exemption with no end date,
-  but H.R. 1 sec. 10102 rewrote 2015(o)(3) and dropped it, along with veterans and former
-  foster youth (PA marks those two as ending 10/31/2025). We follow the statute and do not
-  count homelessness. Confirm with the CAO.
-- PA also lists "unable to work because of domestic violence" and "temporarily unemployed and
-  expect to return within 60 days". These look like state good-cause or discretionary
-  exemptions. Facts has no fields for them; not modeled.
+- Age: statute says the time limit doesn't apply to people "under 18, or over 65". The PA
+  Handbook settles how PA reads it: 536.1 "Age 18 through 64"; 536.2 status EM is "under age
+  18 or age 65 or older". So ages 55 to 64 are covered. The eCFR text of 273.24(c) still says
+  55 and still lists homeless, veterans and foster youth; it has not caught up with H.R. 1.
+- Veterans and former foster youth: ended. They are not in the 536.2 Qual Code list, and DHS's
+  Aug 26 2026 briefing says "Ended exemptions for veterans and current/former foster youth
+  ages 18-24". A veteran with a VA rating of 10% or more is exempt through Qual Code 02.
+- Homeless: every homeless person is exempt in PA (Policy Clarification PFS-22526-536: "all
+  homeless individuals are exempt from the PEER time limit regardless of how long"). Chronic
+  homelessness (6 months, or 9 of the last 24 months) is the federal "unable to work" exemption
+  (Qual Code 10, no extra proof). Shorter homelessness is a state discretionary exemption (ETP
+  16, Qual Code 9). The state has a limited number of those (536.24), so the text says so.
+- Domestic violence: Qual Code 10, "without requiring additional verification" (536.2).
+- Disability benefits: Qual Code 02 covers "Social Security Disability, SSI, VA Disability (10%
+  or higher rating)" and other public or private disability benefits. The VA rating must be
+  the veteran's own, not a survivor's. va_total_disability=True implies 10% or more;
+  veteran=False implies no VA rating.
+- TANF: ETP code 12 / 7 CFR 273.7(b)(1)(iii), "subject to and complying with any work
+  requirement under title IV". We read meeting_tanf_work_rules; receiving_tanf=False means no.
+- Expected back at work within 60 days (ETP 15) is a state discretionary exemption with three
+  conditions (536 Appendix B): worked in the last six months (or just finished an E&T training
+  activity), expects 20+ hours a week within 60 days, and not eligible for the one-time three
+  extra months (EB-21). We ask the first two as one question and say the third in the text.
+- In the Handbook's list but not modeled (no Facts field): migrant or seasonal farmworker
+  under contract to start within 30 days (ETP 21), travel time over two hours round trip (ETP
+  19, discretionary), expedited SNAP pending verification (Qual Code 16), good cause for
+  missed hours (536.23), regaining eligibility (536.25).
+- TODO(#85): the three-countable-months clock, the fixed three-year period, "exempt until the
+  next renewal" (536.2, losing an exemption) and regaining eligibility are date logic owned by
+  issue #85. Nothing here counts months.
 - Pregnancy: SNAP exempts pregnancy only. We read `pregnant` first. If it is unknown we fall
   back to pregnant_or_postpartum: False means not pregnant; True can't tell pregnant from
   postpartum, so the result is "can't tell" and we ask about `pregnant`.
@@ -108,6 +143,13 @@ Uncertainties and choices (SNAP):
 - receiving_tanf and in_approved_ce_program only count when known to be yes. Unknown does not
   hold the result at "can't tell", so older facts (before these fields existed) score as before;
   the interview asks about both for students.
+- Approved programs (Handbook 514 Appendix A; DHS college students page): the program has to
+  be named in ce_program. TRIO Student Support Services, TRIO McNair and Kessler Scholars
+  count only at the schools DHS names, so they also need school_name. A "yes" with no program
+  named, a restricted program with no school, or a school that only resembles a listed one
+  (a branch campus, another spelling) is "can't tell", never exempt. A program that is not on
+  the list, or a restricted program at a clearly different school, is "no" (the list is not
+  exhaustive; the text says to ask the CAO).
 - Meal plan (PA DHS college student page): no meal plan, or 10 or fewer meals a week averaged
   over the semester. More than 10 a week means the student can't get SNAP on their own; this
   matches the federal rule that a plan giving most of a person's meals (more than half of three
@@ -117,8 +159,7 @@ Uncertainties and choices (SNAP):
   on-the-job training (273.5(b)(7)), community college career majors (PA).
 - Volunteer hours count as "unpaid work" (7 CFR 273.24(a)(2)(iii)). PA sets required
   workfare hours case by case; we use 80 combined.
-- Not modeled (no Facts field): TANF compliance, the 3-countable-months clock, area waivers
-  and discretionary exemptions.
+- Area waivers: none. 536.21: "As of October 2025 ... no areas are currently waived."
 """
 
 
@@ -150,6 +191,101 @@ def _works_30(facts: Facts, _: Context) -> Tri:
         None if hours is None else hours >= EXEMPT_MONTHLY_HOURS,
         None if income is None else income >= EXEMPT_MONTHLY_EARNINGS,
     )
+
+
+def _disability_benefit(f: Facts, _: Context) -> Tri:
+    """Qual Code 02: gets a disability benefit, or has a VA rating of 10% or more."""
+    va = f.va_disability_rating_10_plus
+    if va is None:
+        if f.va_total_disability is True:
+            va = True
+        elif f.veteran is False:
+            va = False
+    if f.receives_disability_benefits is True or va is True:
+        return True
+    # The interview question for receives_disability_benefits names VA disability, so a "no"
+    # there settles it unless a VA rating was reported separately.
+    return f.receives_disability_benefits
+
+
+def _tanf_work(f: Facts, _: Context) -> Tri:
+    if f.meeting_tanf_work_rules is not None:
+        return f.meeting_tanf_work_rules
+    return False if f.receiving_tanf is False else None
+
+
+def _tanf_missing(f: Facts) -> list[str]:
+    if f.receiving_tanf is None:
+        return ["receiving_tanf"]
+    return ["meeting_tanf_work_rules"] if f.meeting_tanf_work_rules is None else []
+
+
+# ---------- DHS-approved programs that increase employability ----------
+# SNAP Handbook 514 Appendix A ("Updated March 4, 2025") and the DHS college students page,
+# both read Dec 11-12 2026. Value: None = any school; otherwise the only schools that count.
+PITT = ("university of pittsburgh",)
+PENNWEST = (
+    "pennsylvania western university",
+    "pennwest university",
+    "pennwest",
+    "pennwest california",
+    "pennwest clarion",
+    "pennwest edinboro",
+)
+CE_PROGRAMS: dict[str, tuple[str, ...] | None] = {
+    "trio_upward_bound": None,
+    "gear_up": None,
+    "elect": None,
+    "title_ii_adult_basic_education": None,
+    "chafee_etg": None,
+    "act_101": None,
+    "fostered": None,
+    # "TRIO Student Support Services (SSS) programs at the following IHEs only"
+    "trio_sss": PITT + PENNWEST,
+    # "TRIO McNair Scholars Program at the following IHE only: University of Pittsburgh"
+    "trio_mcnair": PITT,
+    # "Kessler Scholars program at the following IHE only: University of Pittsburgh"
+    "kessler_scholars": PITT,
+}
+CE_PROGRAM_OTHER = "other"
+# A school name containing one of these may be a listed school written another way.
+_PITT_HINTS = ("pitt",)
+_PENNWEST_HINTS = (
+    "pennwest",
+    "penn west",
+    "pennsylvania western",
+    "clarion",
+    "edinboro",
+    "california university",
+)
+
+
+def _norm_school(name: str) -> str:
+    return " ".join(name.lower().replace(",", " ").replace("-", " ").split())
+
+
+def approved_ce_program(f: Facts) -> Tri:
+    """True only for a named DHS-approved program at a school DHS approved it for."""
+    if f.ce_program is None:
+        # "Yes" with no program named can't be checked against the list.
+        return None if f.in_approved_ce_program is True else f.in_approved_ce_program
+    if f.ce_program not in CE_PROGRAMS:
+        return False  # "other" or an unknown key: not on DHS's list
+    schools = CE_PROGRAMS[f.ce_program]
+    if schools is None:
+        return True
+    if f.school_name is None or not f.school_name.strip():
+        return None
+    # Exact names only. A branch campus or an unusual spelling is "can't tell", never exempt.
+    school = _norm_school(f.school_name)
+    if school in schools:
+        return True
+    hints = _PITT_HINTS + (_PENNWEST_HINTS if PENNWEST[0] in schools else ())
+    return None if any(hint in school for hint in hints) else False
+
+
+def _ce_named(f: Facts) -> bool:
+    return f.in_approved_ce_program is True or f.ce_program is not None
 
 
 def is_student(f: Facts) -> Tri:
@@ -219,8 +355,11 @@ def _student_rule_ok(facts: Facts, _: Context) -> Tri:
         _stu_child_any(facts),  # 273.5(b)(8), (9), (10)
     )
     # 273.5(b)(3) TANF and (b)(11) approved programs: only a known "yes" counts (see NOTES).
-    if exemption is True or facts.receiving_tanf is True or facts.in_approved_ce_program is True:
+    program = approved_ce_program(facts)
+    if exemption is True or facts.receiving_tanf is True or program is True:
         return True
+    if program is None and _ce_named(facts):
+        return None  # says they are in a program, but which one or which school is unknown
     if exemption is False and applies is True:
         return False
     return None
@@ -228,6 +367,8 @@ def _student_rule_ok(facts: Facts, _: Context) -> Tri:
 
 def _student_missing(f: Facts) -> list[str]:
     out = [n for n in ("age", "higher_education_student") if getattr(f, n) is None]
+    if _ce_named(f) and approved_ce_program(f) is None:
+        out.append("ce_program" if f.ce_program is None else "school_name")
     out += [
         n
         for n in ("work_study", "monthly_work_hours", "medically_frail", "has_disability")
@@ -272,11 +413,11 @@ def _student_yes(f: Facts) -> str:
             "many hours you work or how much you earn), so the SNAP college student rule does "
             "not stop you from getting SNAP."
         )
-    if f.in_approved_ce_program is True:
+    if approved_ce_program(f) is True:
         return (
-            "You are in a DHS-approved program (like Act 101, TRIO or a Chafee grant). That is "
-            "a student exemption, so the SNAP college student rule does not stop you from "
-            "getting SNAP."
+            "You are in a program on the DHS-approved list (like Act 101, TRIO Upward Bound or "
+            "a Chafee grant). That is a student exemption, so the SNAP college student rule "
+            "does not stop you from getting SNAP."
         )
     return (
         "You meet a student exemption, so the SNAP college student rule does not stop you "
@@ -354,6 +495,75 @@ RULES: list[Rule] = [
         evidence_needed=("Doctor's statement that you can't work, or a disability award letter",),
     ),
     Rule(
+        # SNAP Handbook 536.2, Qual Code 02: "Individual receives Social Security Disability,
+        # SSI, VA Disability (10% or higher rating), disability-related MA ..."
+        rule_id="SNAP-EX-DISABILITY-BENEFIT",
+        program=P,
+        kind=Kind.exemption,
+        title="Getting a disability benefit (SSDI, SSI, VA disability of 10% or more, other)",
+        citation_url=HB_536_2,
+        # Also reads va_disability_rating_10_plus, va_total_disability and veteran.
+        facts=("receives_disability_benefits",),
+        predicate=_disability_benefit,
+        yes="You get a disability benefit, or you have a VA disability rating of 10% or more. "
+        "Pennsylvania treats that as unable to work, so you do not have to meet the SNAP work "
+        "rule. The VA rating has to be your own, not a survivor benefit.",
+        no="You do not get a disability benefit and do not have a VA disability rating of 10% "
+        "or more, so this exemption does not fit.",
+        unknown="Do you get a disability benefit? This includes Social Security Disability, "
+        "SSI, a VA disability rating of 10% or more, disability Medical Assistance, or a "
+        "disability pension from a job. If yes, you do not have to meet the SNAP work rule.",
+        evidence_needed=(
+            "Award letter for the benefit (Social Security, SSI, VA rating or pension)",
+        ),
+    ),
+    Rule(
+        # SNAP Handbook 536.2, Qual Code 10: "Assign Qual. Code 10 without requiring additional
+        # verification if: Individual is chronically homeless". Policy Clarification
+        # PFS-22526-536: "all homeless individuals are exempt from the PEER time limit
+        # regardless of how long they have been homeless."
+        rule_id="SNAP-EX-HOMELESS",
+        program=P,
+        kind=Kind.exemption,
+        title="Homeless",
+        citation_url=HB_536_2,
+        facts=("homeless",),
+        predicate=_flag("homeless"),
+        yes="You are homeless. In Pennsylvania, homeless people do not have to meet the SNAP "
+        "work rule. If you have been homeless for six months, or on and off for nine months "
+        "of the last two years, this is a federal exemption and DHS takes your word for it. "
+        "If it has been a shorter time, DHS uses a state exemption that it has a limited "
+        "number of, and looks at it again at your next renewal. Tell your caseworker when "
+        "you became homeless. Living in a shelter, in a car, or staying with family or "
+        "friends for 90 days or less all count.",
+        no="You are not homeless, so this exemption does not fit.",
+        unknown="Are you homeless right now? That includes living in a shelter or a car, or "
+        "staying with family or friends for 90 days or less. If yes, you do not have to meet "
+        "the SNAP work rule.",
+        evidence_needed=(
+            "Usually none: DHS can accept your statement. Bring a shelter letter if you have one",
+        ),
+    ),
+    Rule(
+        # SNAP Handbook 536.2, Qual Code 10: "Individual is unable to work due to being a
+        # victim or survivor of domestic violence" (no additional verification).
+        rule_id="SNAP-EX-DV",
+        program=P,
+        kind=Kind.exemption,
+        title="Unable to work because of domestic violence",
+        citation_url=HB_536_2,
+        facts=("domestic_violence_survivor",),
+        predicate=_flag("domestic_violence_survivor"),
+        yes="You can't work right now because of domestic violence. You do not have to meet "
+        "the SNAP work rule, and DHS does not ask for extra proof of this. The National "
+        "Domestic Violence Hotline is 1-800-799-7233.",
+        no="You did not say domestic violence keeps you from working, so this exemption does "
+        "not fit.",
+        unknown="Does domestic violence, now or in the past, keep you from working? If yes, "
+        "you do not have to meet the SNAP work rule. You do not have to answer.",
+        evidence_needed=("None: DHS accepts your statement",),
+    ),
+    Rule(
         rule_id="SNAP-EX-CHILD",
         program=P,
         kind=Kind.exemption,
@@ -362,7 +572,9 @@ RULES: list[Rule] = [
         facts=("parent_of_child_under_14",),
         predicate=_child_under_14,
         yes="You care for a child under 14 who lives with you. You do not have to meet the "
-        "SNAP work rule.",
+        "SNAP work rule. The child has to be part of your SNAP household: a child who is "
+        "already counted on someone else's SNAP case, like the other parent's, does not "
+        "count for you.",
         no="You do not have a child under 14 in your home. Since November 2025, older "
         "children no longer count for this exemption.",
         unknown="Do you care for a child under 14 who lives with you? If yes, you do not "
@@ -426,6 +638,48 @@ RULES: list[Rule] = [
         unknown="Do you get unemployment benefits, or did you apply? If yes, you may not "
         "have to meet the SNAP work rule.",
         evidence_needed=("Unemployment Compensation award or application notice",),
+    ),
+    Rule(
+        # SNAP Handbook 535.3, ETP code 12 (Qual Code 03); 7 CFR 273.7(b)(1)(iii): "A person
+        # subject to and complying with any work requirement under title IV".
+        rule_id="SNAP-EX-TANF",
+        program=P,
+        kind=Kind.exemption,
+        title="Meeting TANF work requirements",
+        citation_url=CFR_273_7,
+        # Also reads receiving_tanf (no TANF means no TANF work requirement).
+        facts=("meeting_tanf_work_rules",),
+        predicate=_tanf_work,
+        missing_fn=_tanf_missing,
+        yes="You get TANF and you meet the TANF work requirements. That takes care of the "
+        "SNAP work rule too.",
+        no="You are not meeting TANF work requirements, so this exemption does not fit. "
+        "Getting TANF alone is not enough.",
+        unknown="Do you get TANF cash assistance, and are you meeting its work requirements? "
+        "If yes, you do not have to meet the SNAP work rule separately.",
+        evidence_needed=("TANF notice or Agreement of Mutual Responsibility showing your plan",),
+    ),
+    Rule(
+        # SNAP Handbook 536 Appendix B (effective Nov 1 2025): "Expected to return to work
+        # within 60 days (ETP Code 15)". A state discretionary exemption.
+        rule_id="SNAP-EX-RETURN-60",
+        program=P,
+        kind=Kind.exemption,
+        title="Expect to be back at work within 60 days",
+        citation_url=HB_536_B,
+        facts=("expects_return_to_work_60_days",),
+        predicate=_flag("expects_return_to_work_60_days"),
+        yes="You worked in the last six months and expect to be back at work, 20 hours a week "
+        "or more, within 60 days. Pennsylvania can exempt you from the SNAP work rule for "
+        "now. This is a state exemption that DHS has a limited number of, and it does not "
+        "apply if you can get the one-time three extra months instead. Ask your caseworker "
+        "to apply it.",
+        no="You do not expect to be back at work within 60 days, so this exemption does not fit.",
+        unknown="Did you work in the last six months, and do you expect to be back at work 20 "
+        "hours a week or more within 60 days? If yes, Pennsylvania can exempt you for now.",
+        evidence_needed=(
+            "Letter or message from the employer with your start or return date, if you have one",
+        ),
     ),
     Rule(
         rule_id="SNAP-EX-SUD-TREATMENT",
@@ -518,12 +772,15 @@ RULES: list[Rule] = [
         no="You are a college student age 18 to 49, going at least half-time, and we did not "
         "find a student exemption (Work-Study, paid work 20 hours a week, a disability, or "
         "caring for a young child). College students need one to get SNAP. If you get TANF, "
-        "or you are in a DHS-approved program like Act 101, TRIO or a Chafee grant, tell your "
-        "County Assistance Office: those count too.",
+        "or you are in a program on the DHS-approved list (like Act 101, TRIO Upward Bound or "
+        "a Chafee grant), tell your County Assistance Office: those count too. Some programs "
+        "count only at certain schools.",
         unknown="College students 18 to 49 who go half-time or more can only get SNAP if "
         "they meet a student exemption. Common ones: Federal Work-Study, working 20 hours a "
         "week, caring for a child under 6, a disability, getting TANF, or a DHS-approved "
-        "program like Act 101 or TRIO. If your campus job is Work-Study, you may qualify. "
+        "program like Act 101 or TRIO Upward Bound. Some programs (TRIO Student Support "
+        "Services, TRIO McNair, Kessler Scholars) count only at the schools DHS names, so we "
+        "need the program and your school. If your campus job is Work-Study, you may qualify. "
         "Ask your financial aid office.",
         evidence_needed=(
             "Financial aid letter showing Federal Work-Study, if you have it",
@@ -617,16 +874,21 @@ RULES: list[Rule] = [
     ),
     _stu(
         "SNAP-STU-ET-PROGRAM",
-        "Student exemption: DHS-approved program (Act 101, TRIO, Chafee ETG, ...)",
-        PA_CE_PROGRAMS,
-        ("in_approved_ce_program",),
-        _flag("in_approved_ce_program"),
-        yes="You are enrolled through a DHS-approved program to increase employability (for "
-        "example Act 101, TRIO, GEAR UP, ELECT, a Chafee grant or FosterEd). That is a "
-        "student exemption (7 CFR 273.5(b)(11)).",
-        no="You are not in a DHS-approved employability program.",
-        unknown="Are you in Act 101, TRIO, GEAR UP, ELECT, FosterEd or a Chafee grant program? "
-        "Pennsylvania counts these as a student exemption.",
+        "Student exemption: DHS-approved program (Act 101, TRIO Upward Bound, Chafee ETG, ...)",
+        # The DHS page people can open over https; it carries the same list, with the same
+        # school limits, as SNAP Handbook 514 Appendix A (HB_514_A).
+        PA_STUDENTS,
+        ("in_approved_ce_program", "ce_program", "school_name"),
+        lambda f, _: approved_ce_program(f),
+        yes="You are enrolled through a program on DHS's approved list. That is a student "
+        "exemption (7 CFR 273.5(b)(11)).",
+        no="You are not in a program on DHS's approved list. The list is not complete: if your "
+        "school says its program should count, ask your County Assistance Office.",
+        unknown="Which program are you in, and at which school? TRIO Upward Bound, GEAR UP, "
+        "ELECT, Title II Adult Basic Education, Chafee grants, Act 101 and FosterEd count at "
+        "any school. TRIO Student Support Services counts only at the University of "
+        "Pittsburgh and PennWest (California, Clarion, Edinboro). TRIO McNair and Kessler "
+        "Scholars count only at the University of Pittsburgh.",
         evidence=("Letter from the program (Act 101, TRIO, Chafee ...) confirming you take part",),
     ),
     _stu(

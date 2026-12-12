@@ -2,7 +2,7 @@
 // Do not edit by hand. Run `python -m app.ai.interview_export` from backend/ to refresh it.
 // backend/tests/test_interview_flow.py fails when this file is out of date.
 
-export const MAX_QUESTIONS = 8;
+export const MAX_QUESTIONS = 12;
 
 export const QUESTION_KIND = {
   "caregiver_of_disabled_person": "bool",
@@ -12,20 +12,33 @@ export const QUESTION_KIND = {
   "pregnant": "bool",
   "medically_frail": "bool",
   "has_disability": "bool",
+  "adl_limiting_disability": "bool",
+  "blind_or_ssa_disabled": "bool",
+  "disabling_mental_disorder": "bool",
   "in_sud_treatment": "bool",
   "va_total_disability": "bool",
+  "homeless": "bool",
+  "receives_disability_benefits": "bool",
+  "domestic_violence_survivor": "bool",
+  "expects_return_to_work_60_days": "bool",
   "enrolled_in_school": "bool",
   "school_enrollment_level": "level",
   "higher_education_student": "bool",
   "work_study": "work_study",
   "in_approved_ce_program": "bool",
+  "ce_program": "program",
+  "school_name": "text",
   "child_under_6": "bool",
   "child_6_to_11_without_care": "bool",
   "single_parent_child_under_12": "bool",
   "receiving_tanf": "bool",
+  "meeting_tanf_work_rules": "bool",
+  "receives_snap": "bool",
+  "snap_time_limited": "bool",
   "meal_plan_meals_per_week": "number",
   "monthly_work_hours": "number",
   "monthly_earned_income": "number",
+  "household_monthly_income": "number",
   "monthly_volunteer_hours": "number",
   "age": "number"
 } as const;
@@ -115,6 +128,110 @@ export const QUESTION_POOL = {
     ],
     "es": [
       "¿Participa en un programa como Act 101, TRIO, GEAR UP, ELECT, FosterEd o una beca Chafee en su escuela?"
+    ]
+  },
+  "ce_program": {
+    "en": [
+      "Which program is it? For example Act 101, TRIO Upward Bound, TRIO Student Support Services, TRIO McNair, Kessler Scholars, GEAR UP, ELECT, Adult Basic Education, a Chafee grant or FosterEd."
+    ],
+    "es": [
+      "¿Qué programa es? Por ejemplo Act 101, TRIO Upward Bound, TRIO Student Support Services, TRIO McNair, Kessler Scholars, GEAR UP, ELECT, Educación Básica para Adultos, una beca Chafee o FosterEd."
+    ]
+  },
+  "school_name": {
+    "en": [
+      "What is the full name of your school? Pennsylvania counts this program only at certain schools."
+    ],
+    "es": [
+      "¿Cuál es el nombre completo de su escuela? Pennsylvania cuenta este programa solo en ciertas escuelas."
+    ]
+  },
+  "homeless": {
+    "en": [
+      "Are you homeless right now? That includes living in a shelter or a car, or staying with family or friends for 90 days or less."
+    ],
+    "es": [
+      "¿Está sin hogar ahora? Eso incluye vivir en un refugio o en un auto, o quedarse con familiares o amigos por 90 días o menos."
+    ]
+  },
+  "domestic_violence_survivor": {
+    "en": [
+      "Does domestic violence, now or in the past, keep you from working? You do not have to answer."
+    ],
+    "es": [
+      "¿La violencia doméstica, ahora o en el pasado, le impide trabajar? No tiene que responder."
+    ]
+  },
+  "receives_disability_benefits": {
+    "en": [
+      "Do you get a disability benefit? That includes Social Security Disability, SSI, a VA disability rating of 10% or more, or a disability pension from a job."
+    ],
+    "es": [
+      "¿Recibe un beneficio por discapacidad? Eso incluye el Seguro Social por Discapacidad, SSI, una calificación de discapacidad del VA de 10% o más, o una pensión por discapacidad de un trabajo."
+    ]
+  },
+  "expects_return_to_work_60_days": {
+    "en": [
+      "Did you work in the last six months, and do you expect to be back at work 20 hours a week or more within 60 days?"
+    ],
+    "es": [
+      "¿Trabajó en los últimos seis meses y espera volver a trabajar 20 horas a la semana o más dentro de 60 días?"
+    ]
+  },
+  "meeting_tanf_work_rules": {
+    "en": [
+      "Are you meeting the work requirements of TANF, the ones in your plan with the County Assistance Office?"
+    ],
+    "es": [
+      "¿Está cumpliendo los requisitos de trabajo de TANF, los de su plan con la Oficina de Asistencia del Condado?"
+    ]
+  },
+  "receives_snap": {
+    "en": [
+      "Do you get SNAP (food stamps) right now?"
+    ],
+    "es": [
+      "¿Recibe SNAP (cupones de alimentos) ahora?"
+    ]
+  },
+  "snap_time_limited": {
+    "en": [
+      "Did DHS tell you that you can only get SNAP for three months because of the work rule, and are you in those three months now?"
+    ],
+    "es": [
+      "¿El DHS le dijo que solo puede recibir SNAP por tres meses debido a la regla de trabajo, y está en esos tres meses ahora?"
+    ]
+  },
+  "household_monthly_income": {
+    "en": [
+      "About how much income does your whole household have in a month, before taxes? Count your pay and the pay of the people you file taxes with."
+    ],
+    "es": [
+      "¿Más o menos cuánto ingreso tiene todo su hogar al mes, antes de impuestos? Cuente su pago y el de las personas con quienes declara impuestos."
+    ]
+  },
+  "adl_limiting_disability": {
+    "en": [
+      "Does your disability make a daily activity hard, like dressing, bathing, eating or getting around?"
+    ],
+    "es": [
+      "¿Su discapacidad le hace difícil una actividad diaria, como vestirse, bañarse, comer o moverse?"
+    ]
+  },
+  "blind_or_ssa_disabled": {
+    "en": [
+      "Are you blind, or has Social Security found you disabled (for example, you get SSI or Social Security Disability)?"
+    ],
+    "es": [
+      "¿Es usted ciego/a, o el Seguro Social determinó que tiene una discapacidad (por ejemplo, recibe SSI o Seguro Social por Discapacidad)?"
+    ]
+  },
+  "disabling_mental_disorder": {
+    "en": [
+      "Do you have a mental health condition that is disabling for you?"
+    ],
+    "es": [
+      "¿Tiene una condición de salud mental que le resulta incapacitante?"
     ]
   },
   "child_under_6": {
@@ -229,12 +346,12 @@ export const QUESTION_POOL = {
   },
   "monthly_volunteer_hours": {
     "en": [
-      "Do you volunteer or do community service? About how many hours a month?",
-      "Do you do any volunteer work? About how many hours a month?"
+      "About how many hours a month do you volunteer or do community service, if any?",
+      "About how many hours a month of volunteer work do you do, if any?"
     ],
     "es": [
-      "¿Hace trabajo voluntario o servicio comunitario? ¿Cuántas horas al mes?",
-      "¿Hace algún trabajo voluntario? ¿Cuántas horas al mes, más o menos?"
+      "¿Más o menos cuántas horas al mes hace de trabajo voluntario o servicio comunitario?",
+      "¿Cuántas horas al mes de trabajo voluntario hace, más o menos?"
     ]
   },
   "age": {
@@ -266,10 +383,23 @@ export const DEMO_ORDER = [
   "parent_of_child_under_18",
   "pregnant",
   "in_approved_ce_program",
+  "ce_program",
+  "school_name",
   "child_under_6",
   "child_6_to_11_without_care",
   "single_parent_child_under_12",
+  "household_monthly_income",
+  "adl_limiting_disability",
+  "blind_or_ssa_disabled",
+  "disabling_mental_disorder",
+  "homeless",
+  "receives_disability_benefits",
   "receiving_tanf",
+  "meeting_tanf_work_rules",
+  "receives_snap",
+  "snap_time_limited",
+  "expects_return_to_work_60_days",
+  "domestic_violence_survivor",
   "meal_plan_meals_per_week",
   "va_total_disability",
   "monthly_volunteer_hours"

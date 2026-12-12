@@ -13,31 +13,43 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 
 | Text | Strings scored | All text together | Strings over the bar |
 |---|---|---|---|
-| Backend | 332 | 4.0 (meets the bar) | 38 |
-| Frontend | 209 | 3.9 (meets the bar) | 14 |
-| Both | 504 | 4.0 (meets the bar) | 52 |
+| Backend | 393 | 4.4 (meets the bar) | 53 |
+| Frontend | 224 | 4.1 (meets the bar) | 14 |
+| Both | 567 | 4.3 (meets the bar) | 67 |
 
 ## Spanish (Fernandez Huerta score, higher is easier)
 
 | Text | Strings scored | All text together | Strings over the bar |
 |---|---|---|---|
-| Backend | 165 | 81.3 (meets the bar) | 16 |
-| Frontend | 227 | 79.4 (MISSES the bar) | 16 |
-| Both | 355 | 80.0 (meets the bar) | 32 |
+| Backend | 180 | 80.8 (meets the bar) | 20 |
+| Frontend | 243 | 79.3 (MISSES the bar) | 16 |
+| Both | 374 | 79.8 (MISSES the bar) | 36 |
 
 ## en: strings over the single-string bar, hardest first
 
 | Score | Where | Text |
 |---|---|---|
 | 17.0 | backend: drafts | {county} County Assistance Office, Pennsylvania Department of Human Services |
+| 13.7 | backend: rules | A disability or health problem counts here only if it is in one of five groups: blind or disabled under Social Security rules (for example you get SSI), a substance use disorder, a disabling mental disorder, a physical, intellectual or developmental disability that makes a daily activity like dressing, bathing or getting around hard, or a serious or complex medical condition. Does one fit you? |
+| 12.9 | backend: interview | Are you blind, or has Social Security found you disabled (for example, you get SSI or Social Security Disability)? |
+| 12.6 | backend: interview | Do you get a disability benefit? That includes Social Security Disability, SSI, a VA disability rating of 10% or more, or a disability pension from a job. |
+| 12.3 | backend: script | Doctor's statement naming your condition and how it limits daily activities |
 | 12.3 | backend: drafts | I allow my clinician to share the information on this page with my County Assistance Office so it can consider my exemption. |
+| 12.3 | backend: interview | Does your disability make a daily activity hard, like dressing, bathing, eating or getting around? |
+| 12.0 | backend: rules | You do not get a disability benefit and do not have a VA disability rating of 10% or more, so this exemption does not fit. |
 | 12.0 | frontend/lib/i18n.ts | About 3 in 4 likely-eligible Pennsylvania college students live in a household that does not get SNAP. |
+| 11.9 | backend: script | TANF notice or Agreement of Mutual Responsibility showing your plan |
 | 11.1 | frontend/lib/intake.ts | QR code that opens CoverageKeeper at this location |
+| 11.0 | backend: rules | Do you get a disability benefit? This includes Social Security Disability, SSI, a VA disability rating of 10% or more, disability Medical Assistance, or a disability pension from a job. If yes, you do not have to meet the SNAP work rule. |
+| 10.9 | backend: explain | Medicaid: not decided yet, the engine still needs adl limiting disability, blind or ssa disabled, disabling mental disorder. |
+| 10.7 | backend: script | I get a disability benefit, or I have a VA disability rating of 10% or more. |
+| 10.7 | backend: script | Award letter for the benefit (Social Security, SSI, VA rating or pension) |
 | 10.7 | backend: interview | Do you look after a family member who has a disability or a serious illness? |
 | 10.7 | frontend/lib/i18n.ts | CoverageKeeper gives information, not legal advice. Only Pennsylvania DHS can decide your benefits. Check your letters and talk to your caseworker. |
 | 10.7 | frontend/lib/i18n.ts | Share of likely-eligible students in households not getting SNAP, by region |
 | 10.5 | backend: rules | This exemption is only for veterans with a 100% (total) VA disability rating, so it does not fit. |
 | 10.5 | frontend/lib/i18n.ts | About {n} PA college students (±{moe}) look SNAP-eligible under student rules but live in households not getting SNAP. |
+| 10.3 | backend: rules | You told us about a condition in one of the medically frail groups: blind or disabled under Social Security rules, a substance use disorder, a disabling mental disorder, a disability that makes a daily activity hard, or a serious or complex medical condition. People in these groups do not have to meet the work rule. A federal court ruled on October 29, 2026 that you do not also have to show the condition stops you from working. That ruling can be appealed, and Pennsylvania has not published its list of conditions yet, so keep proof of your condition. |
 | 10.2 | backend: script | I am a veteran with a total (100%) disability rating. |
 | 10.2 | backend: script | Esto se aplica a mí: "Getting (or applied for) Unemployment Compensation". |
 | 10.2 | backend: script | Doctor's statement that you can't work, or a disability award letter |
@@ -47,18 +59,19 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 | 10.0 | frontend/lib/i18n.ts | U.S. Census American Community Survey 2023 public microdata (PUMS) for Pennsylvania. Every number is survey-weighted. The ± margins are 90% margins from the Census replicate weights. |
 | 9.9 | backend: interview | Do you take care of someone who has a disability or a serious illness, like a parent, partner or child? |
 | 9.9 | frontend/lib/legal.ts | CoverageKeeper gives general information. It is not legal advice and it does not create a lawyer and client relationship. |
-| 9.8 | backend: rules | You did not tell us about a serious health problem or disability, so this exemption does not fit. |
-| 9.8 | backend: rules | You have a health problem or disability that makes it hard to work. People who are medically frail do not have to meet the work rule. This includes disability, blindness, substance use disorder, serious mental illness, and serious or complex medical conditions. |
 | 9.7 | frontend/lib/i18n.ts | An explainable logistic regression looks at which likely-eligible students live in households without SNAP. On held-out data it scores an AUC of {auc}, compared with {base} for guessing. |
 | 9.7 | frontend/lib/legal.ts | It covers Medicaid and SNAP in Pennsylvania only. |
+| 9.4 | backend: rules | Which program are you in, and at which school? TRIO Upward Bound, GEAR UP, ELECT, Title II Adult Basic Education, Chafee grants, Act 101 and FosterEd count at any school. TRIO Student Support Services counts only at the University of Pittsburgh and PennWest (California, Clarion, Edinboro). TRIO McNair and Kessler Scholars count only at the University of Pittsburgh. |
 | 9.3 | backend: script | This applies to me: "Student exemption: physically or mentally unfit". |
 | 9.3 | frontend/lib/intake.ts | Optional. Letters, numbers and basic punctuation only. Up to {max} characters. |
+| 9.2 | backend: interview | Which program is it? For example Act 101, TRIO Upward Bound, TRIO Student Support Services, TRIO McNair, Kessler Scholars, GEAR UP, ELECT, Adult Basic Education, a Chafee grant or FosterEd. |
 | 9.1 | backend: rules | You are between 19 and 64, so the Medicaid work rule can apply to you unless another exemption fits. |
 | 9.1 | backend: rules | You did not have a recent hospital or care facility stay, so this hardship exception does not fit. |
 | 9.1 | backend: rules | You are a veteran with a total disability rating from the VA, so you do not have to meet the work rule. |
 | 9.1 | backend: script | Esto se aplica a mí: "Physically or mentally unable to work". |
+| 9.1 | backend: explain | SNAP: not decided yet, the engine still needs receives disability benefits. |
 | 9.1 | frontend/lib/legal.ts | It does not file appeals, renew benefits or contact your caseworker. |
-| 8.9 | backend: rules | You are not in a DHS-approved employability program. |
+| 8.9 | backend: rules | You did not tell us about a condition in one of the medically frail groups, so this exemption does not fit. |
 | 8.9 | backend: packet | Answer these in CoverageKeeper, then make a new packet: |
 | 8.8 | backend: script | Doctor's statement that the person has a disability and needs your care |
 | 8.8 | backend: rules | You are not getting unemployment benefits, so this exemption does not fit. |
@@ -68,10 +81,11 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 | 8.8 | backend: interview | Are you a veteran with a total (100%) disability rating from the VA? |
 | 8.8 | backend: interview | Has a doctor or an agency ever said you have a disability? |
 | 8.6 | backend: explain | Medicaid: the work rule does not apply, because of Veteran with a total (100%) disability rating. |
+| 8.5 | backend: interview | Are you meeting the work requirements of TANF, the ones in your plan with the County Assistance Office? |
 | 8.5 | backend: interview | Has a doctor or agency ever told you that you have a disability? |
 | 8.4 | backend: script | I give regular care to a person with a disability. |
-| 8.4 | backend: script | Doctor's statement about your condition and how it limits work |
 | 8.4 | backend: explain | Medicaid: not decided yet, the engine still needs caregiver of disabled person. |
+| 8.4 | backend: interview | About how many hours a month do you volunteer or do community service, if any? |
 | 8.4 | backend: interview | Does a health problem make everyday things hard, like working, dressing or getting around? |
 | 8.4 | frontend/lib/i18n.ts | Regions with fewer students surveyed have wider margins of error. |
 | 8.4 | frontend/lib/legal.ts | Questions about the rules, the sources and the public statistics send nothing about you. |
@@ -80,6 +94,7 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 | 8.2 | backend: explain | Medicaid: the work rule does not apply, because of American Indian or Alaska Native. |
 | 8.2 | backend: script | Note from your doctor or clinic confirming pregnancy |
 | 8.2 | backend: explain | SNAP: the work rule does not apply, because of American Indian, Urban Indian or California Indian. |
+| 8.2 | backend: explain | SNAP: the work rule does not apply, because of Getting a disability benefit (SSDI, SSI, VA disability of 10% or more, other). |
 | 8.1 | backend: drafts | Dear clinician: I am asking you for a short signed statement about my health. I will give it to my County Assistance Office so it can consider whether I qualify for an exemption from the Medicaid or SNAP work requirement because of my health. Please describe my condition and how it limits my ability to work or do daily activities, in your own words and as you judge appropriate. I am not asking you for any particular finding. Please write only what is true to your professional knowledge. |
 
 ## es: strings over the single-string bar, hardest first
@@ -92,6 +107,7 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 | 41.2 | backend: interview | ¿Está estudiando en una escuela o universidad ahora? |
 | 44.6 | backend: drafts | Oficina de Asistencia del Condado de {county}, Departamento de Servicios Humanos de Pennsylvania |
 | 46.4 | frontend/lib/legal.ts | Términos en lenguaje sencillo para usar CoverageKeeper. Los escribieron estudiantes y no los ha revisado un abogado. |
+| 46.8 | backend: interview | ¿Su discapacidad le hace difícil una actividad diaria, como vestirse, bañarse, comer o moverse? |
 | 50.4 | frontend/lib/intake.ts | Opcional. Solo letras, números y puntuación básica. Hasta {max} caracteres. |
 | 50.5 | backend: script | Soy estudiante universitario con una beca aprobada de Work-Study federal o estatal. |
 | 50.8 | frontend/lib/i18n.ts | Unos {n} estudiantes universitarios de PA (±{moe}) parecen calificar para SNAP según las reglas para estudiantes, pero viven en hogares que no reciben SNAP. |
@@ -106,14 +122,17 @@ Body text only: strings of 8 or more words (rule explanations, the decision trac
 | 55.6 | backend: drafts | Necesito un intérprete u otra ayuda de idioma. Idioma: {b} |
 | 55.7 | frontend/lib/i18n.ts | Díganos si esto coincide con su situación. Nos ayuda a mejorar CoverageKeeper. |
 | 55.7 | frontend/lib/ring1-copy.ts | Archivo de calendario descargado. Ábralo para agregar las fechas a su calendario. |
+| 56.2 | backend: interview | ¿Es usted ciego/a, o el Seguro Social determinó que tiene una discapacidad (por ejemplo, recibe SSI o Seguro Social por Discapacidad)? |
 | 56.2 | frontend/lib/i18n.ts | Detectado y quitado, no coincidía con sus documentos: {list} |
 | 56.2 | frontend/lib/intake.ts | Código QR que abre CoverageKeeper en este lugar |
 | 57.6 | frontend/lib/legal.ts | El servidor registra mensajes técnicos cortos, por ejemplo que falló una llamada al modelo. Cuando nuestra revisión de números bloquea una respuesta, el registro anota los números que bloqueó. |
-| 57.7 | backend: interview | ¿Hace trabajo voluntario o servicio comunitario? ¿Cuántas horas al mes? |
 | 57.7 | backend: interview | ¿Estudia en una escuela o universidad en este momento? |
 | 58.5 | frontend/lib/i18n.ts | Cerca de 3 de cada 4 universitarios de Pensilvania que probablemente califican viven en un hogar que no recibe SNAP. |
+| 58.6 | backend: interview | ¿Tiene una condición de salud mental que le resulta incapacitante? |
 | 58.6 | frontend/lib/i18n.ts | Descarga un archivo de calendario con un recordatorio 7 días antes. |
 | 58.7 | frontend/lib/i18n.ts | CoverageKeeper da información, no asesoría legal. Solo el DHS de Pensilvania puede decidir sus beneficios. Revise sus cartas y hable con su trabajador social. |
+| 59.3 | backend: script | Recibo un beneficio por discapacidad, o tengo una calificación de discapacidad del VA de 10% o más. |
+| 59.5 | backend: interview | ¿Recibe un beneficio por discapacidad? Eso incluye el Seguro Social por Discapacidad, SSI, una calificación de discapacidad del VA de 10% o más, o una pensión por discapacidad de un trabajo. |
 | 59.6 | backend: packet | Conteste las preguntas que faltan en CoverageKeeper y cree un nuevo paquete. |
 | 59.7 | frontend/lib/i18n.ts | Porcentaje de estudiantes que probablemente califican y viven en hogares sin SNAP, por región |
 | 59.7 | frontend/lib/legal.ts | No presenta apelaciones, no renueva beneficios y no contacta a su trabajador de caso. |

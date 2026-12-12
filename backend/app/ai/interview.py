@@ -21,7 +21,7 @@ from pydantic import ValidationError
 from app.ai import grounding, guard, llm
 from app.config import get_settings
 from app.rules.engine import evaluate
-from app.rules.snap import student_exemption_met, student_rule_applies
+from app.rules.snap import CE_PROGRAMS, student_exemption_met, student_rule_applies
 from app.schemas import (
     ChatMessage,
     Facts,
@@ -47,20 +47,35 @@ QUESTION_ORDER: list[tuple[str, str]] = [
     ("pregnant", "bool"),  # SNAP only, when pregnant_or_postpartum doesn't settle it
     ("medically_frail", "bool"),
     ("has_disability", "bool"),
+    # Medically frail categories (42 CFR 435.554(c)(5)): only after "I have a disability"
+    ("adl_limiting_disability", "bool"),
+    ("blind_or_ssa_disabled", "bool"),
+    ("disabling_mental_disorder", "bool"),
     ("in_sud_treatment", "bool"),
     ("va_total_disability", "bool"),  # only for veterans
+    # SNAP Handbook 536.2 / 536 Appendix B exemptions (SNAP only)
+    ("homeless", "bool"),
+    ("receives_disability_benefits", "bool"),
+    ("domestic_violence_survivor", "bool"),
+    ("expects_return_to_work_60_days", "bool"),
     ("enrolled_in_school", "bool"),
     ("school_enrollment_level", "level"),  # only if enrolled
     ("higher_education_student", "bool"),  # SNAP student rule
     ("work_study", "work_study"),  # SNAP student rule
     ("in_approved_ce_program", "bool"),  # SNAP student exemptions (7 CFR 273.5(b)), students only
+    ("ce_program", "program"),  # which approved program (SNAP Handbook 514 Appendix A)
+    ("school_name", "text"),  # some programs count only at named schools
     ("child_under_6", "bool"),
     ("child_6_to_11_without_care", "bool"),
     ("single_parent_child_under_12", "bool"),
     ("receiving_tanf", "bool"),
+    ("meeting_tanf_work_rules", "bool"),  # only if on TANF
+    ("receives_snap", "bool"),  # Medicaid SNAP exclusion (DHS FAQ 2)
+    ("snap_time_limited", "bool"),  # only if on SNAP
     ("meal_plan_meals_per_week", "number"),
     ("monthly_work_hours", "number"),
     ("monthly_earned_income", "number"),
+    ("household_monthly_income", "number"),  # Medicaid: the $580 test is household income
     ("monthly_volunteer_hours", "number"),
     ("age", "number"),
 ]
@@ -120,6 +135,83 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
         Lang.es: "¿Participa en un programa como Act 101, TRIO, GEAR UP, ELECT, FosterEd o una "
         "beca Chafee en su escuela?",
     },
+    "ce_program": {
+        Lang.en: "Which program is it? For example Act 101, TRIO Upward Bound, TRIO Student "
+        "Support Services, TRIO McNair, Kessler Scholars, GEAR UP, ELECT, Adult Basic "
+        "Education, a Chafee grant or FosterEd.",
+        Lang.es: "¿Qué programa es? Por ejemplo Act 101, TRIO Upward Bound, TRIO Student "
+        "Support Services, TRIO McNair, Kessler Scholars, GEAR UP, ELECT, Educación Básica "
+        "para Adultos, una beca Chafee o FosterEd.",
+    },
+    "school_name": {
+        Lang.en: "What is the full name of your school? Pennsylvania counts this program only "
+        "at certain schools.",
+        Lang.es: "¿Cuál es el nombre completo de su escuela? Pennsylvania cuenta este programa "
+        "solo en ciertas escuelas.",
+    },
+    "homeless": {
+        Lang.en: "Are you homeless right now? That includes living in a shelter or a car, or "
+        "staying with family or friends for 90 days or less.",
+        Lang.es: "¿Está sin hogar ahora? Eso incluye vivir en un refugio o en un auto, o "
+        "quedarse con familiares o amigos por 90 días o menos.",
+    },
+    "domestic_violence_survivor": {
+        Lang.en: "Does domestic violence, now or in the past, keep you from working? You do "
+        "not have to answer.",
+        Lang.es: "¿La violencia doméstica, ahora o en el pasado, le impide trabajar? No tiene "
+        "que responder.",
+    },
+    "receives_disability_benefits": {
+        Lang.en: "Do you get a disability benefit? That includes Social Security Disability, "
+        "SSI, a VA disability rating of 10% or more, or a disability pension from a job.",
+        Lang.es: "¿Recibe un beneficio por discapacidad? Eso incluye el Seguro Social por "
+        "Discapacidad, SSI, una calificación de discapacidad del VA de 10% o más, o una "
+        "pensión por discapacidad de un trabajo.",
+    },
+    "expects_return_to_work_60_days": {
+        Lang.en: "Did you work in the last six months, and do you expect to be back at work "
+        "20 hours a week or more within 60 days?",
+        Lang.es: "¿Trabajó en los últimos seis meses y espera volver a trabajar 20 horas a la "
+        "semana o más dentro de 60 días?",
+    },
+    "meeting_tanf_work_rules": {
+        Lang.en: "Are you meeting the work requirements of TANF, the ones in your plan with "
+        "the County Assistance Office?",
+        Lang.es: "¿Está cumpliendo los requisitos de trabajo de TANF, los de su plan con la "
+        "Oficina de Asistencia del Condado?",
+    },
+    "receives_snap": {
+        Lang.en: "Do you get SNAP (food stamps) right now?",
+        Lang.es: "¿Recibe SNAP (cupones de alimentos) ahora?",
+    },
+    "snap_time_limited": {
+        Lang.en: "Did DHS tell you that you can only get SNAP for three months because of the "
+        "work rule, and are you in those three months now?",
+        Lang.es: "¿El DHS le dijo que solo puede recibir SNAP por tres meses debido a la regla "
+        "de trabajo, y está en esos tres meses ahora?",
+    },
+    "household_monthly_income": {
+        Lang.en: "About how much income does your whole household have in a month, before "
+        "taxes? Count your pay and the pay of the people you file taxes with.",
+        Lang.es: "¿Más o menos cuánto ingreso tiene todo su hogar al mes, antes de impuestos? "
+        "Cuente su pago y el de las personas con quienes declara impuestos.",
+    },
+    "adl_limiting_disability": {
+        Lang.en: "Does your disability make a daily activity hard, like dressing, bathing, "
+        "eating or getting around?",
+        Lang.es: "¿Su discapacidad le hace difícil una actividad diaria, como vestirse, "
+        "bañarse, comer o moverse?",
+    },
+    "blind_or_ssa_disabled": {
+        Lang.en: "Are you blind, or has Social Security found you disabled (for example, you "
+        "get SSI or Social Security Disability)?",
+        Lang.es: "¿Es usted ciego/a, o el Seguro Social determinó que tiene una discapacidad "
+        "(por ejemplo, recibe SSI o Seguro Social por Discapacidad)?",
+    },
+    "disabling_mental_disorder": {
+        Lang.en: "Do you have a mental health condition that is disabling for you?",
+        Lang.es: "¿Tiene una condición de salud mental que le resulta incapacitante?",
+    },
     "child_under_6": {
         Lang.en: "Is one of the children you care for younger than 6?",
         Lang.es: "¿Alguno de los niños que cuida tiene menos de 6 años?",
@@ -175,8 +267,8 @@ QUESTIONS: dict[str, dict[Lang, str]] = {
         Lang.es: "¿Más o menos cuánto dinero gana al mes por su trabajo, antes de impuestos?",
     },
     "monthly_volunteer_hours": {
-        Lang.en: "Do you volunteer or do community service? About how many hours a month?",
-        Lang.es: "¿Hace trabajo voluntario o servicio comunitario? ¿Cuántas horas al mes?",
+        Lang.en: "About how many hours a month do you volunteer or do community service, if any?",
+        Lang.es: "¿Más o menos cuántas horas al mes hace de trabajo voluntario o servicio comunitario?",
     },
     "age": {
         Lang.en: "How old are you?",
@@ -257,8 +349,8 @@ VARIANTS: dict[str, dict[Lang, list[str]]] = {
         Lang.es: ["¿Más o menos cuánto gana al mes de su trabajo, antes de impuestos?"],
     },
     "monthly_volunteer_hours": {
-        Lang.en: ["Do you do any volunteer work? About how many hours a month?"],
-        Lang.es: ["¿Hace algún trabajo voluntario? ¿Cuántas horas al mes, más o menos?"],
+        Lang.en: ["About how many hours a month of volunteer work do you do, if any?"],
+        Lang.es: ["¿Cuántas horas al mes de trabajo voluntario hace, más o menos?"],
     },
     "age": {
         Lang.en: ["What is your age?"],
@@ -326,6 +418,30 @@ KNOWN_DEADLINE = {
 }
 
 
+SNAP_ONLY_EXEMPTIONS = (
+    "homeless",
+    "receives_disability_benefits",
+    "domestic_violence_survivor",
+    "expects_return_to_work_60_days",
+)
+FRAIL_FOLLOW_UPS = ("adl_limiting_disability", "blind_or_ssa_disabled", "disabling_mental_disorder")
+
+# Quick replies for ce_program, in the order shown. Keys are app.rules.snap.CE_PROGRAMS.
+CE_PROGRAM_CHOICES: list[tuple[str, str, str]] = [
+    ("act_101", "Act 101", r"act\s*101"),
+    ("trio_upward_bound", "TRIO Upward Bound", r"upward"),
+    ("trio_sss", "TRIO Student Support Services", r"student support|\bsss\b"),
+    ("trio_mcnair", "TRIO McNair", r"mcnair"),
+    ("kessler_scholars", "Kessler Scholars", r"kessler"),
+    ("gear_up", "GEAR UP", r"gear\s*up"),
+    ("elect", "ELECT", r"\belect\b"),
+    ("title_ii_adult_basic_education", "Adult Basic Education", r"adult basic|b[aá]sica"),
+    ("chafee_etg", "Chafee grant", r"chafee"),
+    ("fostered", "FosterEd", r"foster\s*ed|fostering independence"),
+]
+CHOICE_OTHER_PROGRAM = {Lang.en: "Another program", Lang.es: "Otro programa"}
+
+
 def _relevant(field: str, facts: Facts) -> bool:
     snap = Program.snap in facts.programs
     if field == "parent_of_child_under_18":
@@ -341,8 +457,31 @@ def _relevant(field: str, facts: Facts) -> bool:
     student = snap and facts.higher_education_student is True
     if field in ("child_under_6", "child_6_to_11_without_care", "single_parent_child_under_12"):
         return student and facts.parent_of_child_under_14 is True
-    if field in ("in_approved_ce_program", "receiving_tanf"):
+    if field == "in_approved_ce_program":
         return student and facts.work_study is not True
+    if field == "receiving_tanf":
+        # A student exemption (SNAP) and, with its work rules, an exemption in both programs.
+        return facts.work_study is not True if student else True
+    if field == "ce_program":
+        return student and facts.in_approved_ce_program is True
+    if field == "school_name":
+        return student and CE_PROGRAMS.get(facts.ce_program or "") is not None
+    if field in SNAP_ONLY_EXEMPTIONS:
+        return snap
+    if field == "meeting_tanf_work_rules":
+        return facts.receiving_tanf is True
+    if field == "receives_snap":
+        return Program.medicaid in facts.programs
+    if field == "snap_time_limited":
+        return facts.receives_snap is True and Program.medicaid in facts.programs
+    if field == "household_monthly_income":
+        return (
+            Program.medicaid in facts.programs
+            and (facts.monthly_work_hours or 0) < 80
+            and (facts.monthly_earned_income or 0) < 580
+        )
+    if field in FRAIL_FOLLOW_UPS:
+        return Program.medicaid in facts.programs and facts.has_disability is True
     if field == "meal_plan_meals_per_week":
         return student
     if field == "school_enrollment_level":
@@ -418,10 +557,23 @@ DEMO_ORDER: list[str] = [
     "parent_of_child_under_18",
     "pregnant",
     "in_approved_ce_program",
+    "ce_program",
+    "school_name",
     "child_under_6",
     "child_6_to_11_without_care",
     "single_parent_child_under_12",
+    "household_monthly_income",
+    "adl_limiting_disability",
+    "blind_or_ssa_disabled",
+    "disabling_mental_disorder",
+    "homeless",
+    "receives_disability_benefits",
     "receiving_tanf",
+    "meeting_tanf_work_rules",
+    "receives_snap",
+    "snap_time_limited",
+    "expects_return_to_work_60_days",
+    "domestic_violence_survivor",
     "meal_plan_meals_per_week",
     "va_total_disability",
     "monthly_volunteer_hours",
@@ -429,7 +581,7 @@ DEMO_ORDER: list[str] = [
 
 # A short chat stays short: after this many questions the interview ends, and whatever is still
 # unknown stays unknown.
-MAX_QUESTIONS = 8
+MAX_QUESTIONS = 12
 
 
 def engine_missing(facts: Facts) -> list[str]:
@@ -475,6 +627,8 @@ def answer_choices(field: str, lang: Lang) -> list[str]:
         return [CHOICE_YES[lang], CHOICE_NO[lang], unknown]
     if kind == "level":
         return [*CHOICE_LEVELS[lang], unknown]
+    if kind == "program":
+        return [*(label for _, label, _ in CE_PROGRAM_CHOICES), CHOICE_OTHER_PROGRAM[lang], unknown]
     if field in ("monthly_work_hours", "monthly_earned_income", "monthly_volunteer_hours"):
         return ["0", unknown]
     return [unknown]
@@ -529,6 +683,16 @@ def parse_answer(kind: str, text: str, field: str | None = None) -> Any:
         if re.search(r"full|completo", t):
             return "full_time"
         return None
+    if kind == "program":
+        # Checked before the yes/no words: "Act 101" is a program, not a number or a yes.
+        for key, _, pattern in CE_PROGRAM_CHOICES:
+            if re.search(pattern, t):
+                return key
+        if re.search(r"\btrio\b", t):
+            return None  # "TRIO" alone does not say which TRIO program
+        return "other" if t else None
+    if kind == "text":
+        return text.strip()[:120] or None
     if kind == "number":
         m = _NUM.search(t)
         if m:
@@ -701,6 +865,54 @@ _INTERVIEW_FACTS: dict[str, dict[str, Any]] = {
         "description": "Single parent caring for a child under 12",
     },
     "receiving_tanf": {"type": "boolean", "description": "Gets TANF cash assistance"},
+    "ce_program": {
+        "type": "string",
+        "enum": [*CE_PROGRAMS, "other"],
+        "description": "Which DHS-approved program the student named. 'TRIO' alone is not "
+        "enough: ask which TRIO program. Use 'other' for a program not in the list.",
+    },
+    "school_name": {"type": "string", "description": "Full name of the person's school"},
+    "household_monthly_income": {
+        "type": "number",
+        "description": "Monthly income of the whole household before taxes, in dollars",
+    },
+    "meeting_tanf_work_rules": {
+        "type": "boolean",
+        "description": "Gets TANF and is meeting TANF work requirements",
+    },
+    "receives_snap": {"type": "boolean", "description": "Gets SNAP right now"},
+    "snap_time_limited": {
+        "type": "boolean",
+        "description": "Is in the three time-limited months of SNAP",
+    },
+    "domestic_violence_survivor": {
+        "type": "boolean",
+        "description": "Unable to work because of domestic violence. Never press for details.",
+    },
+    "receives_disability_benefits": {
+        "type": "boolean",
+        "description": "Gets SSDI, SSI, a VA disability rating of 10% or more, or another "
+        "disability benefit",
+    },
+    "va_disability_rating_10_plus": {"type": "boolean"},
+    "expects_return_to_work_60_days": {
+        "type": "boolean",
+        "description": "Worked in the last 6 months and expects 20+ hours a week within 60 days",
+    },
+    "blind_or_ssa_disabled": {
+        "type": "boolean",
+        "description": "Blind, or found disabled by Social Security (SSI or SSDI)",
+    },
+    "substance_use_disorder": {"type": "boolean"},
+    "disabling_mental_disorder": {"type": "boolean"},
+    "adl_limiting_disability": {
+        "type": "boolean",
+        "description": "A disability that makes a daily activity (dressing, bathing, moving) hard",
+    },
+    "serious_complex_condition": {
+        "type": "boolean",
+        "description": "A serious or complex medical condition",
+    },
     "meal_plan_meals_per_week": {
         "type": "number",
         "description": "Meals a week on a college meal plan; 0 if no meal plan",

@@ -83,6 +83,16 @@ function singleParent(f: Facts): Tri {
 const childAny = (f: Facts): Tri =>
   anyTrue(kid(f, "child_under_6"), kid(f, "child_6_to_11_without_care"), singleParent(f));
 
+const ANY_SCHOOL_PROGRAMS = [
+  "trio_upward_bound",
+  "gear_up",
+  "elect",
+  "title_ii_adult_basic_education",
+  "chafee_etg",
+  "act_101",
+  "fostered",
+];
+
 function studentRuleOk(f: Facts): Tri {
   const applies = studentApplies(f);
   if (applies === false) return true;
@@ -93,7 +103,12 @@ function studentRuleOk(f: Facts): Tri {
     f.has_disability ?? null,
     childAny(f),
   );
-  if (exemption === true || f.receiving_tanf === true || f.in_approved_ce_program === true) return true;
+  // PA approves some programs at named schools only (SNAP Handbook 514 Appendix A). This
+  // offline copy never says exempt on a program: it only counts programs with no school limit
+  // and leaves the rest unknown. The backend engine checks the school.
+  const program = f.ce_program == null ? null : ANY_SCHOOL_PROGRAMS.includes(f.ce_program);
+  if (exemption === true || f.receiving_tanf === true || program === true) return true;
+  if (f.in_approved_ce_program === true && program !== false) return null;
   if (exemption === false && applies === true) return false;
   return null;
 }

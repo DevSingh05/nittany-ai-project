@@ -13,7 +13,7 @@ import os
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, HttpUrl, model_validator
 
@@ -26,9 +26,19 @@ class PackError(ValueError):
     """The pack file is missing, malformed or points at a source it does not list."""
 
 
+# How settled a source or rule is. "contested": in litigation or under a court order that can
+# still change. "state-discretionary": Pennsylvania chose it and can change or run out of it.
+SourceStatus = Literal["current", "contested", "state-discretionary"]
+
+
 class Source(BaseModel):
     title: str
     url: HttpUrl
+    # Filled for sources read line by line: the day someone last fetched and read it, a short
+    # quote that the rules rely on, and how settled it is.
+    checked_on: date | None = None
+    source_quote: str | None = None
+    status: SourceStatus | None = None
 
 
 class PackField(BaseModel):
@@ -45,6 +55,8 @@ class Exemption(BaseModel):
     citation_id: str
     source: str
     verified: bool
+    status: SourceStatus = "current"
+    source_quote: str | None = None
 
 
 class ProgramPack(BaseModel):
@@ -112,6 +124,9 @@ class SourceLink(BaseModel):
     id: str
     title: str
     url: str
+    checked_on: date | None = None
+    source_quote: str | None = None
+    status: str | None = None
 
 
 class PackMetadata(BaseModel):
@@ -172,5 +187,15 @@ def metadata(pack: PolicyPack) -> PackMetadata:
         all_verified=not unverified,
         unverified_fields=unverified,
         fields=[FieldStatus(path=p, verified=ok, source_url=url[p]) for p, _, ok in entries],
-        sources=[SourceLink(id=k, title=s.title, url=str(s.url)) for k, s in pack.sources.items()],
+        sources=[
+            SourceLink(
+                id=k,
+                title=s.title,
+                url=str(s.url),
+                checked_on=s.checked_on,
+                source_quote=s.source_quote,
+                status=s.status,
+            )
+            for k, s in pack.sources.items()
+        ],
     )
